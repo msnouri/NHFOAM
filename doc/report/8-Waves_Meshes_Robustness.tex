@@ -955,7 +955,7 @@ five stations after the first, rms and mean [m], for the short waves
 (0.04--0.3 Hz) and the long waves (below 0.04 Hz). SWASH: from the spectra
 of \citet{zijlema2011}. New set: the whole wave hydrostatic with the mixing
 length of the depth (Section~\ref{sec:flumes}); the run of test 2.51
-without a structure has \code{explicitLimit}.}
+without a structure has \code{nuLimit 1}.}
 \label{tab:petten}
 \footnotesize
 \begin{tabular}{lrrrr}
@@ -1018,7 +1018,7 @@ $t = 441$ s with the set as it is: on the lee side of the bar (359 m from
 the crest) the velocity of the upper layer began to alternate from cell to
 cell ($+7.8$, $+4.3$, $-9.8$ m/s in neighbours) and the Courant number rose
 from 0.2 to 1 within 0.8 s. With SWASH's limit on the breaking viscosity
-(\code{explicitLimit}: $\nu_b \le \Delta x^2/(2\Delta t) = 16.7$ m$^2$/s
+(\code{nuLimit 1}: $\nu_b \le \Delta x^2/(2\Delta t) = 16.7$ m$^2$/s
 here, where the run had 20--40 m$^2$/s) it ran to the end, and that is the
 run of the table. The same set without the limit ran the dike of test 2.51
 twice and both ends of test 1.04. The cause is not known; until it is, the

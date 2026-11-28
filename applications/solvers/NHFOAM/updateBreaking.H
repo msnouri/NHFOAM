@@ -417,9 +417,7 @@
             const volTensorField gradU(fvc::grad(U));
             const scalarField& Vc = mesh.V();
             const labelListList& colCells = columns.columnCells();
-            const scalarField& colA = columns.columnArea();
             const scalar cN = (mesh.nSolutionD() == 3 ? 2 : 1);
-            const scalar dt = runTime.deltaTValue();
 
             forAll(colNuB, coli)
             {
@@ -443,16 +441,6 @@
                 }
 
                 colNuB[coli] = brkNuFac*sqr(Dc[coli])*s/max(v, VSMALL);
-
-                if (brkNuLimit)
-                {
-                    // square columns: dx^2 = dy^2 = column area
-                    colNuB[coli] = min
-                    (
-                        colNuB[coli],
-                        colA[coli]/(2*dt*(mesh.nSolutionD() - 1))
-                    );
-                }
             }
         }
 
@@ -477,6 +465,34 @@
         }
     }
 
+    // Caps of the breaking eddy viscosity (nuLimit, nuMax)
+    label nCapped = 0;
+    if (breakingVisc && (brkNuLimit > 0 || brkNuMax > 0))
+    {
+        const scalarField& colA = columns.columnArea();
+        const scalar dt = runTime.deltaTValue();
+
+        forAll(colNuB, coli)
+        {
+            scalar cap = GREAT;
+            if (brkNuLimit > 0)
+            {
+                // square columns: dx^2 = dy^2 = column area
+                cap = brkNuLimit*colA[coli]/(2*dt*(mesh.nSolutionD() - 1));
+            }
+            if (brkNuMax > 0)
+            {
+                cap = min(cap, brkNuMax);
+            }
+            if (colNuB[coli] > cap)
+            {
+                colNuB[coli] = cap;
+                ++nCapped;
+            }
+        }
+        reduce(nCapped, sumOp<label>());
+    }
+
     label nBreaking = 0;
     boundBox bb;
     forAll(colBreaking, coli)
@@ -499,6 +515,10 @@
     if (breakingVisc)
     {
         Info<< ", max nu_b " << gMax(colNuB);
+        if (brkNuLimit > 0 || brkNuMax > 0)
+        {
+            Info<< ", capped in " << nCapped;
+        }
     }
     Info<< endl;
 

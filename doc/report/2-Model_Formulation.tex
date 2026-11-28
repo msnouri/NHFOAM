@@ -274,10 +274,15 @@ the breaking columns, alone or together (\code{model HFA},
         \label{eq:nudepth}
         \end{equation}
         with $n_f = 1$ (\code{nufac}) and the horizontal strain rate of
-        the column ($|u_x|$ in two dimensions, as in SWASH). SWASH keeps it
-        below the stability limit of its explicit scheme
-        (\code{explicitLimit}); here the term is implicit and the limit is
-        off by default.
+        the column ($|u_x|$ in two dimensions, as in SWASH). Either
+        viscosity can be capped, which is off by default: SWASH keeps its
+        breaking viscosity below the stability limit of its explicit
+        scheme, $\nu_{\lim} = 1/(2\Delta t\sum_i \Delta x_i^{-2})$, and
+        \code{nuLimit} gives the cap in units of it (1 is SWASH's cap;
+        \code{explicitLimit yes} is the same), \code{nuMax} in m$^2$/s.
+        Here the term is implicit and needs no cap for its own stability,
+        but one run at prototype scale stopped without it
+        (Section~\ref{sec:petten}).
 \end{itemize}
 Subgrid turbulence can be added with OpenFOAM's turbulence library. The
 Smagorinsky model of the LES library with the filter width $V^{1/3}$ of the

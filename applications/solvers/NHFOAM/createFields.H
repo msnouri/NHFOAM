@@ -395,7 +395,12 @@ const scalar volume0 =
 //                             //   (nu_b = nufac D^2 |S_h|, the mixing
 //                             //   length of SWASH's BREAK command)
 //         nufac       1;      // depth: factor
-//         explicitLimit no;   // depth: nu_b below 1/(2 dt sum(1/dx_i^2))
+//         nuLimit     0;      // cap of nu_b (either viscosity), in units
+//                             //   of the stability limit of an explicit
+//                             //   scheme, 1/(2 dt sum(1/dx_i^2)), which
+//                             //   SWASH applies: 1 is SWASH's cap, 0 none
+//         explicitLimit no;   //   yes: the same as nuLimit 1
+//         nuMax       0;      // cap of nu_b [m2/s]; 0 none
 //         persistence threshold;  // threshold: a breaking column stops
 //                             //   below beta sqrt(g D); crest: it stops
 //                             //   when the surface no longer rises (the
@@ -519,12 +524,24 @@ if (brkViscosity != "kennedy" && brkViscosity != "depth")
 
 const bool brkDepthVisc(brkViscosity == "depth");
 const scalar brkNuFac(breakingDict.getOrDefault<scalar>("nufac", 1));
-// explicitLimit: nu_b not above the stability limit of an explicit scheme,
-// 1/(2 dt sum(1/dx_i^2)), which SWASH applies
-const bool brkNuLimit
+// Caps of nu_b, off by default.  nuLimit: in units of the stability limit
+// of an explicit scheme, 1/(2 dt sum(1/dx_i^2)), which SWASH applies
+// (explicitLimit yes is nuLimit 1); nuMax: in m2/s
+const scalar brkNuLimit
 (
-    breakingDict.getOrDefault<bool>("explicitLimit", false)
+    breakingDict.getOrDefault<scalar>
+    (
+        "nuLimit",
+        breakingDict.getOrDefault<bool>("explicitLimit", false) ? 1 : 0
+    )
 );
+const scalar brkNuMax(breakingDict.getOrDefault<scalar>("nuMax", 0));
+if (brkNuLimit < 0 || brkNuMax < 0)
+{
+    FatalIOErrorInFunction(nhProperties)
+        << "nuLimit and nuMax of breaking must not be negative"
+        << exit(FatalIOError);
+}
 // verticalMixing: fraction of nu_b on the layer faces (yes = 1, no = 0)
 scalar brkVertical = 0;
 if (breakingDict.found("verticalMixing"))
@@ -585,8 +602,7 @@ if (breakingOn)
     {
         if (brkDepthVisc)
         {
-            Info<< ", eddy viscosity " << brkNuFac << " D^2 |S_h|"
-                << (brkNuLimit ? " below the explicit limit" : "");
+            Info<< ", eddy viscosity " << brkNuFac << " D^2 |S_h|";
         }
         else
         {
@@ -598,6 +614,14 @@ if (breakingOn)
             Info<< brkVertical;
         }
         Info<< ")";
+        if (brkNuLimit > 0)
+        {
+            Info<< ", capped at " << brkNuLimit << " x the explicit limit";
+        }
+        if (brkNuMax > 0)
+        {
+            Info<< ", capped at " << brkNuMax << " m2/s";
+        }
     }
     Info<< nl << endl;
 }

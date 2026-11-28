@@ -60,7 +60,7 @@ BREAKING = {
                  "    persistence wave;\n    viscosity   depth;\n    nufac       1;",
     "wave_visc_limit": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
                        "    persistence wave;\n    viscosity   depth;\n    nufac       1;\n"
-                       "    explicitLimit yes;",
+                       "    nuLimit     1;",
     "none": None,
 }
 

@@ -226,9 +226,15 @@ treatments act in the breaking columns (`model HFA`, `eddyViscosity` or
   command adds in its breaking points: a mixing length equal to the depth,
   ν_b = n_f D² |S_h| with n_f = 1 (`nufac`) and the horizontal strain rate
   S_h² = 2u_x² + 2v_y² + (u_y + v_x)² of the column (|u_x| in two
-  dimensions, as in SWASH). SWASH keeps it below the stability limit of
-  its explicit scheme, 1/(2Δt Σ1/Δx_i²) (`explicitLimit yes`); here the
-  term is implicit and the limit is off by default.
+  dimensions, as in SWASH).
+  Either viscosity can be capped, which is off by default. SWASH keeps its
+  breaking viscosity below the stability limit of its explicit scheme,
+  ν_lim = 1/(2Δt Σ1/Δx_i²); `nuLimit 1` is that cap, and other values are
+  in units of it (`nuLimit 0.5`, `nuLimit 2`; `explicitLimit yes` is the
+  same as `nuLimit 1`). `nuMax` caps ν_b at a value in m²/s. Here the term
+  is implicit and does not need a cap for its own stability, but one run
+  at prototype scale stopped without it (6.15); the log gives the number of
+  capped columns at each step.
 
 Subgrid turbulence comes from OpenFOAM's turbulence library. The LES
 Smagorinsky model with `delta cubeRootVol` is the model NHWAVE uses for the
@@ -459,7 +465,10 @@ breaking
     viscosity   kennedy;     // eddy viscosity: kennedy (below) | depth
                              //   (nu_b = nufac D^2 |S_h|, SWASH's BREAK)
     nufac       1;           // depth: factor
-    explicitLimit no;        // depth: nu_b below 1/(2 dt sum(1/dx_i^2))
+    nuLimit     0;           // cap of nu_b in units of the explicit
+                             //   stability limit 1/(2 dt sum(1/dx_i^2)):
+                             //   1 is SWASH's cap, 0 none (default)
+    nuMax       0;           // cap of nu_b [m2/s]; 0 none (default)
     betaFinal   0.15;        // optional: persistence threshold falls from
     Tstar       5;           //   beta to betaFinal over Tstar sqrt(D/g)
     delta       1.2;         // eddy viscosity nu_b = B delta^2 D d(eta)/dt
@@ -2516,7 +2525,7 @@ Error of H_m0 at the five stations after the first (rms, mean; m):
 | NHFOAM, 2 layers, front only, dike | 0.76, +0.66 | 0.18, −0.04 | 0.80, +0.74 | 0.61, +0.60 |
 | NHFOAM, 2 layers, whole wave + mixing length (6.14), dike | 0.29, +0.23 | 0.21, −0.11 | 0.37, +0.32 | 0.57, +0.56 |
 | the same with 1 layer | 0.52, +0.45 | 0.14, +0.03 | 0.84, +0.80 | 0.80, +0.79 |
-| 2 layers, whole wave + mixing length, no structure | 0.20, +0.10 | 0.49, −0.47 | 0.23, +0.18 (with `explicitLimit`) | 0.11, +0.10 |
+| 2 layers, whole wave + mixing length, no structure | 0.20, +0.10 | 0.49, −0.47 | 0.23, +0.18 (with `nuLimit 1`) | 0.11, +0.10 |
 
 - **The breaking set of 6.14 carries over to prototype scale** with the
   same numbers (α = 0.6, β = 0.3, n_f = 1): with two layers the short
@@ -2551,7 +2560,7 @@ with the set of 6.14 as it is: on the lee side of the bar (359 m from the
 crest) the velocity of the upper layer began to alternate from cell to
 cell (+7.8, +4.3, −9.8 m/s in neighbours) and the Courant number rose from
 0.2 to 1 within 0.8 s. With SWASH's limit on the breaking viscosity
-(`explicitLimit yes`: ν_b ≤ Δx²/(2Δt) = 16.7 m²/s here, where the run had
+(`nuLimit 1`: ν_b ≤ Δx²/(2Δt) = 16.7 m²/s here, where the run had
 20–40 m²/s) it ran to the end, and that is the run of the table. The
 same set without the limit ran the dike of test 2.51 twice and both ends
 of test 1.04. The cause is not known; until it is, the limit is the safer
@@ -2598,7 +2607,7 @@ was cut at 3850 s and its statistics are over 3550 s.)
   foreshore (6.15) the new set gives the short waves to 0.2–0.4 m rms with
   two layers, but one run stopped with a cell-to-cell oscillation of the
   velocity in the upper layer, which SWASH's limit on the viscosity
-  (`explicitLimit`) removed and which is not understood. The kinematic onset
+  (`nuLimit 1`) removed and which is not understood. The kinematic onset
   with B_k ≈ 0.7–0.8 is promising but tested on the two 2DV beaches only;
   its crest-speed estimate does not look across processor boundaries.
 - **Turbulence closure.** `kOmegaLF` gives the undertow its measured
