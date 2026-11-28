@@ -231,7 +231,9 @@ treatments act in the breaking columns (`model HFA`, `eddyViscosity` or
   breaking viscosity below the stability limit of its explicit scheme,
   ν_lim = 1/(2Δt Σ1/Δx_i²); `nuLimit 1` is that cap, and other values are
   in units of it (`nuLimit 0.5`, `nuLimit 2`; `explicitLimit yes` is the
-  same as `nuLimit 1`). `nuMax` caps ν_b at a value in m²/s. Here the term
+  same as `nuLimit 1`). In 3D the column area stands for Δx² = Δy², so on
+  columns that are not square the cap is higher than SWASH's; in 2D Δx is
+  the length of the column. `nuMax` caps ν_b at a value in m²/s. Here the term
   is implicit and does not need a cap for its own stability, but one run
   at prototype scale stopped without it (6.15); the log gives the number of
   capped columns at each step.
@@ -1279,6 +1281,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the tutorials of SWASH, and its laboratory cases with one and two layers (NHFOAM only) | Zijlema et al. (2011), Smit et al. (2013) | 6.13 |
 | irregular breaking waves on barred beaches, with the measurements read from the figures of SWASH's paper (NHFOAM only) | Battjes & Janssen (1978), Boers (1996) | 6.14 |
 | irregular waves over a shallow foreshore at prototype scale, with the wave heights from the spectra in the figures of SWASH's paper (NHFOAM only) | Van Gent & Doorn (2000) | 6.15 |
+| wave-driven circulation on a barred beach with rip channels, with the measurements and the bed from the figures of SWASH's paper (NHFOAM only) | Haller et al. (2002) | 6.16 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -2086,7 +2089,7 @@ its papers, its manual and its source.
 | parabolic basin (5.4) | Thacker (1981), exact | | 6.6, no new run |
 | irregular waves on a bar-trough beach (5.8) | Battjes & Janssen (1978), runs 13 and 15 | 5 cm, depth-averaged, no friction, mixing length 0.15 and 0.20 m | 6.14, with the measurements read from the figures of the paper |
 | irregular waves on a barred beach (5.9) | Boers (1996), case 1B | 2 cm, depth-averaged, mixing length 0.13 m | 6.14 |
-| rip channels (5.11) | Haller et al. (2002), test B | 5 cm, 1 layer, 1638 s | not run (a day or two on two cores); measurements and bed read from the figures (6.14) |
+| rip channels (5.11) | Haller et al. (2002), test B | 5 cm, 1 layer, 1638 s, Manning 0.017, mixing length 3 cm | 6.16, on columns of 5 × 20 cm for 1000 s; measurements and bed read from the figures |
 | a shallow foreshore (5.10) | Van Gent & Doorn (2000), tests 1.04 and 2.51 | 1 m, 2 layers, 60 min, mixing length 4 and 3 m | 6.15, with the wave heights from the spectra in the figures of the paper |
 | tutorials 1–3: JONSWAP waves on a 1:83 beach | none | 1 m, 1 or 2 layers, Manning n = 0.02 | here, against linear shoaling |
 | tutorial 4: oblique short-crested waves, longshore current | none | 1 × 4 m, 1 layer, Manning n = 0.02, Smagorinsky | here, against linear refraction and the return of the wave mass flux |
@@ -2465,16 +2468,14 @@ that has reformed is released only at its next crest. SWASH itself was
 not run with `BREAK` on these tests, so whether the difference between
 the two models is in the rule or elsewhere is still open.
 
-**The rip-channel test of Haller et al. (2002)** was not run. At SWASH's
-resolution (5 cm, 95 000 columns, 1638 s) it would take one to two days
-on the two cores here. `digitize_zijlema2011.py` writes what a run needs:
-the measured wave heights, set-up and mean currents on the sections of
-the paper, SWASH's curves, and the bed of the basin, which the paper
-shows as a mesh plot. All faces of that mesh are in the PDF, so the
-script orders its 10 736 vertices on their lattice, inverts the projection
-of the plot from its axes box and returns the bed on 88 × 122 points
-0.15 m apart (still-water depth 0.375 m at the seaward edge, the bar with
-its two channels at y = 4.5 and 13.7 m).
+**The rip-channel test of Haller et al. (2002)** is in 6.16. For it
+`digitize_zijlema2011.py` reads the measured wave heights, set-up and
+mean currents on the sections of the paper, SWASH's curves, and the bed of
+the basin, which the paper shows as a mesh plot. All faces of that mesh
+are in the PDF, so the script orders its 10 736 vertices on their lattice,
+inverts the projection of the plot from its axes box and returns the bed
+on 88 × 122 points 0.15 m apart (still-water depth 0.375 m at the seaward
+edge, the bar with its two channels at y = 4.5 and 13.7 m).
 
 `make_figures.sh` has the commands of the three figures.
 
@@ -2567,6 +2568,78 @@ of test 1.04. The cause is not known; until it is, the limit is the safer
 choice at this scale. (The first run of test 2.51 with the dike was cut at
 3605 s by a restart of the machine and repeated; test 1.04 with the dike
 was cut at 3850 s and its statistics are over 3550 s.)
+
+`make_figures.sh` has the command of the two figures.
+
+### 6.16 Wave-driven circulation on a barred beach with rip channels
+
+Test B of Haller et al. (2002) is the 3D case of Zijlema et al. (2011)
+with breaking: regular waves (H = 4.75 cm, T = 1 s) normally incident on
+a 1:30 beach with a bar that two channels cut through. The waves break on
+the bar and less in the channels, the set-up behind the bar is higher than
+behind the channels, and the difference drives feeder currents along the
+shore into rip currents that leave through the channels. SWASH: Δx = Δy =
+5 cm on 13.05 × 18.2 m from the most offshore gauge, one layer, 0.01 s,
+1638 s (the duration of the test), Manning n = 0.017 and a mixing length
+of 3 cm, both calibrated, and a radiation condition at the shoreline.
+
+**The grid has to be 5 cm in the direction of the waves.** A 2DV slice
+over the bar (y = 11.23 m, 80 s) shows what the onset d(η)/dt > 0.6 √(gD)
+needs for 1 s waves over 6 cm of water:
+
+| Δx, Δt | breaking columns | H behind the bar (lab 2.2–2.4 cm) | rms of H |
+|---|---|---|---|
+| 10 cm; 0.02, 0.01, 0.005 s | 0 | 2.9–3.1 cm | 0.47–0.51 cm |
+| 5 cm, 0.02 s | 0 | 3.8–4.0 cm | 1.07 cm |
+| 5 cm, 0.01 s | 6.6 | 2.8 cm | 0.38 cm |
+| 5 cm, 0.005 s | 7.5 | 2.7 cm | 0.32 cm |
+
+With 10 cm, seven columns to the wave on the bar, no front is ever steep
+enough; what height the waves lose there is lost to the grid. With 5 cm
+the fronts are found if the time step is 0.01 s or less. A first 3D run
+on 10 cm columns had no breaking column in 40 s and was stopped. The
+basin is therefore run on columns of 5 cm across the crests by 20 cm
+along them, 233 × 91 of them from x = 3.95 to 15.6 m (`haller.py`): one
+layer, Δt = 0.01 s, a 2 mm film, the boundary wavemaker with the linear
+wave and active absorption, a beach with wetting and drying in place of
+the radiation condition, Manning 0.017 as in SWASH, the breaking set of
+6.14 with `nuLimit 1`, and no other horizontal mixing. 1000 s take 2.9 h
+on two cores; the means are over 200–1000 s. On average 1200 of the
+21 203 columns are breaking, and the cap of the viscosity is never
+reached (0.25 m²/s on these columns, whose area stands for Δx²; with
+both sides it would be 0.12 m²/s).
+
+![Haller test B: waves and circulation](doc/figures/swash_haller.png)
+
+| | NHFOAM (rms, mean) | SWASH as published |
+|---|---|---|
+| H over the bar, y = 11.23 m (23 points) | 0.21, +0.07 cm | 0.53, −0.19 cm |
+| H in the channel, y = 13.68 m (13 points) | 0.56, +0.46 cm | 0.26, +0.09 cm |
+| set-up over the bar | 0.04, +0.02 cm | 0.04, +0.01 cm |
+| set-up in the channel | 0.03, +0.01 cm | 0.03, 0.00 cm |
+| cross-shore current U, five sections (57 points) | 3.3 cm/s, correlation 0.74 | 3.1 cm/s, 0.76 |
+| alongshore current V, five sections (57 points) | 2.8 cm/s, correlation 0.82 | 3.6 cm/s, 0.69 |
+
+The circulation is there with the measured size: the waves over the bar
+fall from 4.7 to 2.5 cm (measured 4.8 to 2.3 cm) and the set-up behind it
+is 0.25 cm, the feeder currents at x = 12.2 m run towards the channel from
+both sides at 9–11 cm/s at the gauges (measured 8 cm/s), and the rip at
+x = 11.2 m reaches 15 cm/s (measured 13 cm/s). In the neck of the channel
+(x = 12.2 m) the rip is too weak, 10 cm/s against 17 cm/s, and it reaches
+further offshore than measured: 7 cm/s at x = 10 m, where the gauges have
+less than 2 cm/s. SWASH's curves have both of these too. In the channel
+the waves are 0.5 cm too high on average, and already at the first gauge
+(4.5 cm against 4.1 cm at x = 7.9 m, on both lines).
+
+![Haller test B: mean currents](doc/figures/swash_haller_currents.png)
+
+What the comparison does not show: the run is 1000 s and not the 1638 s
+of the test, and on 20 cm along the crests, not 5 cm; the 5 × 5 cm grid
+(16 h or more on two cores) has not been run. The measured velocities are
+at a point 3 cm above the bed, the model's are depth averages. The
+friction is SWASH's calibrated value and was not varied; SWASH's mixing
+length of 3 cm has no counterpart here. The front-only breaking set was
+not run on this basin.
 
 `make_figures.sh` has the command of the two figures.
 
@@ -2684,7 +2757,8 @@ Next:
    (6.7, 6.8) and on tutorial 4, then as the default; its onset with one
    layer; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, also on
    Ma et al.'s grid; the oscillation that stopped one run of 6.15; the
-   rip channels of Haller et al. (2002), whose data and bed are digitized.
+   rip channels of 6.16 on SWASH's 5 cm grid for the 1638 s of the test;
+   an onset that does not need 5 cm and 0.01 s for 1 s waves.
 2. Second-order wave generation; a directional-spreading test in a basin;
    `layerAverage` as the default, also in the wave zones, with new
    references for the regression suite; the loss of irregular waves on

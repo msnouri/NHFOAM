@@ -472,13 +472,35 @@
         const scalarField& colA = columns.columnArea();
         const scalar dt = runTime.deltaTValue();
 
+        // Thickness of a two-dimensional mesh in its empty direction
+        scalar thickness = 0;
+        if (mesh.nSolutionD() == 2)
+        {
+            const Vector<label>& gD = mesh.geometricD();
+            forAll(gD, d)
+            {
+                if (gD[d] == -1)
+                {
+                    thickness = mesh.bounds().span()[d];
+                }
+            }
+        }
+
         forAll(colNuB, coli)
         {
             scalar cap = GREAT;
             if (brkNuLimit > 0)
             {
-                // square columns: dx^2 = dy^2 = column area
-                cap = brkNuLimit*colA[coli]/(2*dt*(mesh.nSolutionD() - 1));
+                // 1/(2 dt sum(1/dx_i^2)): in two dimensions dx = column
+                // area/thickness; in three, square columns (dx^2 = dy^2 =
+                // column area)
+                cap =
+                    brkNuLimit
+                   *(
+                        thickness > 0
+                      ? sqr(colA[coli]/thickness)/(2*dt)
+                      : colA[coli]/(4*dt)
+                    );
             }
             if (brkNuMax > 0)
             {
