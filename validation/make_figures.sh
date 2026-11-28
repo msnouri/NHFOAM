@@ -237,3 +237,5 @@ python3 plot_tingkirby.py $TK94 $OUT/swash_tk_wave.png $SW/tk_L3:"NHFOAM, 3 laye
     $SW/tk_L2_wv:"NHFOAM, 2 layers, whole wave + mixing length" \
     $SW/tk_L3_wv:"NHFOAM, 3 layers, whole wave + mixing length" \
     $SW/tk_L5_wv:"NHFOAM, 5 layers, whole wave + mixing length"
+# the foreshore of the Petten sea defence (p104_*, p251_* of swash_flumes.py)
+python3 plot_swash_petten.py $OUT/swash_petten.png $OUT/swash_petten_spectra.png $FL

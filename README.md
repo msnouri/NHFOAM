@@ -1269,6 +1269,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the same on meshes refined around the valley (NHFOAM only) | Matsuyama & Tanaka (2001) | 6.12 |
 | the tutorials of SWASH, and its laboratory cases with one and two layers (NHFOAM only) | Zijlema et al. (2011), Smit et al. (2013) | 6.13 |
 | irregular breaking waves on barred beaches, with the measurements read from the figures of SWASH's paper (NHFOAM only) | Battjes & Janssen (1978), Boers (1996) | 6.14 |
+| irregular waves over a shallow foreshore at prototype scale, with the wave heights from the spectra in the figures of SWASH's paper (NHFOAM only) | Van Gent & Doorn (2000) | 6.15 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -2077,7 +2078,7 @@ its papers, its manual and its source.
 | irregular waves on a bar-trough beach (5.8) | Battjes & Janssen (1978), runs 13 and 15 | 5 cm, depth-averaged, no friction, mixing length 0.15 and 0.20 m | 6.14, with the measurements read from the figures of the paper |
 | irregular waves on a barred beach (5.9) | Boers (1996), case 1B | 2 cm, depth-averaged, mixing length 0.13 m | 6.14 |
 | rip channels (5.11) | Haller et al. (2002), test B | 5 cm, 1 layer, 1638 s | not run (a day or two on two cores); measurements and bed read from the figures (6.14) |
-| a shallow foreshore (5.10) | Van Gent & Doorn (2000) | 1 m, 2 layers | not run: the figures give spectra only |
+| a shallow foreshore (5.10) | Van Gent & Doorn (2000), tests 1.04 and 2.51 | 1 m, 2 layers, 60 min, mixing length 4 and 3 m | 6.15, with the wave heights from the spectra in the figures of the paper |
 | tutorials 1–3: JONSWAP waves on a 1:83 beach | none | 1 m, 1 or 2 layers, Manning n = 0.02 | here, against linear shoaling |
 | tutorial 4: oblique short-crested waves, longshore current | none | 1 × 4 m, 1 layer, Manning n = 0.02, Smagorinsky | here, against linear refraction and the return of the wave mass flux |
 
@@ -2468,6 +2469,98 @@ its two channels at y = 4.5 and 13.7 m).
 
 `make_figures.sh` has the commands of the three figures.
 
+### 6.15 A shallow foreshore at prototype scale: the Petten sea defence
+
+The last flume case of Zijlema et al. (2011) with irregular waves is the
+foreshore of the Petten sea defence, tested at scale 1:40 by Van Gent &
+Doorn (2000) and computed by SWASH at prototype scale: 1300 m of foreshore
+with a bar (crest at −4 m), a trough (−8 m) and a shallow part before the
+dike. Two tests are in the paper: 1.04, a storm with long waves (H_m0 =
+4.4 m, T_p = 16.2 s, level 1.66 m), and 2.51, steep waves on a high water
+level (6 m, 9 s, 4.70 m). SWASH: Δx = 1 m, two layers, 60 min, the
+spectrum measured at the first station as input, a mixing length of 4 and
+3 m, and at the end "full wave reflection near the toe" for 1.04, because
+reflected long waves had been observed, and a radiation condition for 2.51.
+
+**The data.** The figures of the paper give spectra only, measured and of
+SWASH, at six stations. `digitize_zijlema2011.py` now reads them and the
+bed, and the wave heights follow from the spectra: H_m0 over 0.04–0.3 Hz,
+the band of Van Gent & Doorn's wave heights, and the long waves below
+0.04 Hz (from 0.0038 Hz, the first point of the curves). Two values check
+the reading: at the first station the spectra give 4.40 and 6.01 m (the
+paper: 4.4 and 6 m), and at the toe 1.68 and 3.33 m, where Van Gent &
+Doorn's tables have 1.7 and 1.6 m for test 1.04 and 3.5 and 3.3 m for
+2.51. The water levels are from their report. The stations have no
+coordinates in the paper: MP3, MP5 and MP6 are 635, 300 and 130 m from the
+crest of the dike (De Rouck et al. 2001); the labels of the figure stand
+8 m to the right of these three, which puts `deep`, `bar` and `toe` at
+1250, 480 and 80 m.
+
+**Set-up** (`swash_flumes.py`, cases `p104_*` and `p251_*`): Δx = 1 m,
+Δt = 0.03 s, two layers (or one), a 0.1 m film, no friction; the spectrum
+measured at `deep` between 0.03 and 0.3 Hz with its own H_m0, as 973
+components that repeat after 3600 s; 3900 s, statistics over the last
+3600 s. The waves end either on the dike of the paper's sketch (a 1:4.7
+slope, with wetting and drying), or, as "no structure", on a flat shelf
+from 60 m before the crest with a 300 m sponge for the velocity. A run
+takes 41–44 min with two layers on one core (50–52 min with the shelf)
+and 26–28 min with one.
+
+![Petten foreshore: wave heights](doc/figures/swash_petten.png)
+
+Error of H_m0 at the five stations after the first (rms, mean; m):
+
+| | 1.04, 0.04–0.3 Hz | 1.04, long waves | 2.51, 0.04–0.3 Hz | 2.51, long waves |
+|---|---|---|---|---|
+| SWASH as published (2 layers, mixing length 4 and 3 m) | 0.29, +0.04 | 0.33, +0.32 | 0.35, +0.25 | 0.10, −0.08 |
+| NHFOAM, 2 layers, front only, dike | 0.76, +0.66 | 0.18, −0.04 | 0.80, +0.74 | 0.61, +0.60 |
+| NHFOAM, 2 layers, whole wave + mixing length (6.14), dike | 0.29, +0.23 | 0.21, −0.11 | 0.37, +0.32 | 0.57, +0.56 |
+| the same with 1 layer | 0.52, +0.45 | 0.14, +0.03 | 0.84, +0.80 | 0.80, +0.79 |
+| 2 layers, whole wave + mixing length, no structure | 0.20, +0.10 | 0.49, −0.47 | 0.23, +0.18 (with `explicitLimit`) | 0.11, +0.10 |
+
+- **The breaking set of 6.14 carries over to prototype scale** with the
+  same numbers (α = 0.6, β = 0.3, n_f = 1): with two layers the short
+  waves are within 0.2–0.4 m rms of the measured ones, as close as SWASH's
+  published runs with their mixing lengths of 4 and 3 m, where the front
+  alone leaves them 0.6–1.0 m too high from the bar on. On average 97 and
+  48 columns are breaking, against 5 and 4.
+- **Which end fits which test is what SWASH's set-up says.** In test 1.04
+  the long waves at the four inner stations are within 0.08 m with the
+  dike and 0.24–0.49 m too low without a structure: they are reflected.
+  In test 2.51 they are 0.5–0.7 m too high with the dike and within 0.17 m
+  without it. The dike also reflects the swell of test 1.04: the spectra
+  at `mp6` and `toe` show the nodes and antinodes of standing waves at
+  0.03–0.08 Hz, which the measured spectra do not have, and H_m0 at the
+  toe is 0.36 m too high with the dike and 0.11 m without. So the best
+  runs are the dike for the long waves of 1.04 and no structure for the
+  rest, and no single end reproduces test 1.04 fully.
+- **One layer is not enough here**: the short waves are 0.5–0.8 m too
+  high. At `deep` its spectrum stops at 0.19 Hz in test 1.04 (kd = 3.7),
+  where one layer no longer carries the waves.
+- **The wavemaker gives 95–97% of the target height** at `deep` with two
+  layers (4.18–4.22 m for 4.40 m, 5.72–5.84 m for 6.01 m), and no long
+  waves: at `deep` and `mp3` of test 1.04 the measured long waves (1.2
+  and 1.5 m) are about 0.5 m higher than the model's with the dike. The
+  model's boundary absorbs the long waves that come back; a laboratory
+  wave board may reflect part of them.
+
+![Petten foreshore: spectra](doc/figures/swash_petten_spectra.png)
+
+**One run failed.** Test 2.51 without a structure stopped at t = 441 s
+with the set of 6.14 as it is: on the lee side of the bar (359 m from the
+crest) the velocity of the upper layer began to alternate from cell to
+cell (+7.8, +4.3, −9.8 m/s in neighbours) and the Courant number rose from
+0.2 to 1 within 0.8 s. With SWASH's limit on the breaking viscosity
+(`explicitLimit yes`: ν_b ≤ Δx²/(2Δt) = 16.7 m²/s here, where the run had
+20–40 m²/s) it ran to the end, and that is the run of the table. The
+same set without the limit ran the dike of test 2.51 twice and both ends
+of test 1.04. The cause is not known; until it is, the limit is the safer
+choice at this scale. (The first run of test 2.51 with the dike was cut at
+3605 s by a restart of the machine and repeated; test 1.04 with the dike
+was cut at 3850 s and its statistics are over 3550 s.)
+
+`make_figures.sh` has the command of the two figures.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -2501,7 +2594,11 @@ its two channels at y = 4.5 and 13.7 m).
   about 2 m late, and with three or more layers a little early. At field
   scale with one layer (SWASH's tutorial 4) H_s/h in the inner surf zone
   is 0.9–1.1 with the front alone, about twice the saturated value, and
-  0.7 with the new set in 2DV. The kinematic onset
+  0.7 with the new set in 2DV. At prototype scale over the Petten
+  foreshore (6.15) the new set gives the short waves to 0.2–0.4 m rms with
+  two layers, but one run stopped with a cell-to-cell oscillation of the
+  velocity in the upper layer, which SWASH's limit on the viscosity
+  (`explicitLimit`) removed and which is not understood. The kinematic onset
   with B_k ≈ 0.7–0.8 is promising but tested on the two 2DV beaches only;
   its crest-speed estimate does not look across processor boundaries.
 - **Turbulence closure.** `kOmegaLF` gives the undertow its measured
@@ -2577,8 +2674,8 @@ Next:
 1. Breaking: the set of 6.14 on the undertow and the longshore current
    (6.7, 6.8) and on tutorial 4, then as the default; its onset with one
    layer; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, also on
-   Ma et al.'s grid; the rip channels of Haller et al. (2002), whose data
-   and bed are digitized, on a larger machine.
+   Ma et al.'s grid; the oscillation that stopped one run of 6.15; the
+   rip channels of Haller et al. (2002), whose data and bed are digitized.
 2. Second-order wave generation; a directional-spreading test in a basin;
    `layerAverage` as the default, also in the wave zones, with new
    references for the regression suite; the loss of irregular waves on
@@ -2608,6 +2705,13 @@ Next:
 - Boers, M. (1996). *Simulation of a surf zone with a barred beach. Report
   1: wave heights and wave breaking.* Communications on Hydraulic and
   Geotechnical Engineering 96-5, Delft University of Technology.
+- De Rouck, J., Troch, P., De Ronde, J., Frigaard, P., Van Gent, M.R.A.
+  (2001). Wave run-up on sloping coastal structures: prototype versus scale
+  model results. *Proc. Coastal Structures 2001*, London.
+- Van Gent, M.R.A., Doorn, N. (2000). *Numerical model investigations on
+  coastal structures with shallow foreshores: validation of numerical models
+  based on physical model tests on the Petten sea-defence.* WL | Delft
+  Hydraulics, Delft.
 - Haller, M.C., Dalrymple, R.A., Svendsen, I.A. (2002). Experimental study
   of nearshore dynamics on a barred beach with rip channels. *J. Geophys.
   Res.* 107(C6), 3061.

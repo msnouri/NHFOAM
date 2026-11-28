@@ -490,7 +490,8 @@ elliptic shoal & \citet{berkhoff1982} & & Section~\ref{sec:ma-berkhoff} \\
 parabolic basin (5.4) & \citet{thacker1981} & & Section~\ref{sec:wd-thacker} \\
 irregular waves on a bar-trough beach (5.8) & \citet{battjes1978}, runs 13 and 15 & 5 cm, depth-averaged, mixing length 0.15 and 0.20 m & Section~\ref{sec:flumes}, measurements read from the figures \\
 irregular waves on a barred beach (5.9) & \citet{boers1996}, case 1B & 2 cm, depth-averaged, mixing length 0.13 m & Section~\ref{sec:flumes} \\
-rip channels (5.11); a shallow foreshore (5.10) & \citet{haller2002}; Van Gent and Doorn (2000) & 5 cm, 1 layer; 1 m, 2 layers & not run \\
+a shallow foreshore (5.10) & \citet{vangent2000}, tests 1.04 and 2.51 & 1 m, 2 layers, mixing length 4 and 3 m & Section~\ref{sec:petten}, wave heights from the spectra in the figures \\
+rip channels (5.11) & \citet{haller2002} & 5 cm, 1 layer & not run \\
 tutorials 1--3: JONSWAP waves on a 1:83 beach & none & 1 m, 1 or 2 layers, Manning 0.02 & here, against linear shoaling \\
 tutorial 4: oblique short-crested waves & none & 1 by 4 m, 1 layer, Manning 0.02, Smagorinsky & here, against linear refraction and the return of the wave mass flux \\
 \bottomrule
@@ -908,6 +909,122 @@ curves, and the bed of the basin, which the paper shows as a mesh plot.
 All faces of that mesh are in the PDF, so its 10\,736 vertices can be
 ordered on their lattice and the projection of the plot inverted from its
 axes box, which gives the bed on 88 by 122 points 0.15 m apart.
+
+\subsection{A shallow foreshore at prototype scale: the Petten sea defence}
+\label{sec:petten}
+
+The last flume case of \citet{zijlema2011} with irregular waves is the
+foreshore of the Petten sea defence, tested at scale 1:40 by
+\citet{vangent2000} and computed by SWASH at prototype scale: 1300 m of
+foreshore with a bar (crest at $-4$ m), a trough ($-8$ m) and a shallow
+part before the dike. Two tests are in the paper: 1.04, a storm with long
+waves ($H_{m0} = 4.4$ m, $T_p = 16.2$ s, level 1.66 m), and 2.51, steep
+waves on a high water level (6 m, 9 s, 4.70 m). SWASH used $\Delta x = 1$
+m, two layers, 60 min, the spectrum measured at the first station as
+input, a mixing length of 4 and 3 m, and at the end a fully reflecting
+boundary near the toe for test 1.04, because reflected long waves had been
+observed, and a radiation condition for test 2.51.
+
+\paragraph{The data.} The figures of the paper give spectra only, measured
+and of SWASH, at six stations. The digitizing script reads them and the
+bed, and the wave heights follow from the spectra: $H_{m0}$ over
+0.04--0.3 Hz, the band of the wave heights of \citet{vangent2000}, and the
+long waves below 0.04 Hz (from 0.0038 Hz, the first point of the curves).
+Two values check the reading: at the first station the spectra give 4.40
+and 6.01 m (the paper: 4.4 and 6 m), and at the toe 1.68 and 3.33 m, where
+the tables of \citet{vangent2000} have 1.7 and 1.6 m for test 1.04 and 3.5
+and 3.3 m for test 2.51. The water levels are from their report. The
+stations have no coordinates in the paper: MP3, MP5 and MP6 are 635, 300
+and 130 m from the crest of the dike \citep{derouck2001}; the labels of
+the figure stand 8 m to the right of these three, which puts \code{deep},
+\code{bar} and \code{toe} at 1250, 480 and 80 m.
+
+\paragraph{Set-up.} $\Delta x = 1$ m, $\Delta t = 0.03$ s, two layers (or
+one), a 0.1 m film, no friction; the spectrum measured at \code{deep}
+between 0.03 and 0.3 Hz with its own $H_{m0}$, as 973 components that
+repeat after 3600 s; 3900 s, statistics over the last 3600 s. The waves end
+either on the dike of the paper's sketch (a 1:4.7 slope, with wetting and
+drying) or, as ``no structure'', on a flat shelf from 60 m before the crest
+with a 300 m sponge for the velocity. A run takes 41--44 min with two
+layers on one core (50--52 min with the shelf) and 26--28 min with one.
+
+\begin{table}[htbp]
+\centering
+\caption{Petten foreshore \citep{vangent2000}: error of $H_{m0}$ at the
+five stations after the first, rms and mean [m], for the short waves
+(0.04--0.3 Hz) and the long waves (below 0.04 Hz). SWASH: from the spectra
+of \citet{zijlema2011}. New set: the whole wave hydrostatic with the mixing
+length of the depth (Section~\ref{sec:flumes}); the run of test 2.51
+without a structure has \code{explicitLimit}.}
+\label{tab:petten}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{test 1.04} & \multicolumn{2}{c}{test 2.51} \\
+ & short & long & short & long \\
+\midrule
+SWASH as published & 0.29, $+0.04$ & 0.33, $+0.32$ & 0.35, $+0.25$ & 0.10, $-0.08$ \\
+\NHFOAM, 2 layers, front only, dike & 0.76, $+0.66$ & 0.18, $-0.04$ & 0.80, $+0.74$ & 0.61, $+0.60$ \\
+\NHFOAM, 2 layers, new set, dike & 0.29, $+0.23$ & 0.21, $-0.11$ & 0.37, $+0.32$ & 0.57, $+0.56$ \\
+\NHFOAM, 1 layer, new set, dike & 0.52, $+0.45$ & 0.14, $+0.03$ & 0.84, $+0.80$ & 0.80, $+0.79$ \\
+\NHFOAM, 2 layers, new set, no structure & 0.20, $+0.10$ & 0.49, $-0.47$ & 0.23, $+0.18$ & 0.11, $+0.10$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The breaking set of Section~\ref{sec:flumes} carries over to prototype
+scale with the same numbers ($\alpha = 0.6$, $\beta = 0.3$, $n_f = 1$):
+with two layers the short waves are within 0.2--0.4 m rms of the measured
+ones, as close as SWASH's published runs with their mixing lengths, where
+the front alone leaves them 0.6--1.0 m too high from the bar on
+(Table~\ref{tab:petten}, Fig.~\ref{fig:petten}). On average 97 and 48
+columns are breaking, against 5 and 4. Which end fits which test is what
+SWASH's set-up says. In test 1.04 the long waves at the four inner
+stations are within 0.08 m with the dike and 0.24--0.49 m too low without
+a structure: they are reflected. In test 2.51 they are 0.5--0.7 m too high
+with the dike and within 0.17 m without it. The dike also reflects the
+swell of test 1.04: the spectra at \code{mp6} and \code{toe} show the nodes
+and antinodes of standing waves at 0.03--0.08 Hz, which the measured
+spectra do not have (Fig.~\ref{fig:petten-spec}), and $H_{m0}$ at the toe
+is 0.36 m too high with the dike and 0.11 m without. No single end
+therefore reproduces test 1.04 fully. One layer is not enough here: the
+short waves are 0.5--0.8 m too high, and at \code{deep} its spectrum stops
+at 0.19 Hz in test 1.04 ($kd = 3.7$). With two layers the wavemaker gives
+95--97\% of the target height at \code{deep} and no long waves: at
+\code{deep} and \code{mp3} of test 1.04 the measured long waves (1.2 and
+1.5 m) are about 0.5 m higher than the model's with the dike.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{swash_petten.pdf}
+\caption{Petten foreshore, tests 1.04 and 2.51 of \citet{vangent2000}.
+(a, b) $H_{m0}$ over 0.04--0.3 Hz and (c, d) below 0.04 Hz: from the
+measured spectra and those of SWASH \citep[read from the figures
+of][]{zijlema2011}, and \NHFOAM. (e, f) The bed, the stations and ten times
+the mean water level.}
+\label{fig:petten}
+\end{figure}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{swash_petten_spectra.pdf}
+\caption{Petten foreshore: spectra at the six stations, measured, of SWASH
+\citep[both from the figures of][]{zijlema2011} and of \NHFOAM.}
+\label{fig:petten-spec}
+\end{figure}
+
+\paragraph{One run failed.} Test 2.51 without a structure stopped at
+$t = 441$ s with the set as it is: on the lee side of the bar (359 m from
+the crest) the velocity of the upper layer began to alternate from cell to
+cell ($+7.8$, $+4.3$, $-9.8$ m/s in neighbours) and the Courant number rose
+from 0.2 to 1 within 0.8 s. With SWASH's limit on the breaking viscosity
+(\code{explicitLimit}: $\nu_b \le \Delta x^2/(2\Delta t) = 16.7$ m$^2$/s
+here, where the run had 20--40 m$^2$/s) it ran to the end, and that is the
+run of the table. The same set without the limit ran the dike of test 2.51
+twice and both ends of test 1.04. The cause is not known; until it is, the
+limit is the safer choice at this scale. (The first run of test 2.51 with
+the dike was cut at 3605 s by a restart of the machine and repeated; test
+1.04 with the dike was cut at 3850 s and its statistics are over 3550 s.)
 
 \subsection{Parallel runs, restarts and regression tests}
 \label{sec:robust}

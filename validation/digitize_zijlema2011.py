@@ -22,6 +22,12 @@ writes (x in m along the flume, as in the paper)
   boers1b_spec_<n>.txt, boers1b_spec_<n>_swash.txt
                           f [Hz], E [m2/Hz] at station n: observed, SWASH
                           (Fig. 18)
+  petten_profile.txt      foreshore of the Petten sea defence at prototype
+                          scale (Van Gent & Doorn 2000; Fig. 20)
+  petten_<test>_spec_<station>.txt, ..._swash.txt
+                          f [Hz], E [m2/Hz] measured and of SWASH at deep,
+                          mp3, bar, mp5, mp6 and toe, tests 104 and 251
+                          (Figs. 21-22)
   haller_B_H_<y>.txt, haller_B_setup_<y>.txt
                           x, measured wave height / set-up [cm] on the
                           sections y = 11.23 and 13.68 m (Figs. 24-25), and
@@ -40,6 +46,9 @@ import os
 import sys
 import numpy as np
 import figdig
+
+
+PETTEN_STATIONS = ("deep", "mp3", "bar", "mp5", "mp6", "toe")
 
 
 def save(out, name, a, header):
@@ -175,6 +184,26 @@ def main(pdf, out):
         ls = p.lines(min_points=2)
         save(out, f"boers1b_{q}_swash.txt", np.c_[figdig.joined(ls, longest(ls)[0])],
              f"x [m], {unit} SWASH")
+
+    # Van Gent & Doorn (2000), Petten foreshore: Fig. 20 (bed), Figs. 21 and
+    # 22 (spectra at six stations, tests 1.04 and 2.51; thick lines measured)
+    ps = figdig.panels(pdf, 16, clip=(0, 500, 600, 760))
+    worst = max([worst] + [max(p.misfit) for p in ps])
+    w, x, z = longest(ps[0].lines(min_points=2))
+    save(out, "petten_profile.txt", np.c_[x, z],
+         "x [m] from the crest of the dike, z [m] (prototype scale)")
+    for test, clip in (("104", (0, 60, 600, 400)), ("251", (0, 400, 600, 760))):
+        ps = figdig.panels(pdf, 17, clip=clip)
+        worst = max([worst] + [max(p.misfit) for p in ps])
+        assert len(ps) == len(PETTEN_STATIONS), len(ps)
+        for p, n in zip(ps, PETTEN_STATIONS):
+            ls = p.lines(min_points=2)
+            widths = sorted(set(round(l[0], 2) for l in ls))
+            assert len(widths) == 2, widths
+            save(out, f"petten_{test}_spec_{n}.txt", np.c_[figdig.joined(ls, widths[1])],
+                 "f [Hz], E measured [m2/Hz]")
+            save(out, f"petten_{test}_spec_{n}_swash.txt", np.c_[figdig.joined(ls, widths[0])],
+                 "f [Hz], E SWASH [m2/Hz]")
 
     # Haller et al. (2002), test B: Figs. 24-27
     def sections(page, clip, q, names, unit, coord):

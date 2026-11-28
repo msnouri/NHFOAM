@@ -58,6 +58,9 @@ BREAKING = {
             "    persistence wave;",
     "wave_visc": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
                  "    persistence wave;\n    viscosity   depth;\n    nufac       1;",
+    "wave_visc_limit": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
+                       "    persistence wave;\n    viscosity   depth;\n    nufac       1;\n"
+                       "    explicitLimit yes;",
     "none": None,
 }
 
@@ -116,10 +119,12 @@ def spectrum_components(f, S, Hm0, depth_from, depth_to, T, fmin, fmax, seed=1):
 
 def flume(case, x, depth, wave, d0, nz=1, dx=0.05, dt=0.01, endTime=1260.0, tStat=60.0,
           film=0.005, brk="hfa", Cd=None, stations=(), gauge_dx=0.5,
-          layerAverage=True, conv="Gauss limitedLinearV 1", pTol=1e-10, meta=""):
+          layerAverage=True, conv="Gauss limitedLinearV 1", pTol=1e-10, meta="",
+          zones=""):
     """A 2DV flume with the bed (x, depth), a boundary wavemaker with active
     absorption at x = 0 (entries `wave` of the target wave) and gauges every
-    gauge_dx and at the stations."""
+    gauge_dx and at the stations.  zones: entries of forcingZones (a sponge
+    before the wall at the end)."""
     xs, hs, zt = mc.beach_profile(list(x), list(depth), film, dx=dx)
     dy = dx
     xw = np.interp(film, depth[::-1], x[::-1]) if depth[-1] < film else x[-1]
@@ -144,6 +149,8 @@ wettingDrying
 """
     if Cd:
         extra += f"\nbottomFriction\n{{\n    Cd          {Cd:g};\n}}\n"
+    if zones:
+        extra += f"\nforcingZones\n{{\n{zones}}}\n"
     if BREAKING[brk]:
         extra += f"\nbreaking\n{{\n    {BREAKING[brk]}\n}}\n"
     mc.constant_files(case, nh_extra=extra)
@@ -211,6 +218,73 @@ def boers(case, nz=1, dx=0.04, dt=0.008, endTime=1680.0, tStat=60.0, brk="hfa",
                header="amplitude [m], period [s], direction [deg], phase [rad]")
 
 
+# Petten foreshore (Van Gent & Doorn 2000) at prototype scale: still-water
+# level [m], peak period [s]; x of the stations from the crest of the dike.
+# MP3, MP5 and MP6 are 635, 300 and 130 m from the crest (De Rouck et al.);
+# deep, bar and toe are from the labels of Fig. 20 of Zijlema et al., which
+# stand 8 m to the right of those three.
+PETTEN = {"104": dict(level=1.66, Tp=16.2), "251": dict(level=4.70, Tp=9.0)}
+PETTEN_X = dict(deep=-1250.0, mp3=-635.0, bar=-480.0, mp5=-300.0, mp6=-130.0, toe=-80.0)
+PETTEN_BAND = (0.04, 0.3)   # the band of Van Gent & Doorn's wave heights [Hz]
+PETTEN_LOW = (0.0038, 0.04)  # the long waves, from the first point of the figures
+
+
+def petten_profile(test):
+    """x from the wavemaker (1300 m from the crest of the dike) and the
+    still-water depth; the dike is the slope of Fig. 20."""
+    a = load("petten_profile.txt")
+    return a[:, 0] - a[0, 0], PETTEN[test]["level"] - a[:, 1]
+
+
+def band_hm0(f, S, lo, hi):
+    fi = np.linspace(max(lo, f.min()), hi, 4001)
+    return 4 * np.sqrt(np.trapezoid(np.interp(fi, f, S), fi))
+
+
+def petten(case, test, nz=2, dx=1.0, dt=0.03, endTime=3900.0, tStat=300.0, brk="wave_visc",
+           fmin=0.03, fmax=0.3, seed=1, open_at=None, sponge=300.0,
+           sigmaMax=2.0, **kw):
+    """Tests 1.04 and 2.51: the spectrum measured at `deep` between fmin
+    and fmax, with its own Hm0 in that band, as components that repeat
+    after endTime - tStat; the waves end on the dike or, with open_at (x
+    from the crest of the dike), on a flat shelf from there on with a
+    sponge for the velocity (no structure).  SWASH:
+    dx = 1 m, two layers, 60 min, a wall (1.04) or a radiation condition
+    (2.51) near the toe."""
+    x, depth = petten_profile(test)
+    if open_at is not None:
+        xe = open_at - load("petten_profile.txt")[0, 0]
+        de = float(np.interp(xe, x, depth))
+        x, depth = np.r_[x[x < xe], xe, xe + sponge], np.r_[depth[x < xe], de, de]
+        kw["zones"] = f"""    outlet
+    {{
+        type        sponge;
+        relaxEta    false;
+        start       ({xe:g} 0 0);
+        end         ({xe + sponge:g} 0 0);
+        sigmaMax    {sigmaMax:g};
+        exponent    2;
+    }}
+"""
+    sp = load(f"petten_{test}_spec_deep.txt")
+    Hm0 = band_hm0(sp[:, 0], sp[:, 1], fmin, fmax)
+    comps = spectrum_components(sp[:, 0], sp[:, 1], Hm0, depth[0], depth[0],
+                                endTime - tStat, fmin, fmax, seed)
+    ctxt = "\n".join(f"            ({a:.8g} {T:.10g} 0 {ph:.8g})" for a, T, _, ph in comps)
+    wave = f"""theory      irregular;
+        rampTime    {2 * PETTEN[test]['Tp']:g};
+        components
+        (
+{ctxt}
+        );"""
+    st = [v - load("petten_profile.txt")[0, 0] for v in PETTEN_X.values()]
+    flume(case, x, depth, wave, depth[0], nz=nz, dx=dx, dt=dt, endTime=endTime, tStat=tStat,
+          film=0.1, brk=brk, stations=st, gauge_dx=20.0,
+          meta=f"test petten{test}\nTp {PETTEN[test]['Tp']:g}\nHm0 {Hm0:.4f}\n", **kw)
+    np.savetxt(os.path.join(case, "components.txt"), comps,
+               header="amplitude [m], period [s], direction [deg], phase [rad]")
+
+
 def params(case):
     out = {}
     for line in open(os.path.join(case, "params.txt")):
@@ -231,10 +305,11 @@ def moments(t, e, fmin, fmax):
     return P[s].sum(), (P[s] * f[s] ** 2).sum()
 
 
-def stats(case, band=(0.0, 1e9), spectra_at=(), nseg=16):
+def stats(case, band=(0.0, 1e9), spectra_at=(), nseg=16, low=None):
     """Over tStat..endTime at every gauge: x, still-water depth, Hm0 =
     4 sqrt(m0), Tm02 = sqrt(m0/m2) over the band [Hz], mean level, and the
-    part of Hm0 below half the peak frequency; dry gauges NaN.  With
+    part of Hm0 below half the peak frequency (or in the band `low`);
+    dry gauges NaN.  With
     spectra_at, also the spectra there (nseg half-overlapping Hann
     segments).  The result is kept in <case>/stats.npz, so the gauge
     record can be deleted afterwards."""
@@ -264,8 +339,8 @@ def stats(case, band=(0.0, 1e9), spectra_at=(), nseg=16):
         if e.max() > -dep[i] + 2 * pr["film"]:
             m0, m2 = moments(ts, e, *band)
             hm0[i], tm02[i], eta[i] = 4 * np.sqrt(m0), np.sqrt(m0 / m2), e.mean()
-            hlow[i] = 4 * np.sqrt(moments(ts, e, 0.0, 0.5 * fp)[0])
-    out = dict(x=x, depth=dep, hm0=hm0, tm02=tm02, setup=eta, hlow=hlow)
+            hlow[i] = 4 * np.sqrt(moments(ts, e, *(low or (0.0, 0.5 * fp)))[0])
+    out = dict(x=x, depth=dep, hm0=hm0, tm02=tm02, setup=eta, hlow=hlow, record=ts[[0, -1]])
     if len(spectra_at):
         from scipy.signal import welch
         dt = ts[1] - ts[0]
@@ -287,8 +362,12 @@ def finish(case, keep=False):
     the stations of the experiment; then the gauge record is deleted."""
     import shutil
     pr = params(case)
-    st = load("boers_gauges.txt" if pr["test"] == "boers1b" else "bj78_gauges.txt")[:, 0]
-    out = stats(case, BAND, spectra_at=st)
+    if pr["test"].startswith("petten"):
+        st = [v - load("petten_profile.txt")[0, 0] for v in PETTEN_X.values()]
+        out = stats(case, PETTEN_BAND, spectra_at=st, low=PETTEN_LOW)
+    else:
+        st = load("boers_gauges.txt" if pr["test"] == "boers1b" else "bj78_gauges.txt")[:, 0]
+        out = stats(case, BAND, spectra_at=st)
     if not keep:
         shutil.rmtree(os.path.join(case, "postProcessing"), ignore_errors=True)
     return out
@@ -306,6 +385,17 @@ RUNS = {
     "b1b_L1": ("boers", dict()),
     "b1b_L1_wv": ("boers", dict(brk="wave_visc")),
     "b1b_L2_wv": ("boers", dict(nz=2, brk="wave_visc")),
+    "p104_L2_wv": ("petten", dict(test="104")),
+    "p104_L2": ("petten", dict(test="104", brk="hfa")),
+    "p104_L1_wv": ("petten", dict(test="104", nz=1)),
+    "p251_L2_wv": ("petten", dict(test="251")),
+    "p251_L2_wv_full": ("petten", dict(test="251")),
+    "p251_L2": ("petten", dict(test="251", brk="hfa")),
+    "p251_L1_wv": ("petten", dict(test="251", nz=1)),
+    "p104_L2_wv_open": ("petten", dict(test="104", open_at=-60.0)),
+    "p251_L2_wv_open": ("petten", dict(test="251", open_at=-60.0)),
+    "p251_L2_open": ("petten", dict(test="251", brk="hfa", open_at=-60.0)),
+    "p251_L2_wvl_open": ("petten", dict(test="251", brk="wave_visc_limit", open_at=-60.0)),
 }
 
 
@@ -316,4 +406,4 @@ if __name__ == "__main__":
     else:
         for name in sys.argv[1:] or RUNS:
             kind, kw = RUNS[name]
-            (battjes_janssen if kind == "bj" else boers)(name, **kw)
+            dict(bj=battjes_janssen, boers=boers, petten=petten)[kind](name, **kw)
