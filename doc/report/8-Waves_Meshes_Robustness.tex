@@ -840,7 +840,8 @@ is 4--5\% longer than that of the measured spectra up to $x = 16$ m and
 9--21\% longer from the bar on, and the wave height below $f_p/2$ is
 3.4--6.5 cm where the measured incoming part is 2.9--5.0 cm: the model's
 value includes the long waves that travel back, and its linear wavemaker
-sends free long waves in place of the bound ones. On average 83, 97 and
+sends free long waves in place of the bound ones
+(Section~\ref{sec:second-order} has the run with them). On average 83, 97 and
 156 columns are breaking, against 4, 7 and 9 with the front alone.
 
 \begin{table}[htbp]
@@ -992,6 +993,8 @@ at 0.19 Hz in test 1.04 ($kd = 3.7$). With two layers the wavemaker gives
 95--97\% of the target height at \code{deep} and no long waves: at
 \code{deep} and \code{mp3} of test 1.04 the measured long waves (1.2 and
 1.5 m) are about 0.5 m higher than the model's with the dike.
+Second-order generation does not close this gap
+(Section~\ref{sec:second-order}).
 
 \begin{figure}[htbp]
 \centering
@@ -1139,6 +1142,93 @@ SWASH's calibrated value and was not varied; SWASH's mixing length of 3 cm
 has no counterpart here. The front-only breaking set was not run on this
 basin.
 
+\subsection{Second-order wave generation}
+\label{sec:second-order}
+
+A wavemaker that sends the linear components of an irregular wave alone
+leaves out the long waves that are bound to the wave groups, and the flume
+answers with free long waves of the opposite sign. With
+\code{secondOrder} the target includes the bound long wave of every pair
+of components, \eqref{eq:bound} and \eqref{eq:boundu}. The coefficient in
+the code agrees with the set-down of \citet{longuethiggins1962} to 0.1\%
+at $kh = 0.7$--1.9 and to 2\% at $kh = 0.37$. The sums over the pairs are
+collected once per difference frequency at each position, so 2 million
+pairs (2107 components) cost nothing measurable at a boundary.
+
+\paragraph{Bichromatic groups in a flume of constant depth.} Two waves of
+1.5 cm amplitude, 0.55 and 0.45 Hz, in 0.4 m of water ($kh = 0.77$ and
+0.61), two layers, 5 cm columns, 70 m with a sponge behind. The bound wave
+has an amplitude of 2.12 mm and a wavelength of 16.1 m, and a free wave of
+this frequency is 22.1 m long, so the two beat over 59.6 m. With linear
+generation the long wave starts from nothing at the wavemaker and grows
+to twice the bound amplitude after 45 m (Fig.~\ref{fig:second-order},
+Table~\ref{tab:second-order}). With second-order generation it has the
+theoretical amplitude and phase at the wavemaker and no beat. Its
+amplitude then falls by 30\% over 60 m, where the product of the two
+primary amplitudes falls by 5\%, for a reason that is not known. The
+primary waves gain as well. With the free long wave in the flume the two
+components exchange energy (10.4 and 16.5 mm at 40 m), and without it
+they stay within 14.2--14.7 mm.
+
+\begin{table}[htbp]
+\centering
+\caption{Bichromatic groups: amplitude of the surface elevation at
+$f_1 - f_2$ and its phase against the bound wave of the theory.}
+\label{tab:second-order}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+ & amplitude at $x = 1$, 20, 40, 60 m & phase \\
+\midrule
+theory, bound wave & 2.12 mm everywhere & $0^\circ$ \\
+linear generation & 0.16, 2.66, 4.07, 3.70 mm & $130^\circ$, $48^\circ$, $1^\circ$, $-50^\circ$ \\
+second-order generation & 2.11, 1.98, 1.71, 1.48 mm & $0^\circ$, $-3^\circ$, $-5^\circ$, $-10^\circ$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{second_order.pdf}
+\caption{Bichromatic groups (0.55 and 0.45 Hz, 1.5 cm, depth 0.4 m):
+amplitude of the long wave at the difference frequency along the flume
+with linear and with second-order generation.}
+\label{fig:second-order}
+\end{figure}
+
+\paragraph{The flume of Boers} (Section~\ref{sec:flumes}, two layers) is
+where the missing bound waves showed. With second-order generation the
+wave height below $f_p/2$ at the eight stations is 3.3, 3.7, 4.6, 5.4,
+4.9, 5.1, 5.4 and 5.0 cm, where the measured incoming part is 2.9, 3.5,
+4.4, 5.0, 4.9, 5.1, 4.9 and 5.0 cm and linear generation gave 3.4--6.5 cm
+(rms error 0.3 cm against 1.2 cm; Fig.~\ref{fig:second-order-boers}). The
+rms error of $H_{m0}$ at the 35 gauges falls from 0.93 to 0.69 cm (SWASH
+as published 0.96 cm), $H_{m0}$ at the four stations behind the bar, which
+was 0.6--1.1 cm too high, is within 0.3 cm, and $T_{m02}$ is 1--3\% above
+that of the measured spectra up to $x = 16$ m and 1--13\% after (4--5\%
+and 9--21\% before).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{second_order_boers.pdf}
+\caption{Barred beach of \citet{boers1996}, case 1B, with two layers and
+the breaking set of Section~\ref{sec:flumes}: linear and second-order
+generation. Panels as in Fig.~\ref{fig:flumes-boers}.}
+\label{fig:second-order-boers}
+\end{figure}
+
+\paragraph{The Petten foreshore} (Section~\ref{sec:petten}, test 1.04 with
+the dike) does not gain. The bound waves of the imposed spectrum have
+$H_{m0} = 0.51$ m at the wavemaker, but the long waves at \code{deep} stay
+at 0.69 m (0.68 m with linear generation, measured 1.20 m), and from
+\code{mp3} to the toe they are 0.13--0.28 m lower than with linear
+generation, which was within 0.08 m of the measurements at the four inner
+stations and is now 0.12--0.35 m below them (rms 0.34 m against 0.21 m).
+The free long waves of the linear wavemaker had stood in for long waves
+that the test has for another reason. A candidate is the wave board of the
+laboratory, which reflects the long waves that come back from the dike,
+where the model's boundary absorbs them. This has not been tested.
+
 \subsection{Parallel runs, restarts and regression tests}
 \label{sec:robust}
 \label{sec:brk-par}
@@ -1168,7 +1258,7 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs thirteen short
+\paragraph{Regression suite.} \code{validation/regression.py} runs fourteen short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the

@@ -193,7 +193,7 @@ def battjes_janssen(case, run, nz=1, dx=0.05, dt=0.01, endTime=1260.0, tStat=60.
 
 
 def boers(case, nz=1, dx=0.04, dt=0.008, endTime=1680.0, tStat=60.0, brk="hfa",
-          fmin=0.2, fmax=1.5, seed=1, **kw):
+          fmin=0.2, fmax=1.5, seed=1, second=False, **kw):
     """Case 1B: the spectrum observed at station 1 (x = 5 m, Fig. 18 of
     Zijlema et al.), taken back to the depth at x = 0 with linear shoaling
     and scaled to the Hm0 measured there (0.206 m), as components that
@@ -207,6 +207,7 @@ def boers(case, nz=1, dx=0.04, dt=0.008, endTime=1680.0, tStat=60.0, brk="hfa",
     ctxt = "\n".join(f"            ({a:.8g} {T:.10g} 0 {ph:.8g})" for a, T, _, ph in comps)
     wave = f"""theory      irregular;
         rampTime    {2 * BOERS_1B['Tp']:g};
+        secondOrder {'yes' if second else 'no'};
         components
         (
 {ctxt}
@@ -243,7 +244,7 @@ def band_hm0(f, S, lo, hi):
 
 def petten(case, test, nz=2, dx=1.0, dt=0.03, endTime=3900.0, tStat=300.0, brk="wave_visc",
            fmin=0.03, fmax=0.3, seed=1, open_at=None, sponge=300.0,
-           sigmaMax=2.0, **kw):
+           sigmaMax=2.0, second=False, **kw):
     """Tests 1.04 and 2.51: the spectrum measured at `deep` between fmin
     and fmax, with its own Hm0 in that band, as components that repeat
     after endTime - tStat; the waves end on the dike or, with open_at (x
@@ -273,6 +274,7 @@ def petten(case, test, nz=2, dx=1.0, dt=0.03, endTime=3900.0, tStat=300.0, brk="
     ctxt = "\n".join(f"            ({a:.8g} {T:.10g} 0 {ph:.8g})" for a, T, _, ph in comps)
     wave = f"""theory      irregular;
         rampTime    {2 * PETTEN[test]['Tp']:g};
+        secondOrder {'yes' if second else 'no'};
         components
         (
 {ctxt}
@@ -385,6 +387,10 @@ RUNS = {
     "b1b_L1": ("boers", dict()),
     "b1b_L1_wv": ("boers", dict(brk="wave_visc")),
     "b1b_L2_wv": ("boers", dict(nz=2, brk="wave_visc")),
+    "b1b_L2_wv_so": ("boers", dict(nz=2, brk="wave_visc", second=True)),
+    "p104_L2_wv_so": ("petten", dict(test="104", second=True)),
+    "p251_L2_wvl_open_so": ("petten", dict(test="251", brk="wave_visc_limit", open_at=-60.0,
+                                           second=True)),
     "p104_L2_wv": ("petten", dict(test="104")),
     "p104_L2": ("petten", dict(test="104", brk="hfa")),
     "p104_L1_wv": ("petten", dict(test="104", nz=1)),

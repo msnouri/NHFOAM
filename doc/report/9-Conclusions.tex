@@ -175,6 +175,14 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         the front alone 0.8 m); the long waves of the storm test need the
         reflecting dike and those of the steep-wave test an open end, as
         in SWASH's set-up.
+  \item \textbf{Second-order wave generation.} With the bound long waves
+        of all pairs of components in the target of the wavemaker
+        (\code{secondOrder}), bichromatic groups have a long wave of the
+        theoretical amplitude and phase at the wavemaker and no free long
+        wave beside it, and in the flume of \citet{boers1996} the long
+        waves are within 0.5 cm of the measured incoming ones (rms 0.3 cm,
+        1.2 cm with linear generation). Over the Petten foreshore the
+        long waves do not improve.
   \item \textbf{Rip currents.} On the barred beach with two channels of
         \citet{haller2002}, with one layer, the wave heights and set-up
         over the bar and the mean circulation are as close to the
@@ -194,7 +202,7 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         of \citet{maccamy1954}.
   \item \textbf{Reproducibility.} Restarts continue the run to round-off,
         parallel runs reproduce serial ones with breakers across processor
-        boundaries ($4\times10^{-7}$ m), and a regression suite of thirteen
+        boundaries ($4\times10^{-7}$ m), and a regression suite of fourteen
         short cases checks both against stored references. The landslide
         rerun with its beach and wetting and drying showed that the wall
         was not the cause of its large trailing waves.
@@ -240,8 +248,12 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         gives the undertow its measured strength but, with the HFA, half
         the measured turbulent kinetic energy and little dissipation; it
         does not replace the breaking eddy viscosity.
-  \item \textbf{Wave generation} is linear (no second-order correction
-        for the bound long waves of wave groups). Measured records enter
+  \item \textbf{Wave generation} is linear unless \code{secondOrder}
+        adds the bound long waves of irregular waves; the bound
+        superharmonics are not added, crossing components have not been
+        tested, and over the Petten foreshore the long waves are further
+        from the measured ones with the option than without. Measured
+        records enter
         with a depth-uniform long-wave velocity; under very steep pulses
         ($H/h \approx 0.6$--0.7) the boundary column falls behind the
         crest and the absorption makes up the volume. The absorbing boundary
@@ -269,8 +281,9 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         duration of the test, and an onset that needs less resolution; the
         kinematic onset ($B_k \approx 0.7$--0.8) on more beaches and on the
         longshore current, also on the grid of \citet{ma2012};
-  \item second-order wave generation, a directional-spreading test in
-        a basin, the layer-averaged wavemaker as the default, and the
+  \item a directional-spreading test in a basin, also for the bound long
+        waves of crossing components, the layer-averaged wavemaker as the
+        default, and the
         loss of irregular waves on the way;
   \item the trailing waves of the landslide (slide motion, dissipation);
   \item a build and the regression suite with a current OpenFOAM release;

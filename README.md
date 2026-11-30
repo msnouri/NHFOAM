@@ -323,7 +323,7 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs thirteen short cases (about
+*Tests.* `validation/regression.py <workDir>` runs fourteen short cases (about
 4 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
@@ -422,6 +422,10 @@ forcingZones
         // returnCurrent no;  // default yes (linear, irregular): -M/h,
         //                    // M = g a^2/(2c), so the target carries no
         //                    // net volume (closed flume, as NHWAVE)
+        // secondOrder yes;   // irregular waves: the bound long waves of
+        //                    // all pairs of components (default no)
+        // secondOrderCutoff 0.5;  // [Hz] highest difference frequency
+        //                    // (default: all)
         // theory streamFunction; waveNumber ...; uMean ...;
         // etaCoeffs (...); psiCoeffs (...);  <- validation/stream_function.py
         // theory irregular;  Hs 0.03;  Tp 1.5;  gamma 3.3;  // JONSWAP
@@ -1243,7 +1247,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): thirteen
+- **Regression suite** (`validation/regression.py`, section 2): fourteen
   short cases against stored references; the parallel runs of its two
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; the second with `persistence wave` and
@@ -1254,6 +1258,93 @@ reflections from the walls of the half domain (0.135 a_I rms).
   drying (9 200 cells, 10 s) 102 s → 62 s (speed-up 1.64), the 3D landslide
   tutorial (35 280 cells, 4 s) 252 s → 131 s (1.92). The parallel runs
   reproduce the serial ones to 3·10⁻⁸ and 9·10⁻⁸ m.
+
+### 5.10 Second-order wave generation
+
+Two wave components of nearly the same frequency travel as groups, and
+under the high waves of a group the mean level is lower. This set-down is
+a long wave that is bound to the group and travels with it. A wavemaker
+that sends the linear components alone leaves the bound wave out, and the
+flume answers with a free long wave of the opposite sign, which travels
+faster and is not there in nature. With `secondOrder yes` the target of
+an irregular wave includes the bound long wave of every pair of
+components (i, j) with ω_i > ω_j,
+
+    η₂ = D a_i a_j cos(θ_i − θ_j),
+
+where D is the interaction coefficient of Hasselmann (1962) for the
+difference frequency, also with different directions. SWASH adds the same
+term (Rijnsdorp et al. 2014). For two close frequencies D a_i a_j is the
+set-down −g a_i a_j (2n − ½)/(gh − c_g²) of Longuet-Higgins & Stewart
+(1962); the coefficient in the code agrees with it to 0.1% at kh = 0.7–1.9
+and to 2% at kh = 0.37. The bound wave travels with c_b = (ω_i − ω_j)/|k_i
+− k_j| and carries the flux c_b η₂. Part of this flux is already there,
+because the linear velocity is applied up to the moving surface (η₁u₁ at
+the difference frequency), so the wavemaker adds the depth-uniform
+velocity u₂ = (c_b η₂ e − [η₁u₁]_ij)/h. The active absorption uses η₁ + η₂
+as its target. Pairs with a component of kh < 0.4 are left out, as in
+SWASH. The sums over the pairs are collected once per difference
+frequency at each position, so 2 million pairs (2107 components) cost
+nothing measurable at a boundary. In a wave zone every column keeps one
+complex amplitude per difference frequency. The log gives the number of
+pairs and H_m0 of the bound waves at the origin.
+
+**Bichromatic groups in a flume of constant depth** (`second_order.py`):
+two waves of 1.5 cm amplitude, 0.55 and 0.45 Hz, in 0.4 m of water
+(kh = 0.77 and 0.61), two layers, 5 cm columns, 70 m with a sponge behind.
+The bound wave has an amplitude of 2.12 mm and a wavelength of 16.1 m; a
+free wave of this frequency is 22.1 m long, so the two beat over 59.6 m.
+
+![Second-order generation: bichromatic groups](doc/figures/second_order.png)
+
+| | amplitude at f₁ − f₂ at x = 1, 20, 40, 60 m | phase against the bound wave |
+|---|---|---|
+| theory, bound wave | 2.12 mm everywhere | 0° |
+| linear generation | 0.16, 2.66, 4.07, 3.70 mm | 130°, 48°, 1°, −50° |
+| second-order generation | 2.11, 1.98, 1.71, 1.48 mm | 0°, −3°, −5°, −10° |
+
+With linear generation the long wave starts from nothing at the
+wavemaker and grows to twice the bound amplitude after 45 m, the beat of
+the bound wave with the free one. With second-order generation it has
+the theoretical amplitude and phase at the wavemaker and no beat. Its
+amplitude then falls by 30% over 60 m, where the product of the two
+primary amplitudes falls by 5%; the reason is not known (two layers, or a
+small free wave that is left). The primary waves gain as well: with the
+free long wave in the flume the two components exchange energy (10.4 and
+16.5 mm at 40 m), without it they stay within 14.2–14.7 mm.
+
+**The flume of Boers** (6.14, two layers, the breaking set of 6.14) is
+where the missing bound waves showed: the long waves were 0.5–1.5 cm
+higher than the measured incoming ones.
+
+![Boers 1B with second-order generation](doc/figures/second_order_boers.png)
+
+| Boers 1B, two layers | linear generation | second-order generation |
+|---|---|---|
+| H_m0 at the 35 gauges, rms (mean) | 0.93 (+0.76) cm | 0.69 (+0.33) cm |
+| H_m0 below f_p/2 at the eight stations (measured incoming: 2.9, 3.5, 4.4, 5.0, 4.9, 5.1, 4.9, 5.0 cm) | 3.4, 4.6, 5.6, 6.5, 6.1, 6.3, 6.3, 6.4 cm | 3.3, 3.7, 4.6, 5.4, 4.9, 5.1, 5.4, 5.0 cm |
+| the same, rms error | 1.2 cm | 0.3 cm |
+| T_m02 (0–2 Hz) above that of the measured spectra | 4–5% to x = 16 m, 9–21% after | 1–3% to x = 16 m, 1–13% after |
+
+The long waves are now the measured ones within 0.5 cm at every station,
+the periods follow, and H_m0 at the four stations behind the bar, which
+was 0.6–1.1 cm too high, is within 0.3 cm. SWASH's published run has
+0.96 cm rms for H_m0.
+
+**The Petten foreshore** (6.15, test 1.04 with the dike) does not gain.
+The bound waves of the imposed spectrum have H_m0 = 0.51 m at the
+wavemaker, but the long waves at `deep` stay at 0.69 m (0.68 m with
+linear generation, measured 1.20 m), and from `mp3` to the toe they are
+0.13–0.28 m lower than with linear generation, which was within 0.08 m of
+the measurements at the four inner stations and is now 0.12–0.35 m below
+them (rms 0.34 m against 0.21 m; short waves 0.33 m against 0.29 m). The
+free long waves of the linear wavemaker had stood in for long waves that
+the test has for another reason. A candidate is the wave board of the
+laboratory, which reflects the long waves that come back from the dike,
+where the model's boundary absorbs them. This has not been tested.
+
+`make_figures.sh` has the commands of the two figures, and the regression
+suite has a case with the option (`second`).
 
 ---
 
@@ -2447,8 +2538,9 @@ now lose height before the measured breaking point (14.5 and 12.7 cm at
   from the bar on (two layers: 1.50 s against 1.26 s at station 5), and the
   wave height below f_p/2 is 3.4–6.5 cm where the measured incoming part is
   2.9–5.0 cm. The model's value includes the long waves that travel back,
-  and its wavemaker is linear, so it sends free long waves in place of the
-  bound ones.
+  and its wavemaker is linear here, so it sends free long waves in place
+  of the bound ones: with second-order generation the long waves are
+  within 0.5 cm of the measured ones (5.10).
 - On average 83, 97 and 156 columns are breaking (of about 620, 550 and
   740 wet ones), against 4, 7 and 9 with the front alone.
 
@@ -2552,7 +2644,8 @@ Error of H_m0 at the five stations after the first (rms, mean; m):
   waves: at `deep` and `mp3` of test 1.04 the measured long waves (1.2
   and 1.5 m) are about 0.5 m higher than the model's with the dike. The
   model's boundary absorbs the long waves that come back; a laboratory
-  wave board may reflect part of them.
+  wave board may reflect part of them. Second-order generation does not
+  close this gap (5.10).
 
 ![Petten foreshore: spectra](doc/figures/swash_petten_spectra.png)
 
@@ -2689,8 +2782,10 @@ not run on this basin.
   times coarser alongshore than Ma et al.'s. There both NHFOAM and NHWAVE
   give two thirds of the measured current, at about the right place
   (`longshore.visser(..., dx=0.0343, ny=128, nproc=8)` writes the fine grid).
-- **Wave generation** is linear (no second-order correction for the bound
-  long waves of groups; SWASH adds them). Measured records enter with a depth-uniform
+- **Wave generation** is linear unless `secondOrder yes` adds the bound
+  long waves of irregular waves (5.10); the bound superharmonics are not
+  added, and with the option the long waves over the Petten foreshore are
+  further from the measured ones than without. Measured records enter with a depth-uniform
   long-wave velocity; under very steep pulses (H/h ≈ 0.6–0.7) the boundary
   column falls behind the crest (14% in case C of 6.10) and the absorption
   makes up the volume. The absorbing boundary is uniform over the depth
@@ -2759,7 +2854,8 @@ Next:
    Ma et al.'s grid; the oscillation that stopped one run of 6.15; the
    rip channels of 6.16 on SWASH's 5 cm grid for the 1638 s of the test;
    an onset that does not need 5 cm and 0.01 s for 1 s waves.
-2. Second-order wave generation; a directional-spreading test in a basin;
+2. A directional-spreading test in a basin, also for the bound long waves
+   of crossing components (5.10), which no test here has yet;
    `layerAverage` as the default, also in the wave zones, with new
    references for the regression suite; the loss of irregular waves on
    the way (6.13).
@@ -2774,6 +2870,9 @@ Next:
 
 ## 9. References
 
+- Longuet-Higgins, M.S., Stewart, R.W. (1962). Radiation stress and mass
+  transport in gravity waves, with application to 'surf beats'. *J. Fluid
+  Mech.* 13, 481–504.
 - Ma, G., Shi, F., Kirby, J.T. (2012). Shock-capturing non-hydrostatic model
   for fully dispersive surface wave processes. *Ocean Modelling* 43–44, 22–35.
 - Stelling, G., Zijlema, M. (2003). An accurate and efficient finite-difference
@@ -2801,6 +2900,9 @@ Next:
 - Zijlema, M., Stelling, G., Smit, P. (2011). SWASH: an operational public
   domain code for simulating wave fields and rapidly varied flows in coastal
   waters. *Coastal Engineering* 58, 992–1012.
+- Rijnsdorp, D.P., Smit, P.B., Zijlema, M. (2014). Non-hydrostatic
+  modelling of infragravity waves under laboratory conditions. *Coastal
+  Engineering* 85, 30–42.
 - Smit, P., Zijlema, M., Stelling, G. (2013). Depth-induced wave breaking in a
   non-hydrostatic, near-shore wave model. *Coastal Engineering* 76, 1–16.
 - Babenko, K.I. (1987). Some remarks on the theory of surface waves of
@@ -2868,6 +2970,9 @@ Next:
 - Higuera, P., Lara, J.L., Losada, I.J. (2013). Realistic wave generation
   and active wave absorption for Navier–Stokes models: application to
   OpenFOAM. *Coastal Engineering* 71, 102–118.
+- Hasselmann, K. (1962). On the non-linear energy transfer in a
+  gravity-wave spectrum. Part 1: general theory. *J. Fluid Mech.* 12,
+  481–500.
 - Hasselmann, K. et al. (1973). Measurements of wind-wave growth and swell
   decay during the Joint North Sea Wave Project (JONSWAP). *Ergänzungsheft
   zur Deutschen Hydrographischen Zeitschrift*, Reihe A, 8(12).

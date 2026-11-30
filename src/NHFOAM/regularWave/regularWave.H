@@ -66,6 +66,29 @@ Description
     keeps its first and last values, so a record should start and end at
     the still-water level (eta record) or at rest (paddle record).
 
+    Second-order generation (secondOrder yes; linear components only):
+    every pair of components (i, j), omega_i > omega_j, has a bound long
+    wave at the difference frequency,
+        eta2 = D a_i a_j cos(theta_i - theta_j),
+    with D the interaction coefficient of Hasselmann (1962), as in SWASH
+    (Rijnsdorp et al. 2014).  For two nearly equal frequencies D a_i a_j is
+    the set-down -g a_i a_j (2n - 1/2)/(g h - cg^2) of Longuet-Higgins &
+    Stewart (1962).  A wavemaker that leaves it out makes a free long wave
+    of the opposite sign as well.  The bound wave travels with
+    cb = (omega_i - omega_j)/|k_i - k_j| along k_i - k_j and its volume flux
+    is cb eta2.  Part of that flux is already there, since the linear
+    velocity is applied up to the moving surface (eta1 u1 at the difference
+    frequency), so the depth-uniform velocity
+        u2 = (cb eta2 e - [eta1 u1]_ij)/h
+    is added, with w2 = (z_b/h) d(eta2)/dt.  Pairs with a component of
+    k h < 0.4 are left out, as in SWASH (the expansion fails in very
+    shallow water), and so are difference frequencies above
+    secondOrderCutoff [Hz] if that is given.  The bound waves grow with the
+    square of the ramp.  The sums over the pairs are collected per
+    difference frequency at each horizontal position where the wave is
+    asked for (once), so a boundary wavemaker costs little; in a wave zone
+    every column keeps one complex amplitude per difference frequency.
+
     Return current: a linear wave applied up to the moving free surface
     carries the mass flux M = g a^2/(2 c) per component (the Stokes
     transport between trough and crest).  With returnCurrent (default yes,
@@ -86,6 +109,9 @@ Description
         rampTime        4;          // [s], optional (default 0: no ramp)
         origin          (0 0 0);    // phase origin, optional
         returnCurrent   yes;        // linear and irregular, optional
+        secondOrder     no;         // irregular: bound long waves, optional
+        secondOrderCutoff 0.5;      // [Hz], optional: highest difference
+                                    // frequency (default: all)
 
         // irregular: JONSWAP spectrum ...
         Hs              0.05;       // significant wave height Hm0 [m]
@@ -158,6 +184,9 @@ SourceFiles
 #include "scalarField.H"
 #include "vectorList.H"
 #include "DynamicList.H"
+#include "vectorField.H"
+#include <map>
+#include <utility>
 #include "Function1.H"
 #include "autoPtr.H"
 
@@ -196,6 +225,36 @@ class regularWave
         //- Return current of the linear components (at full ramp)
         vector uReturn_;
 
+        //- Second-order bound long waves of the pairs of components
+        bool secondOrder_;
+
+        //- All components travel along one direction
+        bool oneDirection_;
+
+        //- Per pair: bin of its difference frequency, amplitude of the
+        //  bound elevation (with its sign), difference of the wave-number
+        //  vectors and of the phases, amplitude of the velocity to add
+        labelList pairBin_;
+        scalarList pairEta_;
+        vectorList pairDk_;
+        scalarList pairPhase_;
+        vectorList pairU_;
+
+        //- Difference frequencies (angular) of the bins
+        scalarList binOmega_;
+
+        //- Complex amplitudes of the bins at the positions asked for so
+        //  far (elevation and velocity), and cos and sin of the bins at
+        //  the last time
+        mutable std::map<std::pair<long long, long long>, label> boundPos_;
+        mutable DynamicList<scalarField> etaRe_;
+        mutable DynamicList<scalarField> etaIm_;
+        mutable DynamicList<vectorField> uRe_;
+        mutable DynamicList<vectorField> uIm_;
+        mutable scalar boundTime_;
+        mutable scalarField binCos_;
+        mutable scalarField binSin_;
+
         //- Stream-function wave (Fenton 1988)
         bool streamFunction_;
         scalar uMean_;
@@ -230,6 +289,24 @@ class regularWave
 
 
     // Private Member Functions
+
+        //- Set up the pairs of the bound long waves
+        void setSecondOrder(const dictionary& dict);
+
+        //- Index of the horizontal position of x among the positions of
+        //  the bound long waves (computed at the first call)
+        label boundPosition(const point& x) const;
+
+        //- Bound long waves at x and t, without the ramp: elevation, its
+        //  time derivative and the depth-uniform velocity to add
+        void bound
+        (
+            const point& x,
+            const scalar t,
+            scalar& eta2,
+            scalar& detadt,
+            vector& u2
+        ) const;
 
         //- Phase of the stream-function wave at x and t
         scalar theta(const point& x, const scalar t) const;

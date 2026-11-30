@@ -54,6 +54,14 @@ def c_irregular(case):
              left=wm.bc("left", wm.IRR, ramp=1.5))
 
 
+def c_second(case):
+    # the same waves with their bound long waves (secondOrder)
+    import wavemaker as wm
+    wm.DX, wm.NZ = 0.04, 5
+    wm.flume(case, 10.0, 8.0, [1.0, 3.0, 5.0], zones=[wm.zone("outlet", 7, 10)],
+             left=wm.bc("left", wm.IRR + "\n        secondOrder yes;", ramp=1.5))
+
+
 def c_dambreak(case):
     wetdry.dambreak(case, dx=0.05, nz=3, tend=1.0)
 
@@ -110,6 +118,7 @@ CASES = {
     "solitary": (c_solitary, 1e-7),
     "bar_bc": (c_bar_bc, 1e-6),
     "irregular": (c_irregular, 1e-6),
+    "second": (c_second, 1e-6),
     "dambreak": (c_dambreak, 1e-6),
     "runup": (c_runup, 1e-3),
     "tk": (c_tk, 5e-3),

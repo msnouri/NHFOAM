@@ -118,7 +118,36 @@ flume a return current balances it. The linear and irregular targets
 therefore include the depth-uniform current $-M_i/h$ along each component
 (\code{returnCurrent}, on by default, as in the boundary wavemakers of
 NHWAVE), so that the target carries no net volume; it grows with the square
-of the ramp. The stream-function wave has its own Eulerian mean current. A
+of the ramp. The stream-function wave has its own Eulerian mean current.
+
+With \code{secondOrder} the target of an irregular wave also has the bound
+long wave of every pair of components $(i, j)$ with $\omega_i > \omega_j$,
+\begin{equation}
+\eta_2 = D_{ij}\,a_i a_j \cos(\theta_i - \theta_j),
+\label{eq:bound}
+\end{equation}
+where $D_{ij}$ is the interaction coefficient of \citet{hasselmann1962} for
+the difference frequency, as in SWASH \citep{rijnsdorp2014}. For two close
+frequencies $D_{ij} a_i a_j$ is the set-down
+$-g a_i a_j (2n - \tfrac12)/(gh - c_g^2)$ of \citet{longuethiggins1962}.
+The bound wave travels with $c_b = (\omega_i - \omega_j)/|\mathbf{k}_i -
+\mathbf{k}_j|$ along $\mathbf{e} = (\mathbf{k}_i -
+\mathbf{k}_j)/|\mathbf{k}_i - \mathbf{k}_j|$ and its volume flux is
+$c_b\eta_2$. The linear velocity, applied up to the moving surface,
+already carries the flux $\eta_1 u_1$ at this frequency, so the
+depth-uniform velocity
+\begin{equation}
+\mathbf{u}_2 = \frac{1}{h}\Bigl[c_b\,\eta_2\,\mathbf{e}
+ - \tfrac12 a_i a_j\Bigl(\frac{\omega_i}{\tanh k_i h}\,\mathbf{d}_i
+ + \frac{\omega_j}{\tanh k_j h}\,\mathbf{d}_j\Bigr)
+ \cos(\theta_i - \theta_j)\Bigr]
+\label{eq:boundu}
+\end{equation}
+is added, with $w_2 = (z_b/h)\,\partial\eta_2/\partial t$. Without these
+terms the wavemaker makes a free long wave of the opposite sign as well.
+Pairs with a component of $kh < 0.4$ are left out, as in SWASH, and the
+bound waves grow with the square of the ramp. The active absorption takes
+$\eta_1 + \eta_2$ as its target. A
 zone of type \code{sponge} has still water as its target, or relaxes the
 velocity only (\code{relaxEta false}), which keeps the water volume, e.g.\
 ahead of a truncated beach.

@@ -239,5 +239,11 @@ python3 plot_tingkirby.py $TK94 $OUT/swash_tk_wave.png $SW/tk_L3:"NHFOAM, 3 laye
     $SW/tk_L5_wv:"NHFOAM, 5 layers, whole wave + mixing length"
 # the foreshore of the Petten sea defence (p104_*, p251_* of swash_flumes.py)
 python3 plot_swash_petten.py $OUT/swash_petten.png $OUT/swash_petten_spectra.png $FL
+# second-order generation (second_order.py build <dir>; runs b1b_L2_wv_so,
+# p104_L2_wv_so of swash_flumes.py)
+python3 second_order.py plot $OUT/second_order.png ${SO:-/home/claude/runs_so}
+python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
+    L2_wv:"NHFOAM, 2 layers, linear generation" \
+    L2_wv_so:"NHFOAM, 2 layers, second-order generation"
 # test B of Haller et al. (2002) (haller.py <dir>; <dir>/haller_B/Allrun)
 python3 plot_haller.py $OUT/swash_haller.png $OUT/swash_haller_currents.png ${HA:-/home/claude/runs_h}/haller_B

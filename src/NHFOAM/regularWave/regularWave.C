@@ -45,6 +45,9 @@ Foam::regularWave::regularWave
     omega_(0),
     k_(0),
     uReturn_(Zero),
+    secondOrder_(false),
+    oneDirection_(true),
+    boundTime_(-GREAT),
     streamFunction_(false),
     uMean_(0),
     phase_(dict.getOrDefault<scalar>("phase", 0)),
@@ -381,6 +384,14 @@ Foam::regularWave::regularWave
         Info<< "    irregular wave: " << amp_.size() << " components, Hm0 "
             << H_ << ", period of the largest component " << T_ << endl;
     }
+    if
+    (
+        !streamFunction_ && !timeSeries_
+     && dict.getOrDefault<bool>("secondOrder", false)
+    )
+    {
+        setSecondOrder(dict);
+    }
     if (mag(uReturn_) > 0)
     {
         Info<< "    return current " << uReturn_ << endl;
@@ -439,6 +450,243 @@ Foam::scalar Foam::regularWave::jonswapShape
 
 
 // * * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * //
+
+void Foam::regularWave::setSecondOrder(const dictionary& dict)
+{
+    const scalar khMin = 0.4;
+    const scalar cutoff =
+        constant::mathematical::twoPi
+       *dict.getOrDefault<scalar>("secondOrderCutoff", GREAT);
+
+    const label n = amp_.size();
+
+    scalar omegaMax = 0;
+    forAll(omegas_, i)
+    {
+        omegaMax = max(omegaMax, omegas_[i]);
+        if (mag(dirs_[i] - dirs_[0]) > 1e-10)
+        {
+            oneDirection_ = false;
+        }
+    }
+
+    // Difference frequencies that agree to 1e-7 of the highest frequency
+    // share a bin (components on a regular frequency grid: n - 1 bins)
+    const scalar res = 1e-7*omegaMax;
+    std::map<long long, label> bins;
+
+    DynamicList<label> pBin;
+    DynamicList<scalar> pEta, pPhase, bOmega;
+    DynamicList<vector> pDk, pU;
+
+    for (label i = 0; i < n; ++i)
+    {
+        for (label j = 0; j < n; ++j)
+        {
+            // i: the higher frequency of the pair
+            const scalar o1 = omegas_[i];
+            const scalar dOmega = o1 - omegas_[j];
+
+            if
+            (
+                dOmega <= res || dOmega > cutoff
+             || ks_[i]*h_ < khMin || ks_[j]*h_ < khMin
+            )
+            {
+                continue;
+            }
+
+            const scalar k1 = ks_[i];
+            const scalar k2 = ks_[j];
+            const vector dk(k1*dirs_[i] - k2*dirs_[j]);
+            const scalar k3 = mag(dk);
+
+            if (k3 < SMALL)
+            {
+                continue;
+            }
+
+            // Hasselmann (1962), Eqs. (4.2)-(4.4), for the difference
+            // interaction: the second frequency enters with a minus sign
+            // and its direction turned by pi
+            const scalar o2 = -omegas_[j];
+            const scalar cosdt = -(dirs_[i] & dirs_[j]);
+
+            const scalar Dp =
+                (o1 + o2)*(sqr(o1*o2)/sqr(g_) - k1*k2*cosdt)
+              - 0.5
+               *(
+                    o1*sqr(k2/Foam::cosh(k2*h_))
+                  + o2*sqr(k1/Foam::cosh(k1*h_))
+                );
+            const scalar T1 =
+                Dp*g_*(o1 + o2)/(o1*o2)
+               /(g_*k3*Foam::tanh(k3*h_) - sqr(o1 + o2));
+            const scalar T2 =
+              - g_*k1*k2/(2*o1*o2)*cosdt
+              + 0.5*(sqr(o1) + o1*o2 + sqr(o2))/g_;
+
+            const scalar aa = amp_[i]*amp_[j];
+            const scalar e2 = (T1 + T2)*aa;
+
+            // Flux of the bound wave, cb eta2 along dk, less the flux
+            // that the linear velocity carries between the still-water
+            // level and the surface, eta1 u1(0), at this frequency
+            const vector flux
+            (
+                (dOmega/k3)*e2*dk/k3
+              - 0.5*aa
+               *(
+                    omegas_[i]/Foam::tanh(k1*h_)*dirs_[i]
+                  + omegas_[j]/Foam::tanh(k2*h_)*dirs_[j]
+                )
+            );
+
+            const long long key = llround(dOmega/res);
+            auto iter = bins.find(key);
+            label bin;
+            if (iter == bins.end())
+            {
+                bin = bOmega.size();
+                bins[key] = bin;
+                bOmega.append(dOmega);
+            }
+            else
+            {
+                bin = iter->second;
+            }
+
+            pBin.append(bin);
+            pEta.append(e2);
+            pDk.append(dk);
+            pPhase.append(phases_[i] - phases_[j]);
+            pU.append(flux/h_);
+        }
+    }
+
+    pairBin_.transfer(pBin);
+    pairEta_.transfer(pEta);
+    pairDk_.transfer(pDk);
+    pairPhase_.transfer(pPhase);
+    pairU_.transfer(pU);
+    binOmega_.transfer(bOmega);
+    binCos_.setSize(binOmega_.size());
+    binSin_.setSize(binOmega_.size());
+
+    secondOrder_ = (pairBin_.size() > 0);
+
+    if (secondOrder_)
+    {
+        // Height of the bound long waves at the origin
+        const label p = boundPosition(origin_);
+        const scalar m0 = 0.5*(sumSqr(etaRe_[p]) + sumSqr(etaIm_[p]));
+
+        Info<< "    second-order bound long waves: " << pairBin_.size()
+            << " pairs at " << binOmega_.size()
+            << " difference frequencies, Hm0 " << 4*Foam::sqrt(m0)
+            << " at the origin" << endl;
+    }
+    else
+    {
+        Info<< "    second-order bound long waves: no pair of components"
+            << " (k h >= " << khMin << ")" << endl;
+    }
+}
+
+
+Foam::label Foam::regularWave::boundPosition(const point& x) const
+{
+    // Positions that agree to 0.1 micrometre share their amplitudes; with
+    // one direction only the distance along it matters
+    vector dx(x - origin_);
+    dx.z() = 0;
+
+    const scalar tol = 1e-7;
+    std::pair<long long, long long> key;
+
+    if (oneDirection_)
+    {
+        const scalar s = dx & dirs_[0];
+        dx = s*dirs_[0];
+        key = std::make_pair(llround(s/tol), 0LL);
+    }
+    else
+    {
+        key = std::make_pair(llround(dx.x()/tol), llround(dx.y()/tol));
+    }
+
+    const auto iter = boundPos_.find(key);
+    if (iter != boundPos_.end())
+    {
+        return iter->second;
+    }
+
+    const label nBins = binOmega_.size();
+    scalarField eRe(nBins, Zero), eIm(nBins, Zero);
+    vectorField uRe(nBins, Zero), uIm(nBins, Zero);
+
+    forAll(pairBin_, p)
+    {
+        const scalar ph = (pairDk_[p] & dx) + pairPhase_[p];
+        const scalar c = Foam::cos(ph);
+        const scalar s = Foam::sin(ph);
+        const label b = pairBin_[p];
+
+        eRe[b] += pairEta_[p]*c;
+        eIm[b] += pairEta_[p]*s;
+        uRe[b] += pairU_[p]*c;
+        uIm[b] += pairU_[p]*s;
+    }
+
+    const label index = etaRe_.size();
+    etaRe_.append(eRe);
+    etaIm_.append(eIm);
+    uRe_.append(uRe);
+    uIm_.append(uIm);
+    boundPos_[key] = index;
+
+    return index;
+}
+
+
+void Foam::regularWave::bound
+(
+    const point& x,
+    const scalar t,
+    scalar& eta2,
+    scalar& detadt,
+    vector& u2
+) const
+{
+    if (t != boundTime_)
+    {
+        forAll(binOmega_, b)
+        {
+            binCos_[b] = Foam::cos(binOmega_[b]*t);
+            binSin_[b] = Foam::sin(binOmega_[b]*t);
+        }
+        boundTime_ = t;
+    }
+
+    const label p = boundPosition(x);
+    const scalarField& eRe = etaRe_[p];
+    const scalarField& eIm = etaIm_[p];
+    const vectorField& uRe = uRe_[p];
+    const vectorField& uIm = uIm_[p];
+
+    // Re(Z exp(-i omega t)) per bin
+    eta2 = 0;
+    detadt = 0;
+    u2 = Zero;
+
+    forAll(binOmega_, b)
+    {
+        eta2 += eRe[b]*binCos_[b] + eIm[b]*binSin_[b];
+        detadt += binOmega_[b]*(eIm[b]*binCos_[b] - eRe[b]*binSin_[b]);
+        u2 += uRe[b]*binCos_[b] + uIm[b]*binSin_[b];
+    }
+}
+
 
 Foam::scalar Foam::regularWave::theta(const point& x, const scalar t) const
 {
@@ -578,7 +826,18 @@ Foam::scalar Foam::regularWave::eta(const point& x, const scalar t) const
         e += amp_[i]*Foam::cos(ks_[i]*(dx & dirs_[i]) - omegas_[i]*t + phases_[i]);
     }
 
-    return ramp(t)*e;
+    const scalar r = ramp(t);
+
+    if (secondOrder_)
+    {
+        scalar e2, de2;
+        vector u2;
+        bound(x, t, e2, de2, u2);
+
+        return r*e + sqr(r)*e2;
+    }
+
+    return r*e;
 }
 
 
@@ -648,7 +907,18 @@ Foam::vector Foam::regularWave::velocity(const point& x, const scalar t) const
         w += aw*(ep - em)*Foam::sin(th);
     }
 
-    return r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_;
+    vector u(r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_);
+
+    if (secondOrder_)
+    {
+        scalar e2, de2;
+        vector u2;
+        bound(x, t, e2, de2, u2);
+
+        u += sqr(r)*(u2 + vector(0, 0, min(zb, h_)/h_*de2));
+    }
+
+    return u;
 }
 
 
@@ -729,7 +999,18 @@ Foam::vector Foam::regularWave::velocity
         w += aw*(ep - em)*Foam::sin(th);
     }
 
-    return r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_;
+    vector u(r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_);
+
+    if (secondOrder_)
+    {
+        scalar e2, de2;
+        vector u2;
+        bound(x, t, e2, de2, u2);
+
+        u += sqr(r)*(u2 + vector(0, 0, min(0.5*(z1 + z2), h_)/h_*de2));
+    }
+
+    return u;
 }
 
 
