@@ -384,24 +384,26 @@ const scalar volume0 =
 //     {
 //         model       HFA;    // none | HFA | eddyViscosity | hybrid
 //         onset       etaT;   // etaT | kinematic
-//         alpha       0.6;    // onset: d(eta)/dt > alpha sqrt(g D)
+//         alpha       0.6;    // onset: d(eta)/dt > alpha sqrt(g D); default
+//                             //   0.6, with a single layer 0.4
 //         Bkin        0.85;   // kinematic onset: u_s.n > Bkin C, crest
 //         crestSlope  0.01;   //   speed C from the front faces steeper
 //                             //   than crestSlope (updateBreaking.H)
 //         beta        0.3;    // persistence: d(eta)/dt > beta sqrt(g D)
-//         viscosity   kennedy;    // eddy viscosity of the models
-//                             //   eddyViscosity and hybrid: kennedy
-//                             //   (nu_b = B delta^2 D d(eta)/dt) or depth
-//                             //   (nu_b = nufac D^2 |S_h|, the mixing
-//                             //   length of SWASH's BREAK command)
+//         viscosity   depth;  // eddy viscosity of the models
+//                             //   eddyViscosity and hybrid: depth
+//                             //   (default; nu_b = nufac D^2 |S_h|, the
+//                             //   mixing length of SWASH's BREAK command)
+//                             //   or kennedy (nu_b = B delta^2 D d(eta)/dt)
 //         nufac       1;      // depth: factor
-//         nuLimit     0;      // cap of nu_b (either viscosity), in units
+//         nuLimit     1;      // cap of nu_b (either viscosity), in units
 //                             //   of the stability limit of an explicit
 //                             //   scheme, 1/(2 dt sum(1/dx_i^2)), which
-//                             //   SWASH applies: 1 is SWASH's cap, 0 none
+//                             //   SWASH applies: 1 is SWASH's cap (default
+//                             //   with depth), 0 none (default with kennedy)
 //         explicitLimit no;   //   yes: the same as nuLimit 1
 //         nuMax       0;      // cap of nu_b [m2/s]; 0 none
-//         persistence threshold;  // threshold: a breaking column stops
+//         persistence wave;   // (default) threshold: a breaking column stops
 //                             //   below beta sqrt(g D); crest: it stops
 //                             //   when the surface no longer rises (the
 //                             //   crest has passed), and beta only lets
@@ -471,7 +473,18 @@ if (breakingOnset != "etaT" && breakingOnset != "kinematic")
 }
 
 const bool kinematicOnset(breakingOnset == "kinematic");
-const scalar hfaAlpha(breakingDict.getOrDefault<scalar>("alpha", 0.6));
+// Onset: 0.6 (Smit et al. 2013); with a single layer the fronts steepen
+// later and 0.4 is the default (README 6.17)
+label brkLayers = 0;
+forAll(columns.columnCells(), coli)
+{
+    brkLayers = max(brkLayers, columns.columnCells()[coli].size());
+}
+reduce(brkLayers, maxOp<label>());
+const scalar hfaAlpha
+(
+    breakingDict.getOrDefault<scalar>("alpha", brkLayers == 1 ? 0.4 : 0.6)
+);
 const scalar brkBkin(breakingDict.getOrDefault<scalar>("Bkin", 0.85));
 const scalar brkCrestSlope
 (
@@ -480,7 +493,7 @@ const scalar brkCrestSlope
 const scalar hfaBeta(breakingDict.getOrDefault<scalar>("beta", 0.3));
 const word brkPersistence
 (
-    breakingDict.getOrDefault<word>("persistence", "threshold")
+    breakingDict.getOrDefault<word>("persistence", "wave")
 );
 
 if
@@ -512,7 +525,7 @@ const scalar brkDelta(breakingDict.getOrDefault<scalar>("delta", 1.2));
 // SWASH's BREAK command, nu_b = nufac D^2 |S_h| in the breaking columns
 const word brkViscosity
 (
-    breakingDict.getOrDefault<word>("viscosity", "kennedy")
+    breakingDict.getOrDefault<word>("viscosity", "depth")
 );
 
 if (brkViscosity != "kennedy" && brkViscosity != "depth")
@@ -524,15 +537,17 @@ if (brkViscosity != "kennedy" && brkViscosity != "depth")
 
 const bool brkDepthVisc(brkViscosity == "depth");
 const scalar brkNuFac(breakingDict.getOrDefault<scalar>("nufac", 1));
-// Caps of nu_b, off by default.  nuLimit: in units of the stability limit
-// of an explicit scheme, 1/(2 dt sum(1/dx_i^2)), which SWASH applies
-// (explicitLimit yes is nuLimit 1); nuMax: in m2/s
+// Caps of nu_b.  nuLimit: in units of the stability limit of an explicit
+// scheme, 1/(2 dt sum(1/dx_i^2)), which SWASH applies to its breaking
+// viscosity: 1 by default with viscosity depth (as SWASH), 0 (no cap) with
+// viscosity kennedy; explicitLimit yes/no is nuLimit 1/0.  nuMax: in m2/s
 const scalar brkNuLimit
 (
     breakingDict.getOrDefault<scalar>
     (
         "nuLimit",
-        breakingDict.getOrDefault<bool>("explicitLimit", false) ? 1 : 0
+        breakingDict.getOrDefault<bool>("explicitLimit", brkDepthVisc)
+      ? 1 : 0
     )
 );
 const scalar brkNuMax(breakingDict.getOrDefault<scalar>("nuMax", 0));

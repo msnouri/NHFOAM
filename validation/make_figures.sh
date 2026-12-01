@@ -245,5 +245,30 @@ python3 second_order.py plot $OUT/second_order.png ${SO:-/home/claude/runs_so}
 python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
     L2_wv:"NHFOAM, 2 layers, linear generation" \
     L2_wv_so:"NHFOAM, 2 layers, second-order generation"
+# the default breaking set (README 6.17).  $DF holds: tkd_L<n> =
+# wetdry.tingkirby(nz=n, brk_model="hybrid", brk_defaults=True), n = 10 with
+# averaging from 40 s; lsd = longshore.visser(brk_model="hybrid", film=0.005,
+# brk_extra with persistence wave, viscosity depth, nuLimit 1); t4d =
+# swash_tutorials.nhfoam_oblique(brk_model="hybrid", endTime=1500) with the
+# breaking dictionary reduced to "model hybrid;"; and the flume runs of
+# swash_flumes.py with the set wave_visc_limit (two layers) and alpha 0.4
+# (one layer) as b<..>_L1_def, b<..>_L2_def beside the runs b<..>_L1 of $FL
+DF=${DF:-/home/claude/runs_d}
+python3 plot_tingkirby.py $TK94 $OUT/default_tk.png \
+    $BRK/tk_hybh3:"front + Kennedy et al., 10 layers (earlier set)" \
+    $DF/tkd_L2:"default, 2 layers" $DF/tkd_L3:"default, 3 layers" \
+    $DF/tkd_L5:"default, 5 layers" $DF/tkd_L10:"default, 10 layers"
+python3 plot_undertow.py $TK5 $OUT/default_undertow.png $BRK/tk_hfa3:"NHFOAM, front only" \
+    $BRK/tk_hybh3:"NHFOAM, front + Kennedy et al. (earlier set)" \
+    $DF/tkd_L10:"NHFOAM, default" nhwave:$WD/tk/nw_tk:NHWAVE
+python3 plot_longshore.py $OUT/default_longshore.png --snapshot $DF/lsd \
+    $BRK/ls_hybh:"NHFOAM, front + Kennedy et al. (earlier set)" \
+    $BRK/ls_hfa:"NHFOAM, front only" $DF/lsd:"NHFOAM, default" nhwave:$BRK/nw_visser:NHWAVE
+python3 plot_swash_oblique.py $OUT/default_oblique.png $DF/t4d
+python3 plot_swash_flumes.py bj $OUT/default_bj78.png $DF L1:"NHFOAM, 1 layer, front only" \
+    L1_def:"NHFOAM, 1 layer, default" L2_def:"NHFOAM, 2 layers, default"
+python3 plot_swash_flumes.py boers $OUT/default_boers.png $DF L1:"NHFOAM, 1 layer, front only" \
+    L1_def:"NHFOAM, 1 layer, default" \
+    L2_def:"NHFOAM, 2 layers, default, second-order generation"
 # test B of Haller et al. (2002) (haller.py <dir>; <dir>/haller_B/Allrun)
 python3 plot_haller.py $OUT/swash_haller.png $OUT/swash_haller_currents.png ${HA:-/home/claude/runs_h}/haller_B

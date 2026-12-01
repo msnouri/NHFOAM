@@ -682,6 +682,8 @@ forcingZones
 breaking
 {{
     model       HFA;
+    persistence threshold;
+    viscosity   kennedy;
     alpha       {breaking.get('alpha', 0.6):g};
     beta        {breaking.get('beta', 0.3):g};
 }}
@@ -1016,6 +1018,8 @@ def hansen_svendsen_case(case, test="061071", nLayers=10, dx=0.02, dt=0.01, nPer
 breaking
 {{
     model       HFA;
+    persistence threshold;
+    viscosity   kennedy;
     alpha       {breaking.get('alpha', 0.6):g};
     beta        {breaking.get('beta', 0.3):g};
 }}

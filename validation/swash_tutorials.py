@@ -84,6 +84,8 @@ bottomFriction
 breaking
 {{
     model       {brk_model};
+    persistence threshold;
+    viscosity   kennedy;
     alpha       {alpha:g};
     beta        {beta:g};{extra}
 }}
@@ -364,7 +366,7 @@ def linear_oblique(x, comps, depth0=D4):
 def nhfoam_oblique(case, Hs=2.0, Tp=10.0, direction=15.0, dspr=12.0, nz=1, dx=1.0,
                    ny=50, dt=0.05, endTime=1800.0, tStat=600.0, film=0.01,
                    manning=0.02, brk_model="HFA", alpha=0.6, beta=0.3,
-                   persistence="crest", les_Ck=0.094,
+                   persistence="crest", brk_extra="", les_Ck=0.094,
                    seed=123456789, gauge_dx=5.0, writeEvery=200.0, nproc=2,
                    frames=(1500.0, 1800.0), conv="Gauss limitedLinearV 1", pTol=1e-8):
     """Tutorial 4 in NHFOAM: the grid, layer, time step, friction and
@@ -409,9 +411,11 @@ bottomFriction
 breaking
 {{
     model       {brk_model};
+    persistence threshold;
+    viscosity   kennedy;
     alpha       {alpha:g};
     beta        {beta:g};
-    persistence {persistence};
+    persistence {persistence};{brk_extra}
 }}
 """)
     np.savetxt(os.path.join(case, "components.txt"), np.c_[comps],

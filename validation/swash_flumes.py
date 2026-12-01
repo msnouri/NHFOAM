@@ -44,12 +44,14 @@ BOERS_1B = dict(Hm0=0.206, Tp=2.03)
 BREAKING = {
     "hfa": "model       HFA;\n    alpha       0.6;\n    beta        0.3;\n"
            "    persistence crest;",
-    "hybrid": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
+    "hybrid": "model       hybrid;\n    persistence threshold;\n    viscosity   kennedy;\n"
+              "    alpha       0.6;\n    beta        0.3;\n"
               "    betaFinal   0.15;\n    Tstar       5;\n    delta       1.2;",
     # SWASH's BREAK command as its source has it: the front approximation
     # and, in the breaking columns, a mixing length equal to the depth
     "swash": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
-             "    persistence crest;\n    viscosity   depth;\n    nufac       1;",
+             "    persistence crest;\n    viscosity   depth;\n    nufac       1;\n"
+             "    nuLimit     0;",
     "swash_limit": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
                    "    persistence crest;\n    viscosity   depth;\n    nufac       1;\n"
                    "    explicitLimit yes;",
@@ -57,10 +59,14 @@ BREAKING = {
     "wave": "model       HFA;\n    alpha       0.6;\n    beta        0.3;\n"
             "    persistence wave;",
     "wave_visc": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
-                 "    persistence wave;\n    viscosity   depth;\n    nufac       1;",
+                 "    persistence wave;\n    viscosity   depth;\n    nufac       1;\n"
+                 "    nuLimit     0;",
     "wave_visc_limit": "model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
                        "    persistence wave;\n    viscosity   depth;\n    nufac       1;\n"
                        "    nuLimit     1;",
+    # the default of the solver (README 6.17): wave_visc_limit, and with one
+    # layer alpha 0.4
+    "default": "model       hybrid;",
     "none": None,
 }
 

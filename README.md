@@ -171,8 +171,18 @@ contains the volume pushed up by the bottom. Two motions are built in:
   law of motion s(t) = s₀ ln cosh(t/t₀) (Grilli & Watts 2005; Enet & Grilli
   2007).
 
-**Breaking.** A column starts breaking when ∂η/∂t > α√(gD) (Smit, Zijlema &
-Stelling 2013), or optionally when the horizontal velocity of its surface
+**Breaking.** The default set (`breaking { model hybrid; }`, 6.17) keeps
+the whole broken wave hydrostatic (`persistence wave`) and adds an eddy
+viscosity with the depth as mixing length (`viscosity depth`), capped as
+in SWASH (`nuLimit 1`), with the onset α = 0.6, or 0.4 with a single
+layer, and β = 0.3. The set before it (the front alone with the eddy
+viscosity of Kennedy et al. 2000; 6.7) is `persistence threshold;
+viscosity kennedy; betaFinal 0.15; Tstar 5; delta 1.2;`. The parts are
+described in turn.
+
+A column starts breaking when ∂η/∂t > α√(gD) (Smit, Zijlema &
+Stelling 2013; α = 0.6, and 0.4 by default with one layer, with which the
+fronts steepen later, 6.17), or optionally when the horizontal velocity of its surface
 cell in the direction of propagation exceeds B_k C (kinematic onset after
 Barthelemy et al. 2018, `onset kinematic`). The crest speed C and the
 direction n come from the front faces in the column and its two rings of
@@ -180,11 +190,11 @@ neighbours (∂η/∂t > 0, |∇η| > `crestSlope`): for a wave of permanent for
 ∂η/∂t = C|∇η| there, so C = Σ∂η/∂t / Σ|∇η| and n = −Σ∇η/|Σ∇η|. Without
 front faces C = √(gD). The two rings stop at processor boundaries. A
 column keeps breaking, and a neighbouring column joins it, while
-∂η/∂t > η_t* (`persistence threshold`, the default). With
+∂η/∂t > η_t* (`persistence threshold`). With
 `persistence crest` a breaking column keeps breaking until its surface
 stops rising, i.e. until the crest has passed, and η_t* only decides
 whether a neighbour joins: this is what SWASH does (its routine
-`SwashBreakPoint`). With `persistence wave` the column stays breaking
+`SwashBreakPoint`). With `persistence wave`, the default, the column stays breaking
 through the whole wave: over the crest, down the back and under the next
 front, and it is released at the next crest only if that front never rose
 faster than β√(gD), i.e. when the wave has reformed. (Behind the crest a
@@ -222,21 +232,23 @@ treatments act in the breaking columns (`model HFA`, `eddyViscosity` or
   layer faces, `yes`/`no` = 1/0), not
   through closed faces of dry columns, and is implicit in u. The
   non-hydrostatic pressure is kept.
-  With `viscosity depth` the eddy viscosity is the one that SWASH's `BREAK`
-  command adds in its breaking points: a mixing length equal to the depth,
+  With `viscosity depth`, the default, the eddy viscosity is the one that
+  SWASH's `BREAK` command adds in its breaking points instead: a mixing
+  length equal to the depth,
   ν_b = n_f D² |S_h| with n_f = 1 (`nufac`) and the horizontal strain rate
   S_h² = 2u_x² + 2v_y² + (u_y + v_x)² of the column (|u_x| in two
   dimensions, as in SWASH).
-  Either viscosity can be capped, which is off by default. SWASH keeps its
-  breaking viscosity below the stability limit of its explicit scheme,
-  ν_lim = 1/(2Δt Σ1/Δx_i²); `nuLimit 1` is that cap, and other values are
-  in units of it (`nuLimit 0.5`, `nuLimit 2`; `explicitLimit yes` is the
-  same as `nuLimit 1`). In 3D the column area stands for Δx² = Δy², so on
+  Either viscosity can be capped. SWASH keeps its breaking viscosity below
+  the stability limit of its explicit scheme, ν_lim = 1/(2Δt Σ1/Δx_i²).
+  `nuLimit 1` is that cap and the default with `viscosity depth`; other
+  values are in units of it (`nuLimit 0.5`, `nuLimit 2`), and `nuLimit 0`,
+  the default with `viscosity kennedy`, is no cap. In 3D the column area stands for Δx² = Δy², so on
   columns that are not square the cap is higher than SWASH's; in 2D Δx is
   the length of the column. `nuMax` caps ν_b at a value in m²/s. Here the term
-  is implicit and does not need a cap for its own stability, but one run
-  at prototype scale stopped without it (6.15); the log gives the number of
-  capped columns at each step.
+  is implicit and does not need a cap for its own stability, but without
+  one ν_b reaches hundreds of m²/s in single columns at the front of a
+  large bore, and runs at prototype scale stopped there (6.15, 6.17). The
+  log gives the number of capped columns at each step.
 
 Subgrid turbulence comes from OpenFOAM's turbulence library. The LES
 Smagorinsky model with `delta cubeRootVol` is the model NHWAVE uses for the
@@ -454,30 +466,33 @@ Optional entries in the same file:
 breaking
 {
     model       hybrid;      // HFA | eddyViscosity | hybrid (both) | none
+                             // the entries below are the defaults
     onset       etaT;        // etaT | kinematic
-    alpha       0.6;         // onset:       d(eta)/dt > alpha sqrt(g D)
+    alpha       0.6;         // onset:       d(eta)/dt > alpha sqrt(g D);
+                             //   default 0.6, with a single layer 0.4
     Bkin        0.85;        // kinematic onset: u_s.n > Bkin C, crest speed
     crestSlope  0.01;        //   C from the front faces steeper than this
     beta        0.3;         // persistence: d(eta)/dt > beta  sqrt(g D)
-    persistence threshold;   // threshold: a breaking column stops below
-                             //   beta sqrt(g D); crest: it stops when the
-                             //   crest has passed (SWASH), and beta only
-                             //   lets neighbours join; wave: it stays
-                             //   breaking through the whole wave, until
-                             //   the crest of a wave whose front stayed
+    persistence wave;        // wave: a column stays breaking through the
+                             //   whole wave, until the crest of a wave
+                             //   whose front stayed below beta sqrt(g D);
+                             //   crest: it stops when the crest has
+                             //   passed (SWASH), and beta only lets
+                             //   neighbours join; threshold: it stops
                              //   below beta sqrt(g D)
     riseFraction 0.5;        // wave: behind the crest, a rise slower than
                              //   this times beta sqrt(g D) is no new front
-    viscosity   kennedy;     // eddy viscosity: kennedy (below) | depth
-                             //   (nu_b = nufac D^2 |S_h|, SWASH's BREAK)
+    viscosity   depth;       // eddy viscosity: depth (nu_b = nufac D^2
+                             //   |S_h|, SWASH's BREAK) | kennedy
     nufac       1;           // depth: factor
-    nuLimit     0;           // cap of nu_b in units of the explicit
+    nuLimit     1;           // cap of nu_b in units of the explicit
                              //   stability limit 1/(2 dt sum(1/dx_i^2)):
-                             //   1 is SWASH's cap, 0 none (default)
+                             //   1 is SWASH's cap (default with depth),
+                             //   0 none (default with kennedy)
     nuMax       0;           // cap of nu_b [m2/s]; 0 none (default)
-    betaFinal   0.15;        // optional: persistence threshold falls from
-    Tstar       5;           //   beta to betaFinal over Tstar sqrt(D/g)
-    delta       1.2;         // eddy viscosity nu_b = B delta^2 D d(eta)/dt
+    // betaFinal 0.15;       // optional: persistence threshold falls from
+    // Tstar     5;          //   beta to betaFinal over Tstar sqrt(D/g)
+    delta       1.2;         // kennedy: nu_b = B delta^2 D d(eta)/dt
     verticalMixing 0;        // fraction of nu_b between the layers
                              //   (yes = 1, no = 0)
     hydrostaticFactor 1000;  // extra vertical coupling in HFA columns
@@ -743,9 +758,9 @@ structuredCoeffs { method simple; patches (bottom); simpleCoeffs { n (2 1 1); } 
 | `circularBasin` | **3D unstructured** triangular-prism mesh (gmsh): first sloshing mode of a circular basin |
 | `bottomUplift` | 2DV tsunami generation by a bottom uplift (Hammack 1973 type), `nhMovingSlipVelocity` bottom |
 | `landslide3D` | 3D rigid slide of Enet & Grilli (2007), NTHMP landslide benchmark 2, on a coarse mesh (about 3.5 min on one core); `Allrun-parallel` for 2 processors |
-| `breakingSlope` | Hansen & Svendsen (1979) spilling breakers on a 1:34 slope with the hydrostatic front approximation and the breaking eddy viscosity, and a velocity-only sponge (about 8 min) |
+| `breakingSlope` | Hansen & Svendsen (1979) spilling breakers on a 1:34 slope with the default breaking set, and a velocity-only sponge (about 8 min) |
 | `beachRunup` | solitary wave (H/d = 0.28) breaking and running up a 1:20 beach with **wetting and drying** (Synolakis 1987; NTHMP benchmark 4; about 40 s); prints the maximum run-up (R/d = 0.52, lab about 0.5) |
-| `longshoreCurrent` | **longshore current** on a 1:20 beach (Visser 1991, case 4; test 4.7 of Ma et al. 2012): oblique stream-function waves, periodic alongshore, breaking eddy viscosity, Smagorinsky model, log-law friction, wetting and drying, time-averaged velocity (48 000 cells, 100 s; about 1.5 h on one core) |
+| `longshoreCurrent` | **longshore current** on a 1:20 beach (Visser 1991, case 4; test 4.7 of Ma et al. 2012): oblique stream-function waves, periodic alongshore, the default breaking set, Smagorinsky model, log-law friction, wetting and drying, time-averaged velocity (48 000 cells, 100 s; about 1.5 h on one core) |
 | `irregularWaves` | **JONSWAP waves** (Hs = 3 cm, Tp = 1.5 s) from the **boundary wavemaker** `nhWaveVelocity` with active absorption, and an absorbing boundary at the other end, without relaxation zones (2DV flume, 120 s; about 10 min) |
 | `recordedWave` | solitary wave (H/h = 0.3) made by the boundary wavemaker from a **record of the surface elevation** (`theory timeSeries`, the table `constant/record.dat`), as from a wave gauge, with active absorption (2DV, 10.5 s; about 40 s); the crest is within 0.5% of H from 4 to 12 m |
 
@@ -1250,8 +1265,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
 - **Regression suite** (`validation/regression.py`, section 2): fourteen
   short cases against stored references; the parallel runs of its two
   breaking cases (`structured` decomposition, the boundary near the
-  breaking point; the second with `persistence wave` and
-  `viscosity depth`) match the serial ones to 2·10⁻⁷ m, the restarted runs
+  breaking point; one with the earlier set, one with the default) match the serial ones to 2·10⁻⁷ m, the restarted runs
   to 10⁻¹² m.
 - **Run time on 1 and 2 cores** (`structured` decomposition, an otherwise
   idle 2-core machine): Ting & Kirby's beach with breaking and wetting and
@@ -1373,6 +1387,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | irregular breaking waves on barred beaches, with the measurements read from the figures of SWASH's paper (NHFOAM only) | Battjes & Janssen (1978), Boers (1996) | 6.14 |
 | irregular waves over a shallow foreshore at prototype scale, with the wave heights from the spectra in the figures of SWASH's paper (NHFOAM only) | Van Gent & Doorn (2000) | 6.15 |
 | wave-driven circulation on a barred beach with rip channels, with the measurements and the bed from the figures of SWASH's paper (NHFOAM only) | Haller et al. (2002) | 6.16 |
+| the whole-wave breaking set as the default: undertow, longshore current, SWASH's tutorial 4 and the flumes again (NHFOAM only) | Ting & Kirby (1994), Visser (1991), Battjes & Janssen (1978), Boers (1996) | 6.17 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -2650,17 +2665,14 @@ Error of H_m0 at the five stations after the first (rms, mean; m):
 ![Petten foreshore: spectra](doc/figures/swash_petten_spectra.png)
 
 **One run failed.** Test 2.51 without a structure stopped at t = 441 s
-with the set of 6.14 as it is: on the lee side of the bar (359 m from the
-crest) the velocity of the upper layer began to alternate from cell to
-cell (+7.8, +4.3, −9.8 m/s in neighbours) and the Courant number rose from
-0.2 to 1 within 0.8 s. With SWASH's limit on the breaking viscosity
-(`nuLimit 1`: ν_b ≤ Δx²/(2Δt) = 16.7 m²/s here, where the run had
-20–40 m²/s) it ran to the end, and that is the run of the table. The
-same set without the limit ran the dike of test 2.51 twice and both ends
-of test 1.04. The cause is not known; until it is, the limit is the safer
-choice at this scale. (The first run of test 2.51 with the dike was cut at
-3605 s by a restart of the machine and repeated; test 1.04 with the dike
-was cut at 3850 s and its statistics are over 3550 s.)
+with the set of 6.14 as it was then, without a cap on the breaking
+viscosity. With SWASH's cap (`nuLimit 1`: ν_b ≤ Δx²/(2Δt) = 16.7 m²/s
+here) it ran to the end, and that is the run of the table. Section 6.17
+has what happens there. (An earlier version of this paragraph placed the
+failure on the lee side of the bar. That came from reading the cells of
+the mesh in the wrong order. The first run of test 2.51 with the dike
+was cut at 3605 s by a restart of the machine and repeated; test 1.04
+with the dike was cut at 3850 s and its statistics are over 3550 s.)
 
 `make_figures.sh` has the command of the two figures.
 
@@ -2736,6 +2748,130 @@ not run on this basin.
 
 `make_figures.sh` has the command of the two figures.
 
+### 6.17 The whole-wave set as the default: two fixes and the reruns
+
+The set of 6.14 (`persistence wave`, `viscosity depth`) is now what
+`breaking { model hybrid; }` gives. Two things were settled first.
+
+**The run that stopped (6.15).** Test 2.51 of the Petten foreshore on the
+shelf was repeated six times without a cap, with small changes (another
+build, the viscous term without its non-orthogonal correction, vertical
+mixing of 0.02, 0.1, 0.3 and 1 times ν_b). All six stopped, between 228
+and 443 s. With fields written every 0.3 s the last second before a stop
+looks the same each time. A bore 7 m high, its crest 5.2–5.8 m above
+still water over 5.5 m of depth, arrives at the shelf. At its front, which
+has just started to break, breaking and non-breaking columns alternate,
+and ν_b = D²|S_h| alternates with them between zero and several hundred
+m²/s (600 m²/s in one column, where the cap is 16.7 m²/s). Within ten
+time steps the surface and the velocity alternate from column to column
+too, and the run stops. SWASH always keeps this viscosity below the cap.
+With the cap the same case ran its 3900 s, so `nuLimit 1` is part of the
+default with `viscosity depth`. On the laboratory flumes the cap changes
+nothing that can be measured (Battjes & Janssen run 15, two layers:
+1.15 cm rms with and without; Ting & Kirby below). Why a few alternating
+columns grow into a failure is still not explained, only removed.
+
+**The late onset with one layer.** With one layer the fronts steepen
+later, so the criterion ∂η/∂t > 0.6√(gD) is met about 2 m further in. A
+lower α moves the onset back:
+
+| one layer, H_m0 rms (mean) [cm] | α = 0.6 | α = 0.5 | α = 0.4 | two layers, α = 0.6 |
+|---|---|---|---|---|
+| Battjes & Janssen, run 15 | 1.84 (+1.46) | 1.50 (+1.11) | 1.09 (+0.56) | 1.15 (+0.67) |
+| Battjes & Janssen, run 13 | 1.13 (+0.67) | | 0.49 (−0.15) | 0.55 (+0.06) |
+| Boers 1B | 2.33 (+2.03) | | 0.59 (+0.36) | 0.55 (+0.25), second-order generation |
+
+With α = 0.4 one layer is as close as two layers with 0.6 on all three
+tests (SWASH as published: 1.28, 0.83 and 0.96 cm), and in Boers's flume
+the waves now lose height from the start, as observed (16.7 cm at
+x = 16 m, measured 16.2 cm; 19.9 cm with α = 0.6). The default of `alpha`
+is therefore 0.4 when the mesh has a single layer and 0.6 otherwise. It
+is a calibration on these three tests.
+
+![Flumes with the default set](doc/figures/default_bj78.png)
+
+![Boers with the default set](doc/figures/default_boers.png)
+
+**Ting & Kirby's spilling breakers with the default** (H after x = 7 m:
+mean error in the surf zone):
+
+| layers | largest H at | H at 6.40 m (lab 16.2 cm) | H after 7 m | mean level, rms |
+|---|---|---|---|---|
+| 2 | 15.8 cm, 6.50 m | 15.6 cm | +1.0 cm | 0.40 cm |
+| 3 | 15.8 cm, 5.50 m | 13.3 cm | +0.7 cm | 0.37 cm |
+| 5 | 16.1 cm, 5.30 m | 12.9 cm | +0.5 cm | 0.37 cm |
+| 10 | 16.5 cm, 5.80 m | 12.8 cm | +0.4 cm | 0.39 cm |
+| 10, the earlier set (6.7) | 17.6 cm, 6.20 m | 17.5 cm | +3.5 cm | 0.57 cm |
+
+The surf zone is right with any number of layers. With three or more the
+waves start to lose height about half a metre before the measured
+breaking point (16.5 cm at 5.99 m in the laboratory).
+
+![Ting & Kirby with the default set](doc/figures/default_tk.png)
+
+**The undertow (6.7)**, ten layers, the means of the last ten periods:
+
+| | strongest undertow, model/lab | rms of ū/√(gh) below the trough, x > 6.5 m |
+|---|---|---|
+| front only | 1.03 | 0.031 |
+| front + Kennedy et al. (the earlier set) | 1.32 | 0.036 |
+| default | 1.53 | 0.041 |
+| default with `verticalMixing 0.1` | 0.46 | 0.042 |
+| NHWAVE (k–ε, 20 layers) | 1.63 | 0.048 |
+
+The undertow is the one result that the default makes worse: it is 50%
+too strong where the earlier set was 30% too strong. The excess is at
+the three stations around the breaking point (5.95–7.28 m), where the
+waves of the default already break, and from 7.9 m on the two sets
+agree. A tenth of ν_b between the layers flattens the profile too much.
+
+![Undertow with the default set](doc/figures/default_undertow.png)
+
+**The longshore current (6.8)**, Visser's case 4 on the grid of 6.8:
+
+| | H, rms | V, rms | largest V, distance from the shoreline | mean level, rms |
+|---|---|---|---|---|
+| front only | 1.93 cm | 12.3 cm/s | 18.6 cm/s, 0.68 m | 0.43 cm |
+| front + Kennedy et al. (the earlier set) | 1.31 cm | 7.4 cm/s | 26.5 cm/s, 1.08 m | 0.31 cm |
+| default | 0.79 cm | 6.8 cm/s | 26.7 cm/s, 1.24 m | 0.31 cm |
+| NHWAVE | 1.32 cm | 8.2 cm/s | 25.0 cm/s, 1.26 m | 0.47 cm |
+
+The wave heights improve by 40% and the current slightly. The current
+is still too weak on this coarse grid, as in 6.8.
+
+![Longshore current with the default set](doc/figures/default_longshore.png)
+
+**SWASH's tutorial 4 in 3D (6.13)**, one layer, so α = 0.4, for 1500 s
+(the earlier run 1800 s), statistics from 600 s:
+
+| | H_s/(h + set-up) at h = 3, 2, 1.5, 1 m | largest H_s | largest longshore current | set-up at the shoreline |
+|---|---|---|---|---|
+| front only (`persistence crest`, 6.13) | 0.68, 0.87, 0.96, 1.06 | 2.05 m at h = 4.0 m | 0.43 m/s at h = 1.6 m | 18.4 cm |
+| default | 0.58, 0.65, 0.69, 0.77 | 2.04 m at h = 4.9 m | 0.54 m/s at h = 2.5 m | 17.0 cm |
+
+The inner surf zone is no longer above saturation. The waves break one
+metre of depth earlier, and the longshore current is 25% stronger and
+further out, since the same alongshore momentum is given up over a wider
+zone and in deeper water. Nothing measures this case. The cap is reached
+in 0.002 columns per step on average. The shorter record shows: the
+wave height along one line differs from the alongshore mean by up to 5%
+(0.1% in the longer run).
+
+![Tutorial 4 with the default set](doc/figures/default_oblique.png)
+
+**What changed in the code and the cases.** The defaults of `persistence`
+(`wave`), `viscosity` (`depth`), `nuLimit` (1 with `depth`) and `alpha`
+(0.4 with one layer). The scripts of the earlier sections write
+`persistence threshold; viscosity kennedy;` so that they still build the
+cases of those sections, and the regression suite keeps one case of each
+set. The tutorials `breakingSlope` and `longshoreCurrent` use the default.
+
+**Not rerun with the default:** the Petten tests with the dike (they ran
+without the cap), Petten and Haller's basin with one layer and α = 0.4
+(Haller ran with 0.6), the conical island, the Monai valley and the
+composite beach, which keep the earlier set. The early loss of height
+with three or more layers and the stronger undertow are open.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -2751,31 +2887,23 @@ not run on this basin.
   into the measured range, and it still rises with 0.35 cm cells (6.12).
   The film thickness is not the limit there. It needs the interface
   pressure.
-- **Breaking.** Tested on two spilling-breaker beaches and the longshore
-  current (6.7, 6.8). With the eddy viscosity the decay inside the surf zone
-  is close to the measured one, but just after the breaking point the waves
-  lose too little height (3.5–4 cm too much at x = 8 m on Ting & Kirby's
-  beach), and no parameter of the model removes this. With the hydrostatic
-  front alone the surf-zone heights are 6–7 cm too high with 2 to 10
-  layers, where SWASH is reported to reproduce them with 2 (6.13); fewer
-  layers also break later (1.4 m with two). SWASH's persistence rule
-  (`persistence crest`) takes 0.7 cm off, and keeping the columns
-  hydrostatic behind the first front 1.5 cm. With the whole broken wave
-  hydrostatic and a mixing length of the depth in it (`persistence wave`,
-  `viscosity depth`; 6.14) the error is 0.4–0.9 cm there and 0.6–1.2 cm
-  rms for irregular waves over two barred beaches with two layers, but
-  this set is not the default: the undertow and the longshore current
-  (6.7, 6.8) have not been rerun with it, with one layer breaking starts
-  about 2 m late, and with three or more layers a little early. At field
-  scale with one layer (SWASH's tutorial 4) H_s/h in the inner surf zone
-  is 0.9–1.1 with the front alone, about twice the saturated value, and
-  0.7 with the new set in 2DV. At prototype scale over the Petten
-  foreshore (6.15) the new set gives the short waves to 0.2–0.4 m rms with
-  two layers, but one run stopped with a cell-to-cell oscillation of the
-  velocity in the upper layer, which SWASH's limit on the viscosity
-  (`nuLimit 1`) removed and which is not understood. The kinematic onset
-  with B_k ≈ 0.7–0.8 is promising but tested on the two 2DV beaches only;
-  its crest-speed estimate does not look across processor boundaries.
+- **Breaking.** The default set (the whole broken wave hydrostatic, a
+  mixing length of the depth, SWASH's cap; 6.14, 6.17) gives the surf-zone
+  heights of Ting & Kirby to 0.4–1.0 cm with 2 to 10 layers, the three
+  flume tests with irregular waves to 0.5–1.2 cm rms with one or two
+  layers, and the short waves over the Petten foreshore to 0.2–0.4 m. Open
+  with it: with three or more layers the waves lose height about half a
+  metre before the measured breaking point; the undertow is 50% too
+  strong around the breaking point (30% with the earlier set); α = 0.4 for
+  one layer is a calibration on three flume tests; the onset needs
+  Δx = 5 cm and Δt = 0.01 s for 1 s waves over a 6 cm deep bar (6.16); and
+  without the cap runs at prototype scale stop at the front of the largest
+  bores, for a reason that is removed, not explained (6.17). The front
+  alone (`persistence threshold` or `crest`) leaves the surf zone 6–7 cm
+  too high on Ting & Kirby's beach, where SWASH is reported to need two
+  layers (6.13). The kinematic onset with B_k ≈ 0.7–0.8 is promising but
+  tested on the two 2DV beaches only; its crest-speed estimate does not
+  look across processor boundaries.
 - **Turbulence closure.** `kOmegaLF` gives the undertow its measured
   strength but does not replace the breaking eddy viscosity (6.7).
 - **Longshore current** (test 4.7) has been run on a grid three to four
@@ -2844,16 +2972,18 @@ over each layer (`layerAverage`). Then the flume tests of irregular
 breaking waves that SWASH's paper uses, with their measurements read from
 its figures, and from them a breaking set for one and two layers: the
 whole broken wave hydrostatic (`persistence wave`) with the mixing length
-of SWASH's `BREAK` command (`viscosity depth`) (6.14).
+of SWASH's `BREAK` command (`viscosity depth`) (6.14). Then the
+viscosity caps (`nuLimit`, `nuMax`), second-order wave generation (5.10),
+and that breaking set as the default, with the onset for one layer (6.17).
 
 Next:
 
-1. Breaking: the set of 6.14 on the undertow and the longshore current
-   (6.7, 6.8) and on tutorial 4, then as the default; its onset with one
-   layer; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, also on
-   Ma et al.'s grid; the oscillation that stopped one run of 6.15; the
-   rip channels of 6.16 on SWASH's 5 cm grid for the 1638 s of the test;
-   an onset that does not need 5 cm and 0.01 s for 1 s waves.
+1. Breaking: the early loss of height with three or more layers and the
+   undertow around the breaking point with the default set (6.17); what
+   makes alternating breaking columns at a large bore front grow without
+   the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an
+   onset that does not need 5 cm and 0.01 s for 1 s waves; the rip
+   channels of 6.16 on SWASH's 5 cm grid for the 1638 s of the test.
 2. A directional-spreading test in a basin, also for the bound long waves
    of crossing components (5.10), which no test here has yet;
    `layerAverage` as the default, also in the wave zones, with new

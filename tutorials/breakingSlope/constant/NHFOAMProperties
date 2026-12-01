@@ -189,12 +189,15 @@ forcingZones
 
 breaking
 {
-    model       hybrid;     // hydrostatic front and breaking eddy viscosity
-    alpha       0.6;
-    beta        0.3;
-    betaFinal   0.15;       // persistence threshold falling with the
-    Tstar       5;          // breaking age
-    delta       1.2;
+    // The default set: the whole broken wave hydrostatic (persistence wave)
+    // with an eddy viscosity whose mixing length is the depth (viscosity
+    // depth), capped as in SWASH (nuLimit 1); onset alpha = 0.6 (0.4 with
+    // one layer), beta = 0.3
+    model       hybrid;
+
+    // The earlier set (Kennedy et al. 2000), README 6.7:
+    // persistence threshold;  viscosity kennedy;
+    // alpha 0.6;  beta 0.3;  betaFinal 0.15;  Tstar 5;  delta 1.2;
 }
 
 // ************************************************************************* //

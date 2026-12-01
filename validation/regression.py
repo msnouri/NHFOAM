@@ -77,10 +77,10 @@ def c_tk(case):
 
 
 def c_tkw(case):
-    # the whole broken wave hydrostatic, with the mixing length of the depth
+    # the default set: the whole broken wave hydrostatic, with the mixing
+    # length of the depth and SWASH's cap
     wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
-                     alpha=0.6, beta=0.3,
-                     brk_extra="\n    persistence wave;\n    viscosity   depth;")
+                     alpha=0.6, beta=0.3, brk_defaults=True)
 
 
 def c_kw(case):

@@ -181,7 +181,8 @@ def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
               flat=2.2, xEnd=17.0, film=0.005, Cd=0.006, breaking=True,
               conv="Gauss limitedLinearV 1", wd_extra="", N=24,
               theory="streamFunction", alpha=0.6, beta=0.3, gauge_dx=0.1,
-              brk_model="HFA", brk_extra="", les_Ck=None, rans=None):
+              brk_model="HFA", brk_extra="", les_Ck=None, rans=None,
+              brk_defaults=False):
     from stream_function import fenton, foam_entries
     x0 = -(zone + flat)
     xs0 = [x0, 0.0, xEnd]
@@ -197,10 +198,14 @@ def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
     else:
         wave = (f"        waveHeight  {TK_H};\n        wavePeriod  {TK_T};\n"
                 f"        depth       {TK_D};\n")
+    # the options of the earlier runs are written out, since the defaults of
+    # the solver are now persistence wave and viscosity depth (README 6.17);
+    # brk_defaults: leave them to the solver
+    old = "" if brk_defaults else "\n    persistence threshold;\n    viscosity   kennedy;"
     brk = f"""
 breaking
 {{
-    model       {brk_model};
+    model       {brk_model};{old}
     alpha       {alpha:g};
     beta        {beta:g};{brk_extra}
 }}
@@ -292,6 +297,8 @@ def runup_nhfoam(case, H=0.0588, d=RU_D, nz=3, dt=0.002, tstar_end=60.0,
 breaking
 {
     model       HFA;
+    persistence threshold;
+    viscosity   kennedy;
     alpha       0.6;
     beta        0.3;
 }

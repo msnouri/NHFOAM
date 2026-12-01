@@ -87,6 +87,8 @@ def visser(case, dx=0.04, ny=40, nz=5, dt=0.0102, tEnd=100.0, avgPeriods=5,
 breaking
 {{
     model       {brk_model};
+    persistence threshold;
+    viscosity   kennedy;
     alpha       {alpha:g};
     beta        {beta:g};{brk_extra}
 }}

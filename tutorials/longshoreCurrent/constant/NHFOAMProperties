@@ -404,12 +404,11 @@ bottomFriction
 
 breaking
 {
-    model       hybrid;
-    alpha       0.6;
-    beta        0.3;
-    betaFinal   0.15;
-    Tstar       5;
-    delta       1.2;
+    model       hybrid;     // the default set (README 6.17)
+
+    // The earlier set of README 6.8:
+    // persistence threshold;  viscosity kennedy;
+    // alpha 0.6;  beta 0.3;  betaFinal 0.15;  Tstar 5;  delta 1.2;
 }
 
 // ************************************************************************* //

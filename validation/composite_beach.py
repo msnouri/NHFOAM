@@ -173,6 +173,8 @@ def nhfoam(case, name, mode, dx=DX, nz=NZ, dt=0.002, ks=KS, film=FILM,
 breaking
 {
     model       hybrid;
+    persistence threshold;
+    viscosity   kennedy;
     alpha       0.6;
     beta        0.3;
     betaFinal   0.15;

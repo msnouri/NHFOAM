@@ -124,6 +124,8 @@ Physical Volume("water") = {{out[1]}};
 breaking
 {
     model       HFA;
+    persistence threshold;
+    viscosity   kennedy;
     alpha       0.6;
     beta        0.3;
 }

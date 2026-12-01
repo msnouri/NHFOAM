@@ -175,6 +175,16 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         the front alone 0.8 m); the long waves of the storm test need the
         reflecting dike and those of the steep-wave test an open end, as
         in SWASH's set-up.
+  \item \textbf{The default breaking set.} The whole-wave set, with
+        SWASH's cap on its viscosity and the onset 0.4 for a single layer,
+        is the default. With it the undertow of \citet{ting1994}, the
+        longshore current of Visser's case 4 and SWASH's tutorial 4 in 3D
+        were rerun: wave heights improve everywhere (longshore test 0.79
+        cm rms against 1.31 cm; $H_s/h$ of 0.65--0.77 in the inner surf
+        zone of the tutorial against 0.87--1.06), the longshore current
+        slightly, and the undertow around the breaking point gets worse
+        (1.53 times the measured strength against 1.32). One layer with
+        the onset 0.4 gives the three flume tests to 0.5--1.1 cm rms.
   \item \textbf{Second-order wave generation.} With the bound long waves
         of all pairs of components in the target of the wavemaker
         (\code{secondOrder}), bichromatic groups have a long wave of the
@@ -230,17 +240,16 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         parameter of the model removes this. With the HFA alone the
         surf-zone waves are too high with any number of layers, and at
         field scale with one layer $H_s/h$ is 0.9--1.1 in the inner surf
-        zone (Section~\ref{sec:swash}). The set with the whole wave
-        hydrostatic and the mixing length of the depth
-        (Section~\ref{sec:flumes}) removes most of this in 2DV, but it is
-        not the default: the undertow, the longshore current and the 3D
-        tutorial have not been rerun with it, with one layer breaking
-        starts late, with three to five layers the waves lose height
-        slightly before the measured breaking point, and SWASH was not run
-        beside it. One run at prototype scale (Section~\ref{sec:petten})
-        stopped with a cell-to-cell oscillation of the velocity in the
-        upper layer, which SWASH's limit on the viscosity removed and
-        which is not understood. The kinematic onset with
+        zone (Section~\ref{sec:swash}). The default set (the whole wave
+        hydrostatic, the capped mixing length of the depth;
+        Sections~\ref{sec:flumes} and \ref{sec:default}) removes most of
+        this, but with three or more layers the waves lose height about
+        half a metre before the measured breaking point, the undertow is
+        50\% too strong around the breaking point, the onset
+        $\alpha = 0.4$ for one layer is a calibration on three flume
+        tests, and without the cap runs at prototype scale stop at the
+        front of the largest bores for a reason that is removed, not
+        explained. SWASH was not run beside it. The kinematic onset with
         $B_k \approx 0.7$--0.8 is promising but has been tested on the two
         2DV beaches only. The crest-speed estimate does not look across
         processor boundaries.
@@ -273,10 +282,10 @@ on the same set-ups, from the simplest upwards, and they changed the code:
 
 \paragraph{Plans.} In order of priority:
 \begin{enumerate}[nosep]
-  \item breaking: the whole-wave set of Section~\ref{sec:flumes} on the
-        undertow, the longshore current and SWASH's tutorial in 3D, its
-        late onset with one layer, the oscillation of
-        Section~\ref{sec:petten}, and then as the default; the rip
+  \item breaking: the early loss of height with three or more layers
+        and the undertow around the breaking point with the default set,
+        and what makes alternating breaking columns grow without the cap
+        (Section~\ref{sec:default}); the rip
         channels of Section~\ref{sec:haller} on SWASH's grid for the
         duration of the test, and an onset that needs less resolution; the
         kinematic onset ($B_k \approx 0.7$--0.8) on more beaches and on the

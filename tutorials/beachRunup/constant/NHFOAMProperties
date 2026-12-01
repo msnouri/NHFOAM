@@ -46,6 +46,7 @@ wettingDrying
 breaking
 {
     model       HFA;
+    persistence threshold;  // the front only (default: wave)
     alpha       0.6;
     beta        0.3;
 }

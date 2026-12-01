@@ -174,6 +174,8 @@ def nhfoam(case, lcDeep=0.056, lcShore=0.028, lcValley=0.014, quads=True,
 breaking
 {
     model       hybrid;
+    persistence threshold;
+    viscosity   kennedy;
     alpha       0.6;
     beta        0.3;
     betaFinal   0.15;

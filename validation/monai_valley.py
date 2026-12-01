@@ -224,6 +224,8 @@ mergePatchPairs ();
 breaking
 {
     model       hybrid;
+    persistence threshold;
+    viscosity   kennedy;
     alpha       0.6;
     beta        0.3;
     betaFinal   0.15;
