@@ -61,8 +61,10 @@
 
     // Free-surface coefficients; breaking columns get a large vertical
     // mobility (hydrostatic front approximation)
-    const scalarField etaHatEff(etaHat + aEff*colSigmaEta);
-    const scalarField colS(1 + aEff*colSigma);
+    // With the storage of a porous structure, n A d(eta)/dt = phi_s: both
+    // terms of the surface relation are scaled with n
+    const scalarField etaHatEff(colStorage*(etaHat + aEff*colSigmaEta));
+    const scalarField colS(colStorage*(1 + aEff*colSigma));
     scalarField vFactor(columns.nColumns(), 1);
 
     if (hfa)
@@ -138,7 +140,11 @@
             etaCol[coli] =
             (
                 etaHat[coli]
-              + aEff*(phis[coli]/Ah[coli] + colSigmaEta[coli])
+              + aEff
+               *(
+                    phis[coli]/(Ah[coli]*colStorage[coli])
+                  + colSigmaEta[coli]
+                )
             )/(1 + aEff*colSigma[coli]);
         }
     }

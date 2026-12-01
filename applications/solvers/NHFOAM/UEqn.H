@@ -47,6 +47,12 @@ if (botFrictionDictPtr)
     }
 }
 
+// Vegetation and porous structures
+if (resistanceOn)
+{
+    #include "updateResistance.H"
+}
+
 tmp<fvVectorMatrix> tUEqn
 (
     fvm::ddt(U) + fvm::div(phi, U)
@@ -60,6 +66,42 @@ tmp<fvVectorMatrix> tUEqn
   + zoneSigmaU
 );
 fvVectorMatrix& UEqn = tUEqn.ref();
+
+// Drag (lagged |U|) and inertia of vegetation and porous structures.  The
+// inertia takes the time levels of the momentum equation
+if (resistanceOn)
+{
+    const scalar dt = runTime.deltaTValue();
+    const scalar dt0 = runTime.deltaT0Value();
+    scalar c = 1, c0 = 1, c00 = 0;
+
+    if (bdf2 && nEtaLevels >= 2 && U.nOldTimes() >= 2)
+    {
+        c = 1 + dt/(dt + dt0);
+        c00 = dt*dt/(dt0*(dt + dt0));
+        c0 = c + c00;
+    }
+
+    const dimensionedScalar rDt("rDt", dimless/dimTime, 1/dt);
+
+    volVectorField::Internal Uold(c0*U.oldTime()());
+
+    if (c00 > 0)
+    {
+        Uold -= c00*U.oldTime().oldTime()();
+    }
+
+    // Horizontal velocity for the drag on upright stems; the vertical
+    // part of that implicit term is given back explicitly
+    const dimensionedVector up("up", dimless, -g.value()/mag(g.value()));
+    const volScalarField::Internal w(U() & up);
+    const volScalarField::Internal dragH(resQuadH*mag(U() - w*up));
+
+    UEqn +=
+        fvm::Sp(resLin + resQuad*mag(U()) + dragH + c*rDt*resInertia, U)
+      - rDt*resInertia*Uold
+      - dragH*w*up;
+}
 
 // Breaking eddy viscosity: momentum diffusion through the side faces (and
 // the layer faces with verticalMixing), not through closed faces of dry

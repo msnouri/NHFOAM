@@ -1656,6 +1656,83 @@ give 8--10 m of run-up. Measured run-up and overtopping of these tests, a
 finer grid on the slope and friction are open, as is the low run-up of
 test 1.04.
 
+\subsection{Vegetation and porous structures}
+\label{sec:resistance}
+
+Stems and rubble act on the flow through a drag and an inertia term. In
+the cells of a region the momentum equation is
+\begin{equation}
+  (1 + I)\,\frac{\partial \mathbf{u}}{\partial t} + \ldots =
+  -\nabla p - \left(a + b\,|\mathbf{u}|\right)\mathbf{u},
+  \label{eq:resistance}
+\end{equation}
+with the drag implicit, so that it also enters the pressure equation. A
+cell that lies partly in a region takes its share of the coefficients, and
+the shares follow the $\sigma$-mesh in every step. For rigid stems of
+width $d$, cross-section $A$ and density $N$ per unit area of bed,
+$b = \frac{1}{2} C_D\, d\, N$ and $I = C_M A N$, with the drag on the
+horizontal velocity. NHWAVE applies the drag to the vertical velocity as
+well \citep{ma2013veg}, which is an option here. For rubble of porosity $n$
+and stone size $D_{50}$ the velocity is the filter velocity and
+\citep{vangent1995}
+\begin{equation}
+  a = \alpha\,\frac{(1-n)^2}{n^3}\,\frac{\nu}{D_{50}^2}, \qquad
+  b = \beta\left(1 + \frac{7.5}{KC}\right)\frac{1-n}{n^3}\,\frac{1}{D_{50}},
+  \qquad
+  I = \frac{1}{n}\left(1 + \gamma\,\frac{1-n}{n}\right) - 1 ,
+\end{equation}
+with $\alpha = 200$, $\beta = 1.1$ and $\gamma = 0.34$ as defaults and
+$KC$ the Keulegan--Carpenter number. Where the free surface is inside a
+porous structure it moves with $n\,\partial\eta/\partial t$, so that the
+water volume in the pores is conserved. The convective term is not divided
+by $n^2$, and stems and stones produce no turbulence in the model.
+
+The two tests of this section are against theory
+(\code{validation/resistance.py}, Fig.~\ref{fig:resistance}). The
+laboratory tests of the NHWAVE papers \citep{ma2013veg,ma2014} have not been
+compared: the two papers were not at hand, so their figures are not
+digitised.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{resistance.pdf}
+\caption{(a) Wave height over a canopy between 10 and 18 m with the decay
+of \citet{dalrymple1984} (dashed). (b) Reflection and transmission of
+long waves at a porous block with the long-wave solution.}
+\label{fig:resistance}
+\end{figure}
+
+\paragraph{Waves over rigid stems.} Regular waves ($H = 5$ cm,
+$T = 1.5$ s, $h = 0.45$ m, $kh = 1.06$) crossed 8 m of stems 0.25 m high
+(1110 per m$^2$, 5.2 cm wide) on five layers. With linear kinematics the
+height falls as $H/H_0 = 1/(1 + \beta x)$ \citep{dalrymple1984}. The
+fitted $\beta$ was 0.0263, 0.0784 and 0.2506 m$^{-1}$ for $C_D = 0.1$,
+0.3 and 1, against 0.0263, 0.0791 and 0.2649 m$^{-1}$ of the theory: within
+1\% for the two lower drag coefficients and 5\% low for the highest, where
+two thirds of the height are lost in three wavelengths. With the drag on
+the vertical velocity as well, $\beta$ was 10\% above the theory at
+$C_D = 0.3$. A drag coefficient calibrated with one form of the drag does
+not carry over to the other.
+
+\paragraph{Long waves through a porous block.} Waves of $T = 5$ s and
+2 mm height on 0.4 m of water ($kh = 0.26$) met a block 1 m long with
+$n = 0.5$ and a linear resistance $a$ (two layers). In the block
+$n\,\partial\eta/\partial t + h\,\partial u/\partial x = 0$ and
+$(1 + I)\,\partial u/\partial t = -g\,\partial\eta/\partial x - a u$, and
+the surface elevation and the flux are continuous at its faces
+\citep{sollitt1972,madsen1974}. The reflection coefficient was 0.534,
+0.502, 0.490 and 0.649 for $a = 0$, 0.5, 2 and 8 s$^{-1}$ (theory 0.534,
+0.502, 0.494, 0.662) and the transmission coefficient 0.845, 0.781, 0.629
+and 0.330 (theory 0.846, 0.783, 0.632, 0.336), within 2\%. The case
+without resistance tests the storage and the inertia alone.
+
+\paragraph{Dam break through a porous dam.} The set-up of
+\citet{liu1999}, a test of \citet{ma2014}, ran stably over the dry bed
+(25 cm of water, a dam of crushed rock 0.29 m long, $n = 0.49$,
+$D_{50} = 1.59$ cm, four layers, $\Delta x = 5$ mm). The water volume,
+with the pores counted by their porosity, stayed constant to the five
+digits printed. The comparison with the measured profiles is open.
+
 \subsection{Parallel runs, restarts and regression tests}
 \label{sec:robust}
 \label{sec:brk-par}
@@ -1685,7 +1762,7 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs fifteen short
+\paragraph{Regression suite.} \code{validation/regression.py} runs seventeen short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the

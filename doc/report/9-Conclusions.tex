@@ -212,7 +212,7 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         of \citet{maccamy1954}.
   \item \textbf{Reproducibility.} Restarts continue the run to round-off,
         parallel runs reproduce serial ones with breakers across processor
-        boundaries ($4\times10^{-7}$ m), and a regression suite of fifteen
+        boundaries ($4\times10^{-7}$ m), and a regression suite of seventeen
         short cases checks both against stored references. The landslide
         rerun with its beach and wetting and drying showed that the wall
         was not the cause of its large trailing waves.
@@ -284,6 +284,11 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         without friction, and the run-up of long waves on the Petten dike
         is 17--24\% below the formulas. The force has no friction part
         and has not been tested for waves that break at the wall.
+  \item \textbf{Vegetation and porous structures}
+        (Section~\ref{sec:resistance}) are tested against theory only.
+        The laboratory tests of the NHWAVE papers have not been compared.
+        Stems are rigid, stems and stones produce no turbulence, and the
+        drag coefficient has to be given.
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
         (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach is
         not the cause.
@@ -306,6 +311,8 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         default, the blended convection scheme of Section~\ref{sec:loss}
         in the breaking tests, in 3D and on unstructured meshes, and a
         time scheme that damps short waves less;
+  \item vegetation and porous structures against the laboratory tests of
+        \citet{ma2013veg} and \citet{ma2014};
   \item overtopping and run-up against measurements, and forces of bores
         on walls against flume tests;
   \item the trailing waves of the landslide (slide motion, dissipation);

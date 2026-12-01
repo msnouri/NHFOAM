@@ -90,6 +90,19 @@ def c_tkb(case):
                      conv="Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1")
 
 
+def c_veg(case):
+    # waves over rigid stems (README 5.12), shortened
+    import resistance
+    resistance.vegetation(case, 0.3, dict(resistance.VEG, L=24.0, sponge=6.0, endTime=20.0, tStat=15.0))
+
+
+def c_por(case):
+    # long waves through a porous block (README 5.12), shortened
+    import resistance
+    resistance.porous(case, 2.0, dict(resistance.POR, x0=20.0, x1=21.0, L=40.0, sponge=15.0,
+                                      endTime=40.0, tStat=30.0))
+
+
 def c_kw(case):
     wetdry.tingkirby(case, nz=10, dx=0.05, dt=0.01, nPeriods=1, breaking=False,
                      rans=dict(model="kOmegaLF"))
@@ -131,6 +144,8 @@ CASES = {
     "tk": (c_tk, 5e-3),
     "tkw": (c_tkw, 5e-3),
     "tkb": (c_tkb, 5e-3),
+    "veg": (c_veg, 1e-6),
+    "por": (c_por, 1e-6),
     "kw": (c_kw, 1e-5),
     "uplift": (c_uplift, 1e-8),
     "strip": (c_strip, 1e-4),

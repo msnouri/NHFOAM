@@ -252,6 +252,8 @@ python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
 # the latter with dt = 0.025
 python3 irregular_loss.py plot $OUT/irregular_loss.png ${LO:-/home/claude/runs_lo} \
     $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt
+# vegetation and porous structures (README 5.12): resistance.py build <dir>
+python3 resistance.py check ${RES:-/home/claude/runs_res} $OUT/resistance.png
 # discharge and forces (README 5.11): structures.py build <dir>; the
 # cylinder of 5.8 has the force in postProcessing/forces
 python3 structures.py check ${ST:-/home/claude/runs_st} $OUT/structures.png

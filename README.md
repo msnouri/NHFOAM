@@ -341,7 +341,7 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs fifteen short cases (about
+*Tests.* `validation/regression.py <workDir>` runs seventeen short cases (about
 4 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
@@ -539,6 +539,45 @@ forces                       // pressure force on patches [N] and its moment
     }
 }
 
+vegetation                   // rigid stems: drag and inertia on the flow
+{
+    meadow
+    {
+        xRange    (10 18);   // horizontal extent (default: everywhere)
+        yRange    (0 5);
+        height    0.25;      // canopy height above the bed (default: up
+                             //   to the surface)
+        density   1110;      // stems per m2 of bed
+        diameter  0.052;     // width of a stem seen by the flow
+        Cd        0.5;       // drag coefficient
+        Cm        0;         // inertia coefficient (default 0)
+        area      1.6e-6;    // cross-section of a stem for the inertia
+                             //   (default pi diameter^2/4)
+        vertical  no;        // drag on the vertical velocity too, as
+                             //   NHWAVE has it (default: horizontal only)
+    }
+}
+
+porosity                     // rubble: U is the filter velocity
+{
+    breakwater
+    {
+        xRange    (5 6.6);   // extent (default: everywhere); yRange and
+                             //   zRange likewise
+        profile   ((5 -0.4) (5.6 -0.1) (6 -0.1) (6.6 -0.4));
+                             // or the top of the structure z(x); it
+                             //   reaches down to the bed
+        n         0.49;      // porosity
+        D50       0.0159;    // stone size
+        alpha     200;       // laminar coefficient (default)
+        beta      1.1;       // turbulent coefficient (default)
+        gamma     0.34;      // added mass (default)
+        KC        0;         // Keulegan-Carpenter number; or
+        period    0;         //   wave period, KC = |U| period/(n D50)
+        // linear 0.5; quadratic 20;   // or a [1/s] and b [1/m] directly
+    }
+}
+
 wettingDrying                // moving shorelines (pressureLocation interface)
 {
     minDepth         0.005;  // film of the dry columns [m]
@@ -582,6 +621,28 @@ bottomMotion                 // rigid slide on a plane slope
     initialAcceleration  1.12;   // a_0
 }
 ```
+
+*Vegetation and porous structures.* In the cells of a region the momentum
+equation is
+
+    (1 + I) ∂U/∂t + … = −∇p − (a + b|U|) U,
+
+with the drag implicit, so it also enters the pressure equation. A cell
+that lies partly in a region takes its share of the coefficients, and
+the shares follow the σ-mesh in every step. For stems b = ½ C_D d N and
+I = C_M A N (Morison), on the horizontal velocity only unless `vertical
+yes`. For rubble U is the filter velocity (porosity times the velocity in
+the pores) and, after Van Gent (1995),
+
+    a = α (1−n)²/n³ ν/D50²,  b = β (1 + 7.5/KC) (1−n)/n³ /D50,
+    I = (1 + γ (1−n)/n)/n − 1.
+
+Where the free surface is inside a porous structure it moves with
+n ∂η/∂t, n being the porosity of the top cell, so that the water volume
+in the pores is conserved. The convective term is not divided by n², and
+there is no turbulence production by stems or stones. The field
+`resistance` (the share of each cell inside the regions) is written with
+the other fields. Section 5.12 has the tests.
 
 *Structures.* A `discharge` section is the set of faces between the
 columns on either side of a vertical plane, so it follows the column
@@ -1331,7 +1392,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): fifteen
+- **Regression suite** (`validation/regression.py`, section 2): seventeen
   short cases against stored references; the parallel runs of its three
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme) match the serial ones to 2·10⁻⁷ m, the restarted runs
@@ -1502,6 +1563,70 @@ prisms). The first harmonic of the in-line force over t = 8–12 s is
 theory in 5.8 (1.62 against 1.71 a_I), so the force follows the waves
 that arrive, which are 5% lower than asked for. The transverse force on
 the half cylinder of the mesh is 176.58 N, the hydrostatic ρgh²/2 · 2a.
+
+### 5.12 Vegetation and porous structures
+
+Drag and inertia terms for stems and for rubble (section 3). The two
+tests here are against theory (`validation/resistance.py`). The
+laboratory cases of the NHWAVE papers (Ma et al. 2013 for vegetation, Ma
+et al. 2014 for porous structures) are not compared yet: the two papers
+could not be reached from the build machine, so their figures are not
+digitised. `resistance.liu_dam` sets up the dam break through a porous
+dam of Liu et al. (1999) for that comparison.
+
+![resistance](doc/figures/resistance.png)
+
+*(a) Wave height over a canopy between 10 and 18 m against Dalrymple et
+al. (1984). (b) Reflection and transmission of long waves at a porous
+block against the long-wave solution.*
+
+**Waves over rigid stems.** Regular waves (H = 5 cm, T = 1.5 s, h =
+0.45 m, kh = 1.06) cross 8 m of stems 0.25 m high (1110 per m², 5.2 cm
+wide, the canopy of Asano et al. 1988), five layers, Δx = 4 cm. With
+linear wave kinematics the height falls as H/H₀ = 1/(1 + βx) (Dalrymple
+et al. 1984):
+
+| C_D | β fitted over the canopy [1/m] | β of the theory | H/H₀ at the end | theory |
+|---|---|---|---|---|
+| 0.1 | 0.0263 | 0.0263 | 0.822 | 0.826 |
+| 0.3 | 0.0784 | 0.0791 | 0.614 | 0.613 |
+| 1.0 | 0.2506 | 0.2649 | 0.331 | 0.321 |
+
+The damping coefficient is within 1% for the two lower drag
+coefficients and 5% low for the highest, where two thirds of the height
+are lost in three wavelengths and the kinematics are no longer those of
+an undamped wave. With the drag on the vertical velocity as well
+(`vertical yes`, as NHWAVE applies it) β is 10% above the theory at
+C_D = 0.3, because the theory has the drag of the horizontal velocity
+only. A drag coefficient calibrated with one form does not carry over
+to the other.
+
+**Long waves through a porous block.** Waves of T = 5 s and 2 mm on
+0.4 m of water (kh = 0.26) meet a block 1 m long with n = 0.5,
+γ = 0.34 and a linear resistance a, two layers. In the block
+n ∂η/∂t + h ∂u/∂x = 0 and S ∂u/∂t = −g ∂η/∂x − a u with
+S = (1 + γ(1−n)/n)/n, and the surface elevation and the flux are
+continuous at its faces (Sollitt & Cross 1972; Madsen 1974):
+
+| a [1/s] | K_R | theory | K_T | theory |
+|---|---|---|---|---|
+| 0 | 0.534 | 0.534 | 0.845 | 0.846 |
+| 0.5 | 0.502 | 0.502 | 0.781 | 0.783 |
+| 2 | 0.490 | 0.494 | 0.629 | 0.632 |
+| 8 | 0.649 | 0.662 | 0.330 | 0.336 |
+
+Reflection and transmission are within 2% of the theory. The case
+without resistance tests the storage n ∂η/∂t and the inertia alone: with
+neither, the block would not reflect.
+
+**Dam break through a porous dam** (the set-up of Liu et al. 1999 as it
+is usually quoted: 25 cm of water behind a gate, a dam of crushed rock
+0.29 m long, n = 0.49, D50 = 1.59 cm). The run is stable over the dry
+bed with four layers and Δx = 5 mm, and the water volume, pores counted
+with their porosity, stays at 0.07046 m² to the five digits printed.
+The comparison with the measured surface profiles waits for the paper.
+
+The regression suite has a short case of each kind (`veg`, `por`).
 
 ## 6. Validation against NHWAVE: the tests of Ma et al. (2012)
 
@@ -3242,6 +3367,11 @@ of Van Gent & Doorn's wave heights: 1.68 m and 11.6 s for test 1.04
   Impact pressures of breaking waves are outside a model with a
   single-valued surface. Walls are boundaries of the mesh, so a structure
   inside the domain needs a mesh built around it (5.8).
+- **Vegetation and porous structures** (5.12) are tested against theory
+  only. The laboratory tests of the NHWAVE papers are not compared yet.
+  Stems are rigid, there is no turbulence production by stems or stones,
+  the convective term in rubble is not divided by n², and the drag
+  coefficient has to be given.
 - **Trailing waves of the landslide** are up to three times the measured
   ones (5.5, 6.5); the beach is not the cause.
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
@@ -3307,16 +3437,19 @@ Next:
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
    unstructured meshes, and a time scheme that damps short waves less
    than backward does.
-3. Overtopping and run-up against measurements (Van Gent's Petten tests,
+3. Vegetation and porous structures against the laboratory tests of Ma
+   et al. (2013, 2014): Asano's and Løvås' canopies, Liu's porous dam, Wu
+   & Hsiao's submerged breakwater.
+4. Overtopping and run-up against measurements (Van Gent's Petten tests,
    Saville's regular waves, the EurOtop data), and forces of bores on
    walls against flume tests.
-4. The trailing waves of the landslide (slide motion, dissipation).
-5. A build and the regression suite with a current OpenFOAM release.
-6. Depth-integrated granular slides on a finite-area mesh for landslide
+5. The trailing waves of the landslide (slide motion, dissipation).
+6. A build and the regression suite with a current OpenFOAM release.
+7. Depth-integrated granular slides on a finite-area mesh for landslide
    tsunamis (NTHMP benchmarks 4–5).
-7. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
+8. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
    zones.
-8. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
+9. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
    only near the surface; porous media (Darcy–Forchheimer fvModel).
 
 ## 9. References
@@ -3373,6 +3506,25 @@ Next:
   measured on a natural beach. *J. Geophys. Res.* 87(C12), 9499–9508.
 - Thacker, W.C. (1981). Some exact solutions to the nonlinear shallow-water
   wave equations. *JFM* 107, 499–508.
+- Dalrymple, R.A., Kirby, J.T., Hwang, P.A. (1984). Wave diffraction due to
+  areas of energy dissipation. *J. Waterway, Port, Coastal, Ocean Eng.*
+  110(1), 67–79.
+- Asano, T., Tsutsui, S., Sakai, T. (1988). Wave damping characteristics due
+  to seaweed. *Proc. 35th Coastal Eng. Conf. in Japan*, 138–142.
+- Sollitt, C.K., Cross, R.H. (1972). Wave transmission through permeable
+  breakwaters. *Proc. 13th Int. Conf. Coastal Eng.*, 1827–1846.
+- Madsen, O.S. (1974). Wave transmission through porous structures. *J.
+  Waterways, Harbors, Coastal Eng. Div.* 100(3), 169–188.
+- Van Gent, M.R.A. (1995). *Wave interaction with permeable coastal
+  structures.* PhD thesis, Delft University of Technology.
+- Liu, P.L.-F., Lin, P., Chang, K.-A., Sakakiyama, T. (1999). Numerical
+  modeling of wave interaction with porous structures. *J. Waterway, Port,
+  Coastal, Ocean Eng.* 125(6), 322–330.
+- Ma, G., Kirby, J.T., Su, S.-F., Figlus, J., Shi, F. (2013). Numerical study
+  of turbulence and wave damping induced by vegetation canopies. *Coastal
+  Eng.* 80, 68–78.
+- Ma, G., Shi, F., Hsiao, S.-C., Wu, Y.-T. (2014). Non-hydrostatic modeling
+  of wave interactions with porous structures. *Coastal Eng.* 91, 84–98.
 - Su, C.H., Mirie, R.M. (1980). On head-on collisions between two solitary
   waves. *J. Fluid Mech.* 98, 509–525.
 - Van Gent, M.R.A. (2001). Wave runup on dikes with shallow foreshores.

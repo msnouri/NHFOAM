@@ -68,14 +68,15 @@
         {
             const scalar s = aEff*colSigma[coli];
             const scalar beta =
-                gMag*aEff*rAUs[coli]*magSfs[coli]*deltas[coli]/Ah[coli];
+                gMag*aEff*rAUs[coli]*magSfs[coli]*deltas[coli]
+               /(Ah[coli]*colStorage[coli]);
 
             pSurf.refValue()[coli] =
                 gMag
                *(
                     etaHat[coli]
                   + aEff*colSigmaEta[coli]
-                  + aEff*phiHs[coli]/Ah[coli]
+                  + aEff*phiHs[coli]/(Ah[coli]*colStorage[coli])
                 )/(1 + s);
 
             pSurf.valueFraction()[coli] = (1 + s)/(1 + s + beta);
@@ -148,7 +149,11 @@
             etaCol[coli] =
             (
                 etaHat[coli]
-              + aEff*(phis[coli]/Ah[coli] + colSigmaEta[coli])
+              + aEff
+               *(
+                    phis[coli]/(Ah[coli]*colStorage[coli])
+                  + colSigmaEta[coli]
+                )
             )/(1 + aEff*colSigma[coli]);
         }
     }

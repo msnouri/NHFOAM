@@ -1118,6 +1118,252 @@ volScalarField::Internal botDrag
     dimensionedScalar("zero", dimless/dimTime, 0)
 );
 
+// Vegetation and porous structures: resistance in the momentum equation
+// (updateResistance.H).  In the cells of a region
+//     (1 + I) dU/dt + ... = - grad(p) - (a + b |U|) U
+// is solved, with the drag implicit.
+//
+//     vegetation               // rigid stems (Morison drag and inertia)
+//     {
+//         meadow
+//         {
+//             xRange    (10 18);    // horizontal extent (default: all)
+//             yRange    (0 5);
+//             height    0.25;       // of the canopy above the bed
+//                                   //   (default: to the surface)
+//             density   1110;       // stems per m2 of bed
+//             diameter  0.052;      // width of a stem seen by the flow
+//             Cd        0.5;        // drag: b = Cd diameter density / 2
+//             Cm        0;          // inertia: I = Cm area density
+//             vertical  no;         // drag on the vertical velocity too
+//                                   //   (as NHWAVE); default: horizontal
+//                                   //   velocity only, as on upright stems
+//             area      1.6e-6;     // cross-section of a stem
+//                                   //   (default pi diameter^2/4)
+//         }
+//     }
+//
+//     porosity                 // rubble: U is the filter velocity n u_pore
+//     {
+//         breakwater
+//         {
+//             xRange    (5 6);      // extent (default: all); zRange too
+//             profile   ((5 -0.4) (5.6 -0.1) (6 -0.1) (6.6 -0.4));
+//                                   // or: top of the structure z(x), which
+//                                   //   reaches down to the bed
+//             n         0.49;       // porosity
+//             D50       0.0159;
+//             alpha     200;        // a = alpha (1-n)^2/n^3 nu/D50^2
+//             beta      1.1;        // b = beta (1 + 7.5/KC) (1-n)/n^3 /D50
+//             gamma     0.34;       // I = (1 + gamma (1-n)/n)/n - 1
+//             KC        0;          // Keulegan-Carpenter number, or
+//             period    0;          //   KC = |U| period/(n D50); 0: none
+//             // linear 0.5; quadratic 20;   // a [1/s] and b [1/m] given
+//         }
+//     }
+//
+// The free surface inside a porous structure moves with n d(eta)/dt (the
+// porosity of the top cell).  The convective term is not divided by n^2.
+struct resistanceRegion
+{
+    word name;
+    bool porous;
+    Pair<scalar> xr, yr, zr;
+    List<Pair<scalar>> profile;
+    scalar height;      // vegetation
+    scalar a, b, I;     // linear [1/s], quadratic [1/m], inertia [-]
+    scalar n;           // porosity
+    scalar kcLength;    // n D50 for KC from the period
+    scalar period;
+    scalar bKC;         // quadratic part that carries (1 + 7.5/KC)
+    bool horizontal;    // drag on the horizontal velocity only
+};
+
+DynamicList<resistanceRegion> resRegions;
+{
+    const Pair<scalar> all(-GREAT, GREAT);
+
+    if (nhProperties.found("vegetation"))
+    {
+        const dictionary& vd = nhProperties.subDict("vegetation");
+
+        for (const word& name : vd.toc())
+        {
+            const dictionary& d = vd.subDict(name);
+            resistanceRegion r;
+            r.name = name;
+            r.porous = false;
+            r.xr = d.getOrDefault<Pair<scalar>>("xRange", all);
+            r.yr = d.getOrDefault<Pair<scalar>>("yRange", all);
+            r.zr = all;
+            r.height = d.getOrDefault<scalar>("height", GREAT);
+
+            const scalar N = d.get<scalar>("density");
+            const scalar bv = d.get<scalar>("diameter");
+            const scalar Cd = d.get<scalar>("Cd");
+            const scalar Cm = d.getOrDefault<scalar>("Cm", 0);
+            const scalar area =
+                d.getOrDefault<scalar>
+                (
+                    "area",
+                    0.25*constant::mathematical::pi*sqr(bv)
+                );
+
+            r.a = 0;
+            r.b = 0.5*Cd*bv*N;
+            r.I = Cm*area*N;
+            r.n = 1;
+            r.kcLength = 0;
+            r.period = 0;
+            r.bKC = 0;
+            r.horizontal = !d.getOrDefault<bool>("vertical", false);
+
+            Info<< "Vegetation " << name << ": drag " << r.b
+                << " 1/m" << (r.horizontal ? " (horizontal)" : "")
+                << ", inertia " << r.I << ", height " << r.height << endl;
+
+            resRegions.append(r);
+        }
+    }
+
+    if (nhProperties.found("porosity"))
+    {
+        const dictionary& pd = nhProperties.subDict("porosity");
+
+        for (const word& name : pd.toc())
+        {
+            const dictionary& d = pd.subDict(name);
+            resistanceRegion r;
+            r.name = name;
+            r.porous = true;
+            r.xr = d.getOrDefault<Pair<scalar>>("xRange", all);
+            r.yr = d.getOrDefault<Pair<scalar>>("yRange", all);
+            r.zr = d.getOrDefault<Pair<scalar>>("zRange", all);
+            r.height = GREAT;
+
+            if (d.found("profile"))
+            {
+                r.profile = d.get<List<Pair<scalar>>>("profile");
+
+                if (r.profile.size() < 2)
+                {
+                    FatalIOErrorInFunction(d)
+                        << "porosity " << name
+                        << ": profile needs two points or more"
+                        << exit(FatalIOError);
+                }
+                r.xr.first() = max(r.xr.first(), r.profile.first().first());
+                r.xr.second() = min(r.xr.second(), r.profile.last().first());
+            }
+
+            r.n = d.get<scalar>("n");
+
+            if (r.n <= 0 || r.n > 1)
+            {
+                FatalIOErrorInFunction(d)
+                    << "porosity " << name << ": n must be in (0, 1]"
+                    << exit(FatalIOError);
+            }
+
+            const scalar gamma = d.getOrDefault<scalar>("gamma", 0.34);
+            r.I = (1 + gamma*(1 - r.n)/r.n)/r.n - 1;
+            r.kcLength = 0;
+            r.period = 0;
+            r.bKC = 0;
+            r.horizontal = false;
+
+            if (d.found("linear") || d.found("quadratic"))
+            {
+                r.a = d.getOrDefault<scalar>("linear", 0);
+                r.b = d.getOrDefault<scalar>("quadratic", 0);
+            }
+            else
+            {
+                const scalar D50 = d.get<scalar>("D50");
+                const scalar alpha = d.getOrDefault<scalar>("alpha", 200);
+                const scalar beta = d.getOrDefault<scalar>("beta", 1.1);
+                const scalar nuP = d.getOrDefault<scalar>("nu", 1e-6);
+                const scalar KC = d.getOrDefault<scalar>("KC", 0);
+
+                r.a = alpha*sqr(1 - r.n)/pow3(r.n)*nuP/sqr(D50);
+                r.b = beta*(1 - r.n)/pow3(r.n)/D50;
+                r.period = d.getOrDefault<scalar>("period", 0);
+
+                if (KC > 0)
+                {
+                    r.b *= 1 + 7.5/KC;
+                }
+                else if (r.period > 0)
+                {
+                    r.bKC = r.b;
+                    r.kcLength = r.n*D50;
+                }
+            }
+
+            Info<< "Porous region " << name << ": n " << r.n << ", linear "
+                << r.a << " 1/s, quadratic " << r.b << " 1/m, inertia "
+                << r.I << endl;
+
+            resRegions.append(r);
+        }
+    }
+
+    if (resRegions.size())
+    {
+        Info<< endl;
+    }
+}
+
+const bool resistanceOn = resRegions.size();
+
+volScalarField::Internal resLin
+(
+    IOobject("resLin", runTime.timeName(), mesh),
+    mesh,
+    dimensionedScalar("zero", dimless/dimTime, 0)
+);
+
+volScalarField::Internal resQuad
+(
+    IOobject("resQuad", runTime.timeName(), mesh),
+    mesh,
+    dimensionedScalar("zero", dimless/dimLength, 0)
+);
+
+// Quadratic drag on the horizontal velocity only
+volScalarField::Internal resQuadH
+(
+    IOobject("resQuadH", runTime.timeName(), mesh),
+    mesh,
+    dimensionedScalar("zero", dimless/dimLength, 0)
+);
+
+volScalarField::Internal resInertia
+(
+    IOobject("resInertia", runTime.timeName(), mesh),
+    mesh,
+    dimensionedScalar("zero", dimless, 0)
+);
+
+// Share of each cell inside the regions (written) and the porosity of
+// the top cell of each column (storage of the free surface)
+volScalarField resFraction
+(
+    IOobject
+    (
+        "resistance",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        resistanceOn ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimless, 0),
+    zeroGradientFvPatchScalarField::typeName
+);
+
+scalarField colStorage(columns.nColumns(), 1);
+
 // Time averages from timeStart on (endTimeStep.H), written with the fields:
 //     averaging { timeStart 95; fields (k); }
 // UMean (cells; with uniform sigma layers the layer average of a column is
