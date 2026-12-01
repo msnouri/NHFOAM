@@ -132,6 +132,121 @@
         }
     }
 
+    // Discharge through sections (createGauges.H).  The volume takes the
+    // time levels of the free-surface equation (startTimeStep.H)
+    if (dischargeNames.size())
+    {
+        const scalar dt = runTime.deltaTValue();
+        const scalar dt0 = runTime.deltaT0Value();
+        scalar c = 1, c0 = 1, c00 = 0;
+
+        if (bdf2 && nEtaLevels >= 2)
+        {
+            c = 1 + dt/(dt + dt0);
+            c00 = dt*dt/(dt0*(dt + dt0));
+            c0 = c + c00;
+        }
+
+        forAll(dischargeNames, seci)
+        {
+            scalar Q = 0;
+            const labelList& faces = dischargeFaces[seci];
+            const scalarField& signs = dischargeSigns[seci];
+
+            forAll(faces, i)
+            {
+                Q += signs[i]*phi.primitiveField()[faces[i]];
+            }
+            for (const labelPair& pf : dischargePatchFaces[seci])
+            {
+                Q += phi.boundaryField()[pf.first()][pf.second()];
+            }
+            reduce(Q, sumOp<scalar>());
+
+            const scalar V =
+                (c0*dischargeV[seci] - c00*dischargeV0[seci] + dt*Q)/c;
+
+            dischargeQ[seci] = Q;
+            dischargeV0[seci] = dischargeV[seci];
+            dischargeV[seci] = V;
+        }
+
+        if (Pstream::master())
+        {
+            OFstream& os = dischargeFilePtr();
+            os  << runTime.value();
+            forAll(dischargeNames, seci)
+            {
+                os  << tab << dischargeQ[seci] << tab << dischargeV[seci];
+            }
+            os  << endl;
+        }
+
+        if (runTime.writeTime())
+        {
+            nhState.set("dischargeVolume", dischargeV);
+            nhState.set("dischargeVolume0", dischargeV0);
+            nhState.instance() = runTime.timeName();
+            nhState.regIOobject::write();
+        }
+    }
+
+    // Pressure forces on patches (createGauges.H)
+    forAll(forceNames, fi)
+    {
+        vector F(Zero);
+        vector M(Zero);
+
+        for (const label patchi : forcePatches[fi])
+        {
+            const fvPatch& pp = mesh.boundary()[patchi];
+            const scalarField& pb = p.boundaryField()[patchi];
+            const vectorField& Sf = pp.Sf();
+            const vectorField& Cf = pp.Cf();
+
+            forAll(pb, i)
+            {
+                if (!forceHasBox[fi] || forceBoxes[fi].contains(Cf[i]))
+                {
+                    const vector f(forceRho[fi]*pb[i]*Sf[i]);
+                    F += f;
+                    M += (Cf[i] - forceOrigins[fi]) ^ f;
+
+                    // The hydrostatic pressure varies over the face:
+                    // (second moment of the face . grad p) x n
+                    const face& fc = mesh.faces()[pp.start() + i];
+                    const pointField& pts = mesh.points();
+                    vector Ig(Zero);
+                    forAll(fc, pi)
+                    {
+                        const vector a(pts[fc[pi]] - Cf[i]);
+                        const vector b(pts[fc[fc.fcIndex(pi)]] - Cf[i]);
+                        const scalar At = 0.5*mag(a ^ b);
+                        const vector sab(a + b);
+
+                        Ig +=
+                            At/12
+                           *(
+                                a*(a & g.value()) + b*(b & g.value())
+                              + sab*(sab & g.value())
+                            );
+                    }
+                    M += forceRho[fi]*(Ig ^ (Sf[i]/(mag(Sf[i]) + VSMALL)));
+                }
+            }
+        }
+        reduce(F, sumOp<vector>());
+        reduce(M, sumOp<vector>());
+
+        if (Pstream::master())
+        {
+            forceFiles[fi]
+                << runTime.value() << tab << F.x() << tab << F.y() << tab
+                << F.z() << tab << M.x() << tab << M.y() << tab << M.z()
+                << endl;
+        }
+    }
+
     // Wave gauges
     if (gaugePoints.size())
     {

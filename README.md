@@ -518,6 +518,27 @@ surfaceSnapshots (15.3 15.8 16.3); // x, y, bed and eta of every column at
                              // postProcessing/surface/<t>.dat (shorelines
                              // without writing the full fields)
 
+discharge                    // flux through vertical sections, e.g. over a
+{                            // crest (overtopping) -> postProcessing/
+    crest                    // discharge/<t0>/discharge.dat: Q [m3/s],
+    {                        // positive along the normal, and its time
+        point   (12 0 0);    // integral V [m3] for every section
+        normal  (1 0 0);     // horizontal normal of the plane
+        // box  (11 0 -1) (13 5 1);  // only faces with their centre inside
+    }
+}
+
+forces                       // pressure force on patches [N] and its moment
+{                            // [N m] -> postProcessing/forces/<t0>/<name>.dat
+    wall
+    {
+        patches (right);     // walls, a cylinder, the bed
+        origin  (0 0 -1);    // point of the moment (default the origin)
+        rho     1000;        // density (default)
+        // box  (0 0 -1) (1 5 1);    // only faces with their centre inside
+    }
+}
+
 wettingDrying                // moving shorelines (pressureLocation interface)
 {
     minDepth         0.005;  // film of the dry columns [m]
@@ -561,6 +582,21 @@ bottomMotion                 // rigid slide on a plane slope
     initialAcceleration  1.12;   // a_0
 }
 ```
+
+*Structures.* A `discharge` section is the set of faces between the
+columns on either side of a vertical plane, so it follows the column
+boundaries nearest to the plane, and `box` cuts a piece out of it (one
+crest of several). The file has the discharge of the whole section and
+its header the length of the section, which is the mesh thickness in a
+2DV case. The volume V is advanced with the weights of the free-surface
+equation, which makes it the change of the water volume behind the
+section, and a restart continues it. `forces` integrates the pressure
+above atmospheric, hydrostatic and non-hydrostatic, over the faces of the
+patches, as the force of the water on the boundary, and takes the
+hydrostatic variation over each face into the moment. Friction is not
+part of it. The run-up is in `postProcessing/wettingDrying` (highest wet
+bed and highest surface over land in every step). Section 5.11 has the
+tests and 6.19 the run-up and overtopping of a dike.
 
 With wetting and drying, build the beach into the mesh up to the highest
 run-up, with the top of the mesh at the still water level where the bed is
@@ -1395,6 +1431,78 @@ suite has a case with the option (`second`).
 
 ---
 
+### 5.11 Discharge through sections and pressure forces on walls
+
+Two outputs for structures (section 3): `discharge` gives the flux
+through a vertical section and its time integral, and `forces` the
+pressure force on patches and its moment. `validation/structures.py`
+tests them against exact results, and `validation/unstructured.py force`
+against the diffraction theory of a cylinder.
+
+![structures](doc/figures/structures.png)
+
+*(a) Force of solitary waves on a wall, above the still-water force F₀ =
+ρgh²/2. (b) Run-up and largest force against H/h. (c) Discharge at the dam
+after a dam break, over Ritter's value.*
+
+**Standing wave between two walls** (a/h = 10⁻³, five periods). Force and
+moment about the bed on a wall, per unit width, against linear theory,
+F = ρga tanh(kh)/k and M = ρga (kh sinh kh − cosh kh + 1)/(k² cosh kh):
+
+| kh, layers | mean force / (ρgh²/2) | force amplitude / theory | mean moment / (ρgh³/6) | moment amplitude / theory |
+|---|---|---|---|---|
+| 1, 2 | 1.000008 | 1.012 | 1.000014 | 0.996 |
+| 1, 5 | 1.000001 | 1.000 | 1.000002 | 0.998 |
+| 3, 2 | 1.000001 | 1.003 | 1.000003 | 0.977 |
+| 3, 3 | 1.000001 | 1.001 | 1.000002 | 0.990 |
+| 3, 5 | 1.000000 | 0.999 | 1.000001 | 0.995 |
+
+The force is the sum of the face pressures. The moment needs more: with
+the pressure of a face placed at its centre the still-water moment came
+out 12.5% too high with two layers (2% with five), because the pressure
+varies over the height of a layer. The hydrostatic part of that variation
+is now integrated exactly over every face, which is what the table has.
+The integral of the discharge through a section at L/4 equals the change
+of the volume beyond it to 5·10⁻¹² m² (the eight digits of the surface
+snapshots), because it is advanced with the weights of the free-surface
+equation. A run on two processors with a section on the processor
+boundary gives the discharge of the serial run to 10⁻¹¹ m³/s and the
+force to the last digit written. A dam-break run restarted at 1.5 s
+continues the discharge and its volume to 10⁻¹² (ten digits written).
+
+**Solitary wave reflected by a wall** (h = 1 m, five layers, Δx = 5 cm):
+
+| H/h | run-up / h | Su & Mirie (1980) | (F_max − F₀)/F₀ | hydrostatic force at the run-up | impulse / 2ρcm |
+|---|---|---|---|---|---|
+| 0.1 | 0.2057 | 0.2058 | 0.424 | 0.454 | 0.999 |
+| 0.2 | 0.4226 | 0.4260 | 0.863 | 1.024 | 1.006 |
+| 0.3 | 0.6527 | 0.6653 | 1.275 | 1.731 | 1.013 |
+
+The run-up is within 0.1, 0.8 and 1.9% of the third-order result of Su &
+Mirie. The impulse of the force above F₀ must be twice the momentum of the
+wave, ρcm with m the volume of the wave and c its speed, and is so
+within 1.3% (m from the first snapshot, c from the crest at a gauge). The
+largest force stays below the hydrostatic force of the highest run-up, by
+7% at H/h = 0.1 and 26% at 0.3, and comes 0.01–0.04 s before the highest
+run-up. The water at the wall accelerates downwards there, so the
+pressure is below hydrostatic.
+
+**Dam break on a dry bed** (h₀ = 0.1 m, two layers, Δx = 2 cm, a 1 mm
+film). The discharge at the dam is 0.02909 m²/s between 1 and 3 s, 0.991
+of Ritter's 8/27 h₀√(gh₀). Its integral differs from the volume beyond the
+dam by 2·10⁻⁶ m² of 0.088 m² after 3 s (with wetting and drying the
+columns that change state restart from the film, so the two are not equal
+to round-off). The force on the wall behind the dam, which the
+rarefaction has not reached, is ρgh₀²/2 to all ten digits written.
+
+**Vertical cylinder** (the case of 5.8: ka = 0.92, kh = 1.37, 97 156
+prisms). The first harmonic of the in-line force over t = 8–12 s is
+7.67 N, 0.949 of MacCamy & Fuchs (1954), and the moment about the bed
+0.944 of theirs. The run-up in front of the cylinder was 0.947 of the
+theory in 5.8 (1.62 against 1.71 a_I), so the force follows the waves
+that arrive, which are 5% lower than asked for. The transverse force on
+the half cylinder of the mesh is 176.58 N, the hydrostatic ρgh²/2 · 2a.
+
 ## 6. Validation against NHWAVE: the tests of Ma et al. (2012)
 
 Ma, Shi & Kirby (2012) introduced NHWAVE with seven tests. They were run here
@@ -1422,6 +1530,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | wave-driven circulation on a barred beach with rip channels, with the measurements and the bed from the figures of SWASH's paper (NHFOAM only) | Haller et al. (2002) | 6.16 |
 | the whole-wave breaking set as the default: undertow, longshore current, SWASH's tutorial 4 and the flumes again (NHFOAM only) | Ting & Kirby (1994), Visser (1991), Battjes & Janssen (1978), Boers (1996) | 6.17 |
 | the loss of irregular waves on the way: TVD limiter, time scheme and a blended convection scheme (NHFOAM only) | SWASH's tutorial 3 scaled to a flume, Ting & Kirby (1994), Battjes & Janssen (1978) | 6.18 |
+| run-up and overtopping of a dike against the design formulas (NHFOAM only) | the Petten foreshore of Van Gent & Doorn (2000), Van Gent (2001), EurOtop (2018) | 6.19 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -2996,6 +3105,76 @@ has been run in 2DV only, the validation cases and the tutorials keep the
 TVD scheme, and the two thresholds of the switch (0.1 and 0.2 √(gD)) have
 not been varied.
 
+### 6.19 Run-up and overtopping of a dike: the Petten sea defence
+
+The foreshore of 6.15 ends on a dike, which makes it a test for the
+run-up record and for the `discharge` output of 5.11. No run-up or
+overtopping of tests 1.04 and 2.51 is in the papers at hand, so the runs
+are set against the design formulas, which were fitted to flume tests of
+this kind, some of them on this foreshore: the 2% run-up of Van Gent
+(2001) and of EurOtop (2018), and the mean overtopping discharge of
+EurOtop (2018, Eq. 5.10 and 5.11). This is a check of the order of
+magnitude and of the trend with the crest level, not a comparison with
+measurements.
+
+**Set-up** (`validation/petten_dike.py`, on `swash_flumes.petten`): the
+runs of 6.15 with the default breaking set, Δx = 1 m, two layers, 3900 s
+with statistics over the last 3600 s, no friction. For the run-up of test
+1.04 the 1:4.7 slope is carried up to +22 m. For test 2.51 the slope is
+cut at a crest of 3 m width, at +12 m as in the sketch of Zijlema et al.
+(2011), at +10 m and at +8 m, with a 1:3 rear slope and a basin of 300 m
+behind it, and the discharge is taken over the middle of the crest. The
+run-up is the highest wet bed of each step, a peak is the highest value
+between two upcrossings of its mean, and the 2% value is counted against
+the duration over T_m02 at the toe. The formulas take H_m0 and T_m−1,0
+from the measured spectrum at the toe between 0.04 and 0.3 Hz, the band
+of Van Gent & Doorn's wave heights: 1.68 m and 11.6 s for test 1.04
+(ξ = 2.4), 3.33 m and 8.5 s for test 2.51 (ξ = 1.2). Each run takes
+47–60 min, two at a time on two cores.
+
+![Petten dike](doc/figures/petten_dike.png)
+
+*(a) Run-up peaks against the share of the waves that exceed them, and the
+2% values of the formulas; the dotted line is the crest at +12 m in test
+2.51. (b) Mean overtopping discharge of test 2.51 against the freeboard.
+(c) Volume over the crest.*
+
+| 2% run-up above the still water [m] | NHFOAM | Van Gent (2001) | EurOtop (2018) |
+|---|---|---|---|
+| test 1.04, film 0.1 m | 3.84 (highest 5.12) | 4.99 | 5.08 |
+| test 1.04, film 0.02 m | 4.12 (highest 5.60) | | |
+| test 2.51, crest +12 m (7.3 m above the still water) | 5.93 (highest 7.19) | 5.58 | 6.82 |
+
+| test 2.51, crest | R_c/H_m0 | q, NHFOAM [l/s per m] | events | EurOtop, mean and 90% band |
+|---|---|---|---|---|
+| +12 m | 2.19 | 0 | 0 | 0.58 (0.13–2.3) |
+| +10 m | 1.59 | 5.47 | 28 | 7.8 (2.7–20.5) |
+| +10 m, film 0.02 m | 1.59 | 5.72 | 36 | |
+| +8 m | 0.99 | 111.6 | 191 | 78 (40–145) |
+
+- **Overtopping is inside the band of the formula** at the two crests that
+  are overtopped, 0.70 and 1.43 times its mean, and follows it over a
+  factor of 20 in discharge. At +12 m the formula gives 2 m³/m in the hour
+  and the model none: its highest run-up stops 0.1 m below the crest.
+- **The run-up of test 2.51 is between the two formulas**, 6% above Van
+  Gent and 13% below EurOtop. In test 1.04, with long waves on little
+  water, it is 23–24% below both, and 17–19% with the thinner film.
+- **The film matters for the run-up, not for the discharge.** A film of
+  0.02 m instead of 0.1 m raises the 2% run-up of test 1.04 by 0.28 m and
+  the discharge over the +10 m crest by 5%. A run-up tongue thinner than
+  the film does not flood the next column, and on this grid a column is
+  0.21 m higher than the one before it.
+- **The comparison depends on the band of the toe spectrum.** With the
+  long waves in it (from 0.0038 Hz) T_m−1,0 at the toe is 40 s in test
+  1.04 and 13.9 s in test 2.51, and the formulas give 8–9.5 m and
+  9.3–10.4 m of run-up, far above the model. The model's own toe values
+  without a structure are 1.79 m and 11.6 s, and 3.53 m and 8.9 s.
+- **Open:** measured run-up and overtopping of these tests (Van Gent's
+  report has them), a finer grid on the slope, friction on the slope, and
+  why the run-up of test 1.04 is low.
+
+`make_figures.sh` has the command of the figure.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -3054,6 +3233,15 @@ not been varied.
   (Δt/T)³ c/c_g per wavelength), which damps the tail of a spectrum unless
   the time step suits it, and 2–3% within some metres of the boundary
   wavemaker.
+- **Structures.** The discharge over a crest and the pressure force on
+  walls are outputs now (5.11, 6.19). Overtopping and run-up have been
+  set against design formulas only, not against measurements, in 2DV, on
+  a 1 m grid and without friction, and the run-up of long waves on the
+  Petten dike is 17–24% below the formulas. The force has no friction
+  part and has been tested for waves that do not break at the wall.
+  Impact pressures of breaking waves are outside a model with a
+  single-valued surface. Walls are boundaries of the mesh, so a structure
+  inside the domain needs a mesh built around it (5.8).
 - **Trailing waves of the landslide** are up to three times the measured
   ones (5.5, 6.5); the beach is not the cause.
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
@@ -3119,13 +3307,16 @@ Next:
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
    unstructured meshes, and a time scheme that damps short waves less
    than backward does.
-3. The trailing waves of the landslide (slide motion, dissipation).
-4. A build and the regression suite with a current OpenFOAM release.
-5. Depth-integrated granular slides on a finite-area mesh for landslide
+3. Overtopping and run-up against measurements (Van Gent's Petten tests,
+   Saville's regular waves, the EurOtop data), and forces of bores on
+   walls against flume tests.
+4. The trailing waves of the landslide (slide motion, dissipation).
+5. A build and the regression suite with a current OpenFOAM release.
+6. Depth-integrated granular slides on a finite-area mesh for landslide
    tsunamis (NTHMP benchmarks 4–5).
-6. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
+7. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
    zones.
-7. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
+8. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
    only near the surface; porous media (Darcy–Forchheimer fvModel).
 
 ## 9. References
@@ -3182,6 +3373,14 @@ Next:
   measured on a natural beach. *J. Geophys. Res.* 87(C12), 9499–9508.
 - Thacker, W.C. (1981). Some exact solutions to the nonlinear shallow-water
   wave equations. *JFM* 107, 499–508.
+- Su, C.H., Mirie, R.M. (1980). On head-on collisions between two solitary
+  waves. *J. Fluid Mech.* 98, 509–525.
+- Van Gent, M.R.A. (2001). Wave runup on dikes with shallow foreshores.
+  *J. Waterway, Port, Coastal, Ocean Eng.* 127(5), 254–262.
+- EurOtop (2018). *Manual on wave overtopping of sea defences and related
+  structures.* Van der Meer, J.W., Allsop, N.W.H., Bruce, T., De Rouck, J.,
+  Kortenhaus, A., Pullen, T., Schüttrumpf, H., Troch, P., Zanuttigh, B.
+  www.overtopping-manual.com.
 - Ritter, A. (1892). Die Fortpflanzung der Wasserwellen. *Zeitschrift des
   Vereines Deutscher Ingenieure* 36, 947–954.
 - Stoker, J.J. (1957). *Water Waves.* Interscience, New York.

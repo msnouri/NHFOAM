@@ -252,6 +252,14 @@ python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
 # the latter with dt = 0.025
 python3 irregular_loss.py plot $OUT/irregular_loss.png ${LO:-/home/claude/runs_lo} \
     $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt
+# discharge and forces (README 5.11): structures.py build <dir>; the
+# cylinder of 5.8 has the force in postProcessing/forces
+python3 structures.py check ${ST:-/home/claude/runs_st} $OUT/structures.png
+python3 unstructured.py force ${CYL:-/home/claude/runs_cyl/cylf}
+# run-up and overtopping of the Petten dike (README 6.19): petten_dike.py
+# build <dir>; the two last arguments are the runs without a structure
+python3 petten_dike.py plot $OUT/petten_dike.png ${OT:-/home/claude/runs_ot} \
+    $FL/p104_L2_wv_open $FL/p251_L2_wvl_open
 # the default breaking set (README 6.17).  $DF holds: tkd_L<n> =
 # wetdry.tingkirby(nz=n, brk_model="hybrid", brk_defaults=True), n = 10 with
 # averaging from 40 s; lsd = longshore.visser(brk_model="hybrid", film=0.005,

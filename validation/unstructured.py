@@ -253,6 +253,11 @@ forcingZones
         exponent    2;
     }}
 }}
+
+forces
+{{
+    cylinder {{ patches (cylinder); origin (0 0 {-h:g}); }}
+}}
 """)
     mc.common_fields(case, walls=("inlet", "outlet", "axis", "side", "cylinder"), empty=False)
     mc.set_patch(case, "U", "inlet", mc.wave_bc("inlet", f"""theory      linear;
@@ -286,6 +291,33 @@ def maccamy_fuchs(x, y, k, a, nmax=60):
     return out
 
 
+def maccamy_fuchs_force(k, a, h, aI, rho=1000.0):
+    """Amplitudes of the in-line force on the whole cylinder and of its
+    moment about the bed (MacCamy and Fuchs 1954)."""
+    from scipy.special import h1vp
+    F = 4 * rho * G * aI * np.tanh(k * h) / (k * k * abs(h1vp(1, k * a)))
+    arm = h * (k * h * np.sinh(k * h) - np.cosh(k * h) + 1) / (k * h * np.sinh(k * h))
+    return F, F * arm
+
+
+def cylinder_force(case, t0=8.0, t1=12.0, p=CYL):
+    """First-harmonic amplitude of the force and of the moment on the
+    cylinder (twice the half cylinder of the mesh) over t0..t1, against
+    MacCamy and Fuchs; also the incident amplitude the theory is given."""
+    root = os.path.join(case, "postProcessing", "forces")
+    d = np.loadtxt(os.path.join(root, sorted(os.listdir(root), key=float)[0], "cylinder.dat"))
+    om = 2 * np.pi / p["T"]
+    k = om * om / G
+    for _ in range(100):
+        k = om * om / (G * np.tanh(k * p["h"]))
+    s = (d[:, 0] >= t0) & (d[:, 0] < t1)
+    e = np.exp(1j * om * d[s, 0])
+    F = 2 * abs(2 * np.mean(d[s, 1] * e))
+    M = 2 * abs(2 * np.mean(d[s, 5] * e))
+    Ft, Mt = maccamy_fuchs_force(k, p["a"], p["h"], p["H"] / 2)
+    return dict(F=F, M=M, F_theory=Ft, M_theory=Mt, t=d[:, 0], Fx=2 * d[:, 1], k=k)
+
+
 if __name__ == "__main__":
     what, case = sys.argv[1], sys.argv[2]
     if what == "runup":
@@ -297,5 +329,9 @@ if __name__ == "__main__":
         if len(sys.argv) > 5:
             kw["lcShore"] = float(sys.argv[5])
         print("cells:", runup_strip(case, **kw))
+    elif what == "force":
+        r = cylinder_force(case)
+        print(f"force amplitude {r['F']:.4f} N (MacCamy & Fuchs {r['F_theory']:.4f}, ratio {r['F'] / r['F_theory']:.4f}), "
+              f"moment about the bed {r['M']:.5f} N m ({r['M_theory']:.5f}, {r['M'] / r['M_theory']:.4f})")
     elif what == "cylinder":
         print("cells:", cylinder(case))

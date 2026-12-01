@@ -121,3 +121,316 @@ if (snapshotTimes.size())
     Info<< "Free-surface snapshots at " << snapshotTimes.size() - nextSnapshot
         << " times in postProcessing/surface" << nl << endl;
 }
+
+
+// Discharge through vertical sections, e.g. over the crest of a structure
+// (overtopping): the flux of all column faces that a vertical plane
+// separates, positive along the normal, and its time integral.  Written
+// every time step to postProcessing/discharge/<startTime>/discharge.dat.
+//
+//     discharge
+//     {
+//         crest
+//         {
+//             point   (12 0 0);     // a point of the plane
+//             normal  (1 0 0);      // its horizontal normal
+//             // box  (11 0 -1) (13 5 1);  // optional: only the faces
+//                                          //   with their centre in the box
+//         }
+//     }
+//
+// The faces lie between the columns on either side of the plane, so the
+// section follows the column boundaries nearest to it.  The volume is
+// integrated with the weights of the free-surface equation and is the
+// change of the water volume behind the section to round-off (without
+// wetting and drying).  A restart continues it.
+wordList dischargeNames;
+List<labelList> dischargeFaces;                 // internal faces
+List<scalarField> dischargeSigns;
+List<List<labelPair>> dischargePatchFaces;      // (patch, face) on processors
+scalarField dischargeLength;
+scalarField dischargeQ;
+scalarField dischargeV;
+scalarField dischargeV0;
+
+if (nhProperties.found("discharge"))
+{
+    const dictionary& dDict = nhProperties.subDict("discharge");
+    const vector gHat(g.value()/mag(g.value()));
+    const vectorField& C = mesh.C().primitiveField();
+    const labelUList& own = mesh.owner();
+    const labelUList& nei = mesh.neighbour();
+    const pointField& pts = mesh.points();
+
+    dischargeNames = dDict.toc();
+
+    const label nSec = dischargeNames.size();
+    dischargeFaces.setSize(nSec);
+    dischargeSigns.setSize(nSec);
+    dischargePatchFaces.setSize(nSec);
+    dischargeLength.setSize(nSec, 0);
+    dischargeQ.setSize(nSec, 0);
+    dischargeV.setSize(nSec, 0);
+    dischargeV0.setSize(nSec, 0);
+
+    // Horizontal length of a face between two columns: its area over the
+    // length of its vertical edge
+    auto faceLength = [&](const label facei)
+    {
+        const face& f = mesh.faces()[facei];
+        scalar dz = 0;
+        forAll(f, i)
+        {
+            const vector d(pts[f[i]] - pts[f[f.fcIndex(i)]]);
+            const scalar dv = mag(d & gHat);
+
+            if (mag(d - (d & gHat)*gHat) < 1e-6*(dv + VSMALL))
+            {
+                dz = max(dz, dv);
+            }
+        }
+        return dz > VSMALL ? mag(mesh.faceAreas()[facei])/dz : 0;
+    };
+
+    forAll(dischargeNames, seci)
+    {
+        const dictionary& sd = dDict.subDict(dischargeNames[seci]);
+        const point p0(sd.get<point>("point"));
+        vector n(sd.get<vector>("normal"));
+        n -= (n & gHat)*gHat;
+
+        if (mag(n) < SMALL)
+        {
+            FatalIOErrorInFunction(sd)
+                << "discharge section " << dischargeNames[seci]
+                << ": the normal must have a horizontal part"
+                << exit(FatalIOError);
+        }
+        n /= mag(n);
+
+        const bool hasBox = sd.found("box");
+        boundBox box;
+        if (hasBox)
+        {
+            ITstream& is = sd.lookup("box");
+            const point bMin(is);
+            const point bMax(is);
+            box = boundBox(bMin, bMax);
+        }
+
+        DynamicList<label> faces;
+        DynamicList<scalar> signs;
+        DynamicList<labelPair> pFaces;
+        scalar length = 0;
+
+        forAll(nei, facei)
+        {
+            const bool so = ((C[own[facei]] - p0) & n) >= 0;
+            const bool sn = ((C[nei[facei]] - p0) & n) >= 0;
+
+            if (so != sn && (!hasBox || box.contains(mesh.Cf()[facei])))
+            {
+                faces.append(facei);
+                signs.append(sn ? 1 : -1);
+                length += faceLength(facei);
+            }
+        }
+
+        // Faces between processors: counted where the plane is ahead
+        forAll(mesh.boundary(), patchi)
+        {
+            const fvPatch& pp = mesh.boundary()[patchi];
+
+            if (pp.coupled())
+            {
+                const vectorField Cn
+                (
+                    mesh.C().boundaryField()[patchi].patchNeighbourField()
+                );
+                const labelUList& fc = pp.faceCells();
+
+                forAll(fc, i)
+                {
+                    const bool so = ((C[fc[i]] - p0) & n) >= 0;
+                    const bool sn = ((Cn[i] - p0) & n) >= 0;
+
+                    if
+                    (
+                        !so && sn
+                     && (!hasBox || box.contains(pp.Cf()[i]))
+                    )
+                    {
+                        pFaces.append(labelPair(patchi, i));
+                        length += faceLength(pp.start() + i);
+                    }
+                }
+            }
+        }
+
+        dischargeFaces[seci].transfer(faces);
+        dischargeSigns[seci] = scalarField(signs);
+        dischargePatchFaces[seci].transfer(pFaces);
+
+        label nFaces =
+            dischargeFaces[seci].size() + dischargePatchFaces[seci].size();
+        reduce(nFaces, sumOp<label>());
+        reduce(length, sumOp<scalar>());
+
+        label nLayers = 1;
+        forAll(columns.columnCells(), coli)
+        {
+            nLayers = max(nLayers, columns.columnCells()[coli].size());
+        }
+        reduce(nLayers, maxOp<label>());
+
+        dischargeLength[seci] = length/nLayers;
+
+        if (!nFaces)
+        {
+            FatalIOErrorInFunction(sd)
+                << "discharge section " << dischargeNames[seci]
+                << " cuts no faces between columns" << exit(FatalIOError);
+        }
+
+        Info<< "Discharge section " << dischargeNames[seci] << ": "
+            << nFaces << " faces, length " << dischargeLength[seci]
+            << " m" << endl;
+    }
+
+    if (restartState && nhState.found("dischargeVolume"))
+    {
+        const scalarField v(nhState.lookup("dischargeVolume"));
+        const scalarField v0(nhState.lookup("dischargeVolume0"));
+
+        if (v.size() == nSec)
+        {
+            dischargeV = v;
+            dischargeV0 = v0;
+        }
+    }
+    Info<< endl;
+}
+
+autoPtr<OFstream> dischargeFilePtr;
+
+if (dischargeNames.size() && Pstream::master())
+{
+    const fileName dir
+    (
+        runTime.globalPath()/"postProcessing"/"discharge"/runTime.timeName()
+    );
+    mkDir(dir);
+
+    dischargeFilePtr.reset(new OFstream(dir/"discharge.dat"));
+
+    OFstream& os = dischargeFilePtr();
+    os.precision(10);
+
+    os  << "# Discharge Q [m3/s] through each section (positive along its"
+        << " normal) and its time integral V [m3]" << nl;
+    forAll(dischargeNames, seci)
+    {
+        os  << "# " << dischargeNames[seci] << " length "
+            << dischargeLength[seci] << nl;
+    }
+    os  << "# Time";
+    forAll(dischargeNames, seci)
+    {
+        os  << tab << "Q_" << dischargeNames[seci]
+            << tab << "V_" << dischargeNames[seci];
+    }
+    os  << endl;
+}
+
+
+// Pressure force on patches (walls of structures, the bed): the integral
+// of the pressure over the faces of the patches, from the fluid onto the
+// boundary, and its moment about a point.  The pressure is the full one
+// (hydrostatic and non-hydrostatic) above atmospheric.  Written every time
+// step to postProcessing/forces/<startTime>/<name>.dat.
+//
+//     forces
+//     {
+//         wall
+//         {
+//             patches (right);
+//             origin  (0 0 0);      // point of the moment (default)
+//             rho     1000;         // density (default)
+//             // box  (0 0 -1) (1 5 1);    // optional: only the faces
+//                                          //   with their centre in the box
+//         }
+//     }
+wordList forceNames;
+List<labelList> forcePatches;
+List<point> forceOrigins;
+scalarField forceRho;
+List<boundBox> forceBoxes;
+boolList forceHasBox;
+PtrList<OFstream> forceFiles;
+
+if (nhProperties.found("forces"))
+{
+    const dictionary& fDict = nhProperties.subDict("forces");
+
+    forceNames = fDict.toc();
+
+    const label nF = forceNames.size();
+    forcePatches.setSize(nF);
+    forceOrigins.setSize(nF);
+    forceRho.setSize(nF);
+    forceBoxes.setSize(nF);
+    forceHasBox.setSize(nF, false);
+    forceFiles.setSize(nF);
+
+    forAll(forceNames, fi)
+    {
+        const dictionary& fd = fDict.subDict(forceNames[fi]);
+
+        forcePatches[fi] =
+            mesh.boundaryMesh().patchSet
+            (
+                fd.get<wordRes>("patches")
+            ).sortedToc();
+        forceOrigins[fi] = fd.getOrDefault<point>("origin", point::zero);
+        forceRho[fi] = fd.getOrDefault<scalar>("rho", 1000);
+
+        if (fd.found("box"))
+        {
+            ITstream& is = fd.lookup("box");
+            const point bMin(is);
+            const point bMax(is);
+            forceBoxes[fi] = boundBox(bMin, bMax);
+            forceHasBox[fi] = true;
+        }
+
+        if (forcePatches[fi].empty())
+        {
+            FatalIOErrorInFunction(fd)
+                << "forces " << forceNames[fi] << ": no patches found"
+                << exit(FatalIOError);
+        }
+
+        Info<< "Pressure force " << forceNames[fi] << " on "
+            << forcePatches[fi].size() << " patches, rho = " << forceRho[fi]
+            << endl;
+
+        if (Pstream::master())
+        {
+            const fileName dir
+            (
+                runTime.globalPath()/"postProcessing"/"forces"
+               /runTime.timeName()
+            );
+            mkDir(dir);
+
+            forceFiles.set(fi, new OFstream(dir/(forceNames[fi] + ".dat")));
+            forceFiles[fi].precision(10);
+            forceFiles[fi]
+                << "# Pressure force [N] on the patches and its moment [N m]"
+                << " about " << forceOrigins[fi] << nl
+                << "# Time" << tab << "Fx" << tab << "Fy" << tab << "Fz"
+                << tab << "Mx" << tab << "My" << tab << "Mz" << endl;
+        }
+    }
+    Info<< endl;
+}

@@ -277,6 +277,13 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         that to 5.5\%, but the validation cases still run with the TVD
         scheme, and the backward time scheme damps the tail of a spectrum
         unless the time step suits it.
+  \item \textbf{Structures.} The discharge over a crest and the pressure
+        force on walls are outputs of the solver
+        (Section~\ref{sec:structures}). Overtopping and run-up have been
+        set against design formulas only, in 2DV, on a 1 m grid and
+        without friction, and the run-up of long waves on the Petten dike
+        is 17--24\% below the formulas. The force has no friction part
+        and has not been tested for waves that break at the wall.
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
         (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach is
         not the cause.
@@ -299,6 +306,8 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         default, the blended convection scheme of Section~\ref{sec:loss}
         in the breaking tests, in 3D and on unstructured meshes, and a
         time scheme that damps short waves less;
+  \item overtopping and run-up against measurements, and forces of bores
+        on walls against flume tests;
   \item the trailing waves of the landslide (slide motion, dissipation);
   \item a build and the regression suite with a current OpenFOAM release;
   \item depth-integrated granular slides for landslide tsunamis;

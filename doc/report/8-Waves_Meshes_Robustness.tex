@@ -1524,6 +1524,138 @@ the validation cases and the tutorials keep the TVD scheme, and the two
 thresholds of the switch have not been varied.
 
 
+\subsection{Structures: discharge over a crest, forces on walls, run-up and overtopping}
+\label{sec:structures}
+
+Two outputs serve structures. The dictionary \code{discharge} gives the flux
+through a vertical section and its time integral, and \code{forces} gives
+the pressure force on patches and its moment. A section is the set of
+faces between the columns on either side of a vertical plane. Its volume
+is advanced with the weights of the free-surface equation, which makes it
+the change of the water volume behind the section. The force is the sum of
+the full pressure above atmospheric over the faces of the patches. The
+moment also takes the hydrostatic variation of the pressure over each
+face: with the pressure of a face placed at its centre the still-water
+moment on a wall was 12.5\% too high with two layers.
+
+\paragraph{Tests against exact results} (\code{validation/structures.py},
+Fig.~\ref{fig:structures}). The force and the moment of a standing wave on
+a wall ($a/h = 10^{-3}$) were compared with linear theory
+(Table~\ref{tab:standing-force}). The integral of the discharge through a
+section at a quarter of the basin equalled the change of the volume beyond
+it to $5\times10^{-12}$ m$^2$, and a run on two processors with a section
+on the processor boundary gave the discharge of the serial run to
+$10^{-11}$ m$^3$/s.
+
+\begin{table}[htbp]
+\centering
+\caption{Standing wave between two walls: force and moment about the bed
+on a wall relative to the still-water values and to linear theory.}
+\label{tab:standing-force}
+\footnotesize
+\begin{tabular}{lrrrr}
+\toprule
+$kh$, layers & mean force & force amplitude & mean moment & moment amplitude \\
+\midrule
+1, 2 & 1.000008 & 1.012 & 1.000014 & 0.996 \\
+1, 5 & 1.000001 & 1.000 & 1.000002 & 0.998 \\
+3, 2 & 1.000001 & 1.003 & 1.000003 & 0.977 \\
+3, 3 & 1.000001 & 1.001 & 1.000002 & 0.990 \\
+3, 5 & 1.000000 & 0.999 & 1.000001 & 0.995 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Solitary waves of $H/h = 0.1$, 0.2 and 0.3 were reflected by a wall (five
+layers). The run-up was within 0.1, 0.8 and 1.9\% of the third-order
+result of \citet{su1980}. The impulse of the force above the still-water
+force $F_0 = \rho g h^2/2$ was within 1.3\% of twice the momentum of the
+wave. The largest force was 0.42, 0.86 and 1.27 $F_0$ above $F_0$, which
+is 7 to 26\% below the hydrostatic force of the highest run-up. After a
+dam break on a dry bed ($h_0 = 0.1$ m) the discharge at the dam was 0.991
+of the $\frac{8}{27}h_0\sqrt{gh_0}$ of \citet{ritter1892}, and the force
+on the wall behind the dam was $\rho g h_0^2/2$ to ten digits. On the
+vertical cylinder of Section~\ref{sec:unstr} the first harmonic of the
+in-line force was 0.949 of the theory of \citet{maccamy1954} and the
+moment about the bed 0.944. The run-up in front of that cylinder was 0.947
+of the theory, so the force follows the waves that arrive, which are 5\%
+lower than asked for.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{structures.pdf}
+\caption{(a) Force of solitary waves on a wall above the still-water
+force. (b) Run-up and largest force against $H/h$. (c) Discharge at the
+dam after a dam break, relative to Ritter's value.}
+\label{fig:structures}
+\end{figure}
+
+\paragraph{Run-up and overtopping of the Petten dike}
+(\code{validation/petten\_dike.py}). The foreshore of
+Section~\ref{sec:petten} ends on a dike with a slope of 1:4.7. No run-up or
+overtopping of tests 1.04 and 2.51 is in the papers at hand. The runs were
+therefore set against design formulas fitted to flume tests of this kind:
+the 2\% run-up of \citet{vangent2001} and of \citet{eurotop2018}, and the
+mean overtopping discharge of \citet{eurotop2018}. The comparison checks
+the order of magnitude and the trend with the crest level and does not
+replace measurements. The runs kept the set-up of Section~\ref{sec:petten}
+with the default breaking set ($\Delta x = 1$ m, two layers, 3900 s, no
+friction). For the run-up of test 1.04 the slope was carried up to
+$+22$ m. For test 2.51 the slope was cut at a crest 3 m wide at $+12$,
+$+10$ and $+8$ m, with a basin behind it. The formulas took $H_{m0}$ and
+$T_{m-1,0}$ from the measured spectrum at the toe between 0.04 and 0.3 Hz
+(1.68 m and 11.6 s in test 1.04, 3.33 m and 8.5 s in test 2.51).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{petten_dike.pdf}
+\caption{Petten dike: (a) run-up peaks against the share of the waves
+that exceed them, with the 2\% values of the formulas (dotted: the crest
+at $+12$ m in test 2.51); (b) mean overtopping discharge of test 2.51
+against the freeboard; (c) volume over the crest.}
+\label{fig:petten-dike}
+\end{figure}
+
+\begin{table}[htbp]
+\centering
+\caption{Petten dike: 2\% run-up above the still water, and mean
+overtopping discharge of test 2.51 with the mean and the 90\% band of
+\citet{eurotop2018}.}
+\label{tab:petten-dike}
+\footnotesize
+\begin{tabular}{lrrr}
+\toprule
+2\% run-up [m] & \NHFOAM & Van Gent (2001) & EurOtop (2018) \\
+\midrule
+test 1.04, film 0.1 m & 3.84 & 4.99 & 5.08 \\
+test 1.04, film 0.02 m & 4.12 & & \\
+test 2.51, crest $+12$ m & 5.93 & 5.58 & 6.82 \\
+\midrule
+discharge [l/s per m] & \NHFOAM & events & EurOtop (2018) \\
+\midrule
+crest $+12$ m, $R_c/H_{m0} = 2.19$ & 0 & 0 & 0.58 (0.13--2.3) \\
+crest $+10$ m, $R_c/H_{m0} = 1.59$ & 5.47 & 28 & 7.8 (2.7--20.5) \\
+the same, film 0.02 m & 5.72 & 36 & \\
+crest $+8$ m, $R_c/H_{m0} = 0.99$ & 111.6 & 191 & 78 (40--145) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The discharge over the two crests that were overtopped was 0.70 and 1.43
+times the mean of the formula, inside its band, over a factor of 20 in
+discharge (Table~\ref{tab:petten-dike}, Fig.~\ref{fig:petten-dike}). At
+$+12$ m the formula gives 2 m$^3$/m in the hour and the model none: the
+highest run-up stopped 0.1 m below the crest. The 2\% run-up of test 2.51
+was 6\% above Van Gent's formula and 13\% below EurOtop's. In test 1.04,
+with long waves on little water, the run-up was 23--24\% below both
+formulas, and 17--19\% below with a film of 0.02 m. The film changed the
+discharge over the $+10$ m crest by 5\%. The comparison depends on the
+band of the toe spectrum: with the long waves in it (from 0.0038 Hz)
+$T_{m-1,0}$ is 40 s in test 1.04 and 13.9 s in test 2.51, and the formulas
+give 8--10 m of run-up. Measured run-up and overtopping of these tests, a
+finer grid on the slope and friction are open, as is the low run-up of
+test 1.04.
+
 \subsection{Parallel runs, restarts and regression tests}
 \label{sec:robust}
 \label{sec:brk-par}

@@ -126,7 +126,7 @@ def spectrum_components(f, S, Hm0, depth_from, depth_to, T, fmin, fmax, seed=1):
 def flume(case, x, depth, wave, d0, nz=1, dx=0.05, dt=0.01, endTime=1260.0, tStat=60.0,
           film=0.005, brk="hfa", Cd=None, stations=(), gauge_dx=0.5,
           layerAverage=True, conv="Gauss limitedLinearV 1", pTol=1e-10, meta="",
-          zones=""):
+          zones="", gauge_end=None, nh_extra=""):
     """A 2DV flume with the bed (x, depth), a boundary wavemaker with active
     absorption at x = 0 (entries `wave` of the target wave) and gauges every
     gauge_dx and at the stations.  zones: entries of forcingZones (a sponge
@@ -134,6 +134,8 @@ def flume(case, x, depth, wave, d0, nz=1, dx=0.05, dt=0.01, endTime=1260.0, tSta
     xs, hs, zt = mc.beach_profile(list(x), list(depth), film, dx=dx)
     dy = dx
     xw = np.interp(film, depth[::-1], x[::-1]) if depth[-1] < film else x[-1]
+    if gauge_end is not None:
+        xw = gauge_end
     gx = sorted(set(np.round(np.r_[np.arange(0.25, min(xw + 1.0, x[-1]), gauge_dx),
                                    np.asarray(stations, float)], 3)))
     gtxt = "\n".join(f"    G{i:03d}    ({v:g} {dy/2:g} 0);" for i, v in enumerate(gx))
@@ -159,6 +161,7 @@ wettingDrying
         extra += f"\nforcingZones\n{{\n{zones}}}\n"
     if BREAKING[brk]:
         extra += f"\nbreaking\n{{\n    {BREAKING[brk]}\n}}\n"
+    extra += nh_extra
     mc.constant_files(case, nh_extra=extra)
     mc.system_files(case, endTime=endTime, deltaT=dt,
                     writeInterval=int(round(endTime / dt)), nCorr=3, nNonOrth=1,
@@ -250,7 +253,8 @@ def band_hm0(f, S, lo, hi):
 
 def petten(case, test, nz=2, dx=1.0, dt=0.03, endTime=3900.0, tStat=300.0, brk="wave_visc",
            fmin=0.03, fmax=0.3, seed=1, open_at=None, sponge=300.0,
-           sigmaMax=2.0, second=False, **kw):
+           sigmaMax=2.0, second=False, crest=None, top=None, film=0.1,
+           basin=(10.0, 300.0), **kw):
     """Tests 1.04 and 2.51: the spectrum measured at `deep` between fmin
     and fmax, with its own Hm0 in that band, as components that repeat
     after endTime - tStat; the waves end on the dike or, with open_at (x
@@ -259,6 +263,30 @@ def petten(case, test, nz=2, dx=1.0, dt=0.03, endTime=3900.0, tStat=300.0, brk="
     dx = 1 m, two layers, 60 min, a wall (1.04) or a radiation condition
     (2.51) near the toe."""
     x, depth = petten_profile(test)
+    if crest is not None or top is not None:
+        # the dike: its slope (1:4.7) up to the level `top`, or cut at the
+        # level `crest` with a 3 m wide crest, a 1:3 rear slope and a dry
+        # basin (depth below the crest, length) that takes the overtopping;
+        # the discharge is taken over the middle of the crest
+        lev = PETTEN[test]["level"]
+        z = lev - depth
+        m = (z[-1] - z[-2]) / (x[-1] - x[-2])
+        if top is not None:
+            x = np.r_[x[:-1], x[-2] + (top - z[-2]) / m]
+            depth = np.r_[depth[:-1], lev - top]
+        else:
+            xc = x[-2] + (crest - z[-2]) / m
+            xb = xc + 3.0 + 3.0 * basin[0]
+            x = np.r_[x[:-1], xc, xc + 3.0, xb, xb + basin[1]]
+            depth = np.r_[depth[:-1], lev - crest, lev - crest,
+                          lev - crest + basin[0], lev - crest + basin[0]]
+            kw["gauge_end"] = xc
+            kw["nh_extra"] = f"""
+discharge
+{{
+    crest {{ point ({xc + 1.5:.6g} 0 0); normal (1 0 0); }}
+}}
+"""
     if open_at is not None:
         xe = open_at - load("petten_profile.txt")[0, 0]
         de = float(np.interp(xe, x, depth))
@@ -287,7 +315,7 @@ def petten(case, test, nz=2, dx=1.0, dt=0.03, endTime=3900.0, tStat=300.0, brk="
         );"""
     st = [v - load("petten_profile.txt")[0, 0] for v in PETTEN_X.values()]
     flume(case, x, depth, wave, depth[0], nz=nz, dx=dx, dt=dt, endTime=endTime, tStat=tStat,
-          film=0.1, brk=brk, stations=st, gauge_dx=20.0,
+          film=film, brk=brk, stations=st, gauge_dx=20.0,
           meta=f"test petten{test}\nTp {PETTEN[test]['Tp']:g}\nHm0 {Hm0:.4f}\n", **kw)
     np.savetxt(os.path.join(case, "components.txt"), comps,
                header="amplitude [m], period [s], direction [deg], phase [rad]")
