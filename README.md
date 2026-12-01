@@ -306,7 +306,13 @@ differencing, and its filter on grid-scale oscillations kept it stable in
 40–65 s runs over the submerged bar and in 3D. The TVD scheme
 `Gauss limitedLinearV 1` damps steep short waves even when they do not break
 (8.5% of a standing wave at kD = 3π in 30 s, against 1.7%; section 6.1), but
-bores need it, so breaking cases keep it. Plain central differencing
+bores need it. Where waves travel a long way before they break, use both:
+`Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1` takes the
+filtered scheme where the surface moves slowly against the long-wave speed
+and the TVD scheme in steep fronts, in breaking columns and in thin water
+(6.18). With two layers the TVD scheme alone took 5% of the height of
+irregular waves in eight wavelengths, the blended one 1%, and the surf
+zone of the breaking tests did not change. Plain central differencing
 (`Gauss linear`) fails in long nonlinear runs and behind bores.
 
 ---
@@ -335,7 +341,7 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs fourteen short cases (about
+*Tests.* `validation/regression.py <workDir>` runs fifteen short cases (about
 4 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
@@ -685,6 +691,27 @@ divSchemes
 {
     div(phi,U)  Gauss filteredLinear2V 0.2 0;  // waves that do not break
 //  div(phi,U)  Gauss limitedLinearV 1;        // TVD, where waves break
+//  div(phi,U)  Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1;
+//                                             // both, chosen by the solver
+}
+```
+
+With `localBlended` NHFOAM sets the weight of the two schemes in every
+time step (the face field `UBlendingFactor`, which OpenFOAM's scheme looks
+up; the cell field `convectionBlending` is written, 1 for the first
+scheme). The second scheme acts where |∂η/∂t| exceeds 0.2 √(gD), in the
+breaking columns, in dry columns and in two rings of columns around
+these, and a column keeps its weight over 5 √(D/g). Below 0.1 √(gD) the
+first scheme acts alone. An optional dictionary in
+`constant/NHFOAMProperties` changes the numbers:
+
+```c++
+convection
+{
+    steepness (0.1 0.2);  // |d(eta)/dt|/sqrt(g D): first scheme below the
+                          //   first value, second scheme above the second
+    rings     2;          // rings of neighbours that take the second scheme
+    hold      5;          // the weight decays over hold sqrt(D/g)
 }
 ```
 
@@ -698,7 +725,10 @@ dissipative for wave propagation. Upwind-biased convection (`linearUpwind`,
 differencing (`Gauss linear`) damps least, but grid-scale noise grows in
 long nonlinear runs and behind bores, and the runs fail; the filtered
 version `filteredLinear2V 0.2 0` does not have this problem in the tests so
-far, except with bores.
+far, except with bores. The backward scheme damps a wave by
+390 (Δt/T)³ c/c_g of its height per wavelength (6.18), which is 0.08% with
+T/Δt = 100 in deep water and 0.6% with T/Δt = 50, so the time step has to
+suit the shortest waves that matter, not the peak period.
 
 **Time step.** Resolve the shortest wave that matters, not only the peak
 period. Behind the submerged bar, halving Δt to 5 ms (T/400 in case A,
@@ -1130,11 +1160,14 @@ A_j = a_I e^{ikx_j} + a_R e^{−ikx_j} to the first harmonic at 30–70 gauges
   components, spectra over 200 s): from a 6 m relaxation zone and from the
   boundary wavemaker the spectra keep the target shape, and Hm0 is within
   −4% to +2% of the target over 12 m (8 peak wavelengths), with the peak
-  period of the target. In all runs Hm0 falls by 3–5% between 2 and 12 m
-  from the generator, through a slow loss of energy in the peak band that
-  the convection scheme does not change (TVD or filtered central) and that
-  regular waves of the peak period and 2 cm height do not show; its cause
-  is not yet identified.
+  period of the target. An earlier version of this text had Hm0 fall by 3–5%
+  between 2 and 12 m from the generator in all runs. The variance of the
+  records over the last 200 s does not confirm that (6.18). From the
+  relaxation zone Hm0 is 28.9 mm at all six gauges, within 0.3%. From the
+  boundary wavemaker it falls by 2% in the first 6 m (29.3 to 28.8 mm) and
+  stays there, with the TVD and with the filtered scheme. The only band
+  that decays on the way is the one above 1.8 Hz (2.7 f_p), by 11–17% in
+  10 m, which is the damping of the time scheme at Δt = T/53.
 - **Measured records** (`theory timeSeries`; `validation/timeseries_input.py`,
   `plot_timeseries_input.py`). A solitary wave is made at x = 0 from its own
   record, sampled every 0.02 s like a gauge, in a flat tank (h = 0.218 m,
@@ -1262,10 +1295,10 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): fourteen
-  short cases against stored references; the parallel runs of its two
+- **Regression suite** (`validation/regression.py`, section 2): fifteen
+  short cases against stored references; the parallel runs of its three
   breaking cases (`structured` decomposition, the boundary near the
-  breaking point; one with the earlier set, one with the default) match the serial ones to 2·10⁻⁷ m, the restarted runs
+  breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme) match the serial ones to 2·10⁻⁷ m, the restarted runs
   to 10⁻¹² m.
 - **Run time on 1 and 2 cores** (`structured` decomposition, an otherwise
   idle 2-core machine): Ting & Kirby's beach with breaking and wetting and
@@ -1388,6 +1421,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | irregular waves over a shallow foreshore at prototype scale, with the wave heights from the spectra in the figures of SWASH's paper (NHFOAM only) | Van Gent & Doorn (2000) | 6.15 |
 | wave-driven circulation on a barred beach with rip channels, with the measurements and the bed from the figures of SWASH's paper (NHFOAM only) | Haller et al. (2002) | 6.16 |
 | the whole-wave breaking set as the default: undertow, longshore current, SWASH's tutorial 4 and the flumes again (NHFOAM only) | Ting & Kirby (1994), Visser (1991), Battjes & Janssen (1978), Boers (1996) | 6.17 |
+| the loss of irregular waves on the way: TVD limiter, time scheme and a blended convection scheme (NHFOAM only) | SWASH's tutorial 3 scaled to a flume, Ting & Kirby (1994), Battjes & Janssen (1978) | 6.18 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -2240,8 +2274,11 @@ adds). The runs take 3–4 min on one core.
   with the spectrum cut at 1.5 f_p (0.489 to 0.451 m). It depends on
   the layers: with five layers the peak band loses 6% (0.465 to 0.439 m)
   and H_s ends 7–9% below linear shoaling. Linear shoaling itself takes 2%
-  off in those 300 m. Regular waves of the peak period do not show it
-  (5.7); the cause is still open.
+  off in those 300 m. The cause is the TVD limiter with two layers, and to a
+  smaller part the time scheme (6.18). With the blended convection scheme
+  the peak band loses 5.5% in those 300 m (0.455 to 0.431 m) and 4.6% with
+  half the time step, and H_s ends 9.5% and 8% below linear shoaling
+  instead of 14%.
 - **Breaking.** The front criterion ∂η/∂t > 0.6 √(gD) is never met in
   these runs (Δx = 1 m for waves of 0.5 m): the waves lose their
   height in the last 120 m through the TVD convection scheme and the
@@ -2872,6 +2909,93 @@ without the cap), Petten and Haller's basin with one layer and α = 0.4
 composite beach, which keep the earlier set. The early loss of height
 with three or more layers and the stronger undertow are open.
 
+### 6.18 The loss of irregular waves on the way: the TVD limiter and the time scheme
+
+Irregular waves lost height between the wavemaker and the surf zone
+(5.7, 6.13), and regular waves of the peak period did not. Two things
+cause it, and neither is the wavemaker or the grid spacing.
+
+**Test.** SWASH's tutorial 3 scaled by 25 to a flat flume
+(`validation/irregular_loss.py`): JONSWAP waves of H_s = 2 cm and
+T_p = 1 s on 0.4 m of water (kd = 1.7 at the peak), components every
+1/80 Hz from 0.5 to 3 f_p, Δx = 4 cm, Δt = 0.01 s, a 70 m flume with a
+sponge behind it. The amplitude of every frequency is taken over 80 s at
+gauges every 0.5 m, so the bands can be followed along the flume.
+
+![loss](doc/figures/irregular_loss.png)
+
+*(a) H_m0 of the peak band (0.5–1.5 f_p) along the scaled flume, over its
+value at 2 m. (b) Amplitude at 12 m over the amplitude at 2 m against
+frequency, and the damping of the time scheme. (c) H_s of SWASH's
+tutorial 3 over linear shoaling.*
+
+| scheme, layers | peak band at 12 m | at 24 m | at 40 m | band above 1.5 f_p at 12 m |
+|---|---|---|---|---|
+| `limitedLinearV 1`, 2 | −5.1% | −9.3% | −13.6% | −39% |
+| the same, waves ten times smaller | −1.4% | −2.9% | −4.8% | −17% |
+| `limitedLinearV 1`, 5 | −2.1% | −4.3% | −6.8% | −28% |
+| `filteredLinear2V 0.2 0`, 2 | −1.1% | −2.2% | −3.7% | −14% |
+| `localBlended` of the two, 2 | −1.1% | −2.2% | −3.7% | −14% |
+
+**The limiter.** With `limitedLinearV 1` and two layers the peak band
+loses 5.1% of its height in 12 m, which is eight peak wavelengths. Waves
+ten times smaller lose 1.4%, so most of the loss grows with the amplitude,
+and the filtered central scheme does not have it (1.1%). A TVD limiter
+falls back to upwind differencing at the extrema of the velocity, so it
+acts on every crest and trough, breaking or not, and the convection term
+it acts on grows with the square of the amplitude. With five layers the
+loss is 2.1%. The irregular waves of 5.7 ran on ten layers at kd = 0.9,
+where the two schemes gave the same heights, which is why the convection
+scheme was ruled out there.
+
+**The time scheme.** What is left with the filtered scheme is linear. The
+backward scheme multiplies the amplitude of a wave of angular frequency ω
+by 1 − (ωΔt)⁴/4 in every step, so over a distance x
+
+    a(x)/a(0) = exp[−(ωΔt)⁴ x/(4 c_g Δt)],
+
+or 390 (Δt/T)³ c/c_g of the height per wavelength. Short waves take many
+periods to cover a distance, and the loss grows with the sixth power of
+the frequency in deep water. Between 2 and 12 m the filtered run keeps
+0.993 of the amplitude at 1 Hz, 0.957 at 1.5 Hz and 0.839 at 2 Hz, and the
+expression gives 0.996, 0.963 and 0.852 (panel b). The peak band reaches
+to 1.5 Hz, so its 1.1% is this damping as well. The tail of a spectrum
+therefore needs a time step chosen for the tail. T/Δt = 100 costs 0.08%
+per wavelength in deep water, T/Δt = 50 costs 0.6%.
+
+**The blended scheme.** `Gauss localBlended filteredLinear2V 0.2 0
+limitedLinearV 1` (section 3) keeps the TVD scheme for the fronts that
+need it. In the flat flume it never switches (|∂η/∂t| stays below
+0.1 √(gD)) and gives the numbers of the filtered scheme. On the beaches
+the surf zone does not change:
+
+| case | `limitedLinearV 1` | blended |
+|---|---|---|
+| Ting & Kirby, default set, 2 layers: rms error of H, mean error in the surf zone | 0.87 cm, +0.76 cm | 0.88 cm, +0.79 cm |
+| the same with 5 layers | 1.14 cm, +0.01 cm | 1.12 cm, +0.07 cm |
+| Battjes & Janssen run 15, 2 layers: rms error of H_m0 | 1.15 cm | 1.10 cm |
+| the same, H_m0 at the three seaward stations (lab 20.2, 20.5, 20.3 cm) | 19.4, 19.5, 19.5 cm | 19.7, 19.8, 19.8 cm |
+| SWASH's tutorial 3, 2 layers: peak band at 2.5 and 300 m | 0.455, 0.416 m (−8.6%) | 0.455, 0.431 m (−5.5%) |
+| the same, H_s over linear shoaling at 500 m | 0.86 | 0.905 (0.92 with Δt/2) |
+
+The Battjes & Janssen run takes 10% longer with the blended scheme (1059
+against 959 s). The restart and the parallel run of the regression case
+`tkb` match the continuous and the serial run to 3·10⁻¹¹ and 4·10⁻⁷ m.
+
+**The flume of 5.7.** The 3–5% over 12 m stated there earlier do not
+hold. The variance of the same records gives 28.9 mm at all gauges from
+the relaxation zone, and from the boundary wavemaker a fall of 2% in the
+first 6 m with nothing after it. Only the band above 1.8 Hz decays on the
+way, by 11–17% in 10 m, where the expression gives 12% at 1.9 Hz.
+
+**What is left.** In tutorial 3 with the blended scheme H_s is 3.5% below
+linear shoaling at the wavemaker (no `layerAverage`), 6% below it 20 m
+further and 9.5% below it at 500 m, or 8% with half the time step. The
+2.5% within 20 m of the wavemaker are not explained. The blended scheme
+has been run in 2DV only, the validation cases and the tutorials keep the
+TVD scheme, and the two thresholds of the switch (0.1 and 0.2 √(gD)) have
+not been varied.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -2921,11 +3045,15 @@ with three or more layers and the stronger undertow are open.
   face centres unless `layerAverage yes` is set, which costs 2–5% of the
   wave height with one or two layers (6.13); the wave zones always take
   it at the cell centres. Short-crested waves have been run in SWASH's
-  tutorial 4 only, where nothing measures them. Irregular waves lose 3–5%
-  of Hm0 over 12 m, in the peak band,
-  for a reason not yet identified (5.7); at field scale (SWASH's tutorial
-  3, kd = 1.7) the loss is 10% over eight peak wavelengths with two layers
-  and 6% with five, whatever the grid (6.13).
+  tutorial 4 only, where nothing measures them. With the TVD scheme irregular waves
+  lose height on the way (SWASH's tutorial 3, kd = 1.7, 9% of the peak
+  band in eight wavelengths with two layers and 6% with five). The
+  limiter is the cause, and the blended scheme `localBlended` brings the
+  loss to 5.5% (6.18). The validation cases and the tutorials still run
+  with the TVD scheme. What is left is the time scheme (backward, 390
+  (Δt/T)³ c/c_g per wavelength), which damps the tail of a spectrum unless
+  the time step suits it, and 2–3% within some metres of the boundary
+  wavemaker.
 - **Trailing waves of the landslide** are up to three times the measured
   ones (5.5, 6.5); the beach is not the cause.
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
@@ -2987,8 +3115,10 @@ Next:
 2. A directional-spreading test in a basin, also for the bound long waves
    of crossing components (5.10), which no test here has yet;
    `layerAverage` as the default, also in the wave zones, with new
-   references for the regression suite; the loss of irregular waves on
-   the way (6.13).
+   references for the regression suite; the blended convection scheme
+   (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
+   unstructured meshes, and a time scheme that damps short waves less
+   than backward does.
 3. The trailing waves of the landslide (slide motion, dissipation).
 4. A build and the regression suite with a current OpenFOAM release.
 5. Depth-integrated granular slides on a finite-area mesh for landslide

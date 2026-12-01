@@ -73,6 +73,7 @@ Description
 #include "wettingDrying.H"
 #include "calculatedFvPatchFields.H"
 #include "fixedFluxPressureFvPatchScalarField.H"
+#include "localMin.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

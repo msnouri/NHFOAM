@@ -245,6 +245,13 @@ python3 second_order.py plot $OUT/second_order.png ${SO:-/home/claude/runs_so}
 python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
     L2_wv:"NHFOAM, 2 layers, linear generation" \
     L2_wv_so:"NHFOAM, 2 layers, second-order generation"
+# the loss of irregular waves on the way (README 6.18): irregular_loss.py
+# build <dir>, and SWASH's tutorial 3 with the TVD scheme, with the blended
+# one (swash_tutorials.nhfoam_beach(Tp=5, nz=2, endTime=900, tStat=300,
+# conv="Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1")) and
+# the latter with dt = 0.025
+python3 irregular_loss.py plot $OUT/irregular_loss.png ${LO:-/home/claude/runs_lo} \
+    $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt
 # the default breaking set (README 6.17).  $DF holds: tkd_L<n> =
 # wetdry.tingkirby(nz=n, brk_model="hybrid", brk_defaults=True), n = 10 with
 # averaging from 40 s; lsd = longshore.visser(brk_model="hybrid", film=0.005,

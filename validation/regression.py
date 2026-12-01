@@ -83,6 +83,13 @@ def c_tkw(case):
                      alpha=0.6, beta=0.3, brk_defaults=True)
 
 
+def c_tkb(case):
+    # tkw with the blended convection scheme (README 6.18)
+    wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
+                     alpha=0.6, beta=0.3, brk_defaults=True,
+                     conv="Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1")
+
+
 def c_kw(case):
     wetdry.tingkirby(case, nz=10, dx=0.05, dt=0.01, nPeriods=1, breaking=False,
                      rans=dict(model="kOmegaLF"))
@@ -123,6 +130,7 @@ CASES = {
     "runup": (c_runup, 1e-3),
     "tk": (c_tk, 5e-3),
     "tkw": (c_tkw, 5e-3),
+    "tkb": (c_tkb, 5e-3),
     "kw": (c_kw, 1e-5),
     "uplift": (c_uplift, 1e-8),
     "strip": (c_strip, 1e-4),
@@ -320,7 +328,8 @@ def main(argv):
                 failed.append(n)
         else:
             print(f"{n:10s} {'stored' if update else 'no reference'}  {wall:.0f} s")
-    for n, build, tag in (("tk", c_tk, ""), ("tkw", c_tkw, " (tkw)")):
+    for n, build, tag in (("tk", c_tk, ""), ("tkw", c_tkw, " (tkw)"),
+                          ("tkb", c_tkb, " (tkb)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue

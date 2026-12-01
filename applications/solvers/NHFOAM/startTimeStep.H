@@ -86,6 +86,12 @@
         #include "updateBreaking.H"
     }
 
+    // Weights of the blended convection scheme
+    if (convBlend)
+    {
+        #include "updateConvection.H"
+    }
+
     // Relaxation zones on the free surface at the new time
     if (zones.active())
     {

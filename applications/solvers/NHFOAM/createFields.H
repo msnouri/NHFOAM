@@ -792,6 +792,120 @@ if (breakingVisc)
 }
 
 
+// Convection scheme blended in space (updateConvection.H).  With
+//     div(phi,U)  Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1;
+// the first scheme (low dissipation) is used where the waves are smooth and
+// the second (TVD) in steep fronts, breaking columns and thin water: a TVD
+// limiter also acts on the crests and troughs of waves that do not break
+// and takes energy from them on the way.  The weight of the first scheme is
+// the face field UBlendingFactor, which localBlended looks up.
+//     convection
+//     {
+//         steepness (0.1 0.2); // |d(eta)/dt|/sqrt(g D): first scheme below
+//                              //   the first value, second above the second
+//         rings     2;         // neighbour rings that take the TVD weight
+//         hold      5;         // a column keeps its TVD weight over
+//                              //   hold sqrt(D/g) (decays exponentially)
+//     }
+bool convBlend = false;
+{
+    const ITstream& is = mesh.divScheme("div(phi,U)");
+    forAll(is, i)
+    {
+        if (is[i].isWord() && is[i].wordToken() == "localBlended")
+        {
+            convBlend = true;
+        }
+    }
+}
+const dictionary convDict(nhProperties.subOrEmptyDict("convection"));
+const Pair<scalar> convSteepness
+(
+    convDict.getOrDefault<Pair<scalar>>("steepness", Pair<scalar>(0.1, 0.2))
+);
+const label convRings(convDict.getOrDefault<label>("rings", 2));
+const scalar convHold(convDict.getOrDefault<scalar>("hold", 5));
+
+if (convBlend)
+{
+    if
+    (
+        convSteepness.first() < 0
+     || convSteepness.second() <= convSteepness.first()
+     || convRings < 0
+     || convHold < 0
+    )
+    {
+        FatalIOErrorInFunction(convDict)
+            << "convection: steepness needs two increasing values >= 0,"
+            << " rings and hold must not be negative"
+            << exit(FatalIOError);
+    }
+
+    Info<< "Convection: localBlended, second scheme where |d(eta)/dt| > "
+        << convSteepness.second() << " sqrt(g D) (first below "
+        << convSteepness.first() << "), in breaking columns and "
+        << convRings << " rings around them, held over " << convHold
+        << " sqrt(D/g)" << nl << endl;
+}
+
+// Weight of the second (TVD) scheme in the columns, and the cell and face
+// fields of the weight of the first scheme
+scalarField colTVD(columns.nColumns(), convBlend ? 1 : 0);
+
+volScalarField convBlendCells
+(
+    IOobject
+    (
+        "convectionBlending",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        convBlend ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimless, 0),
+    zeroGradientFvPatchScalarField::typeName
+);
+
+// Restart: the weights of the saved state
+if (convBlend && restartState)
+{
+    IOobject cHeader
+    (
+        "convectionBlending",
+        runTime.timeName(),
+        mesh,
+        IOobject::MUST_READ,
+        IOobject::NO_WRITE,
+        false
+    );
+
+    if (cHeader.typeHeaderOk<volScalarField>(true))
+    {
+        const volScalarField c(cHeader, mesh);
+
+        colTVD = scalar(1) - columns.columnValues(c.primitiveField());
+        convBlendCells.primitiveFieldRef() = c.primitiveField();
+        convBlendCells.correctBoundaryConditions();
+    }
+}
+
+surfaceScalarField UBlendingFactor
+(
+    IOobject
+    (
+        "UBlendingFactor",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimless, 0)
+);
+
+
 // Vertical location of the pressure unknowns
 //     interface : layer interfaces (sigma levels) with q = 0 exactly on the
 //                 free surface, as in NHWAVE (see interfacePressure.H);

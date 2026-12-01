@@ -253,7 +253,7 @@ Before it was introduced, a second outer corrector gave the same accuracy at
 \subsection{Convection}
 \label{sec:convection}
 
-The convection term uses OpenFOAM's schemes. Three are used in this report:
+The convection term uses OpenFOAM's schemes. Four are used in this report:
 \begin{itemize}[nosep]
   \item \code{Gauss limitedLinearV 1}, a TVD scheme. It is needed in breaking
         cases, where bores form, and it was the default until this report;
@@ -264,6 +264,11 @@ The convection term uses OpenFOAM's schemes. Three are used in this report:
         waves;
   \item \code{Gauss linear}, pure central differencing. It damps least, but
         grid-scale noise grows in long nonlinear runs and behind bores.
+  \item \code{Gauss localBlended} of the first two, for which the solver
+        sets the weights in every time step: the TVD scheme in steep
+        fronts, breaking columns and thin water, the filtered scheme
+        elsewhere (Section~\ref{sec:loss}). It is the scheme for waves
+        that travel far before they break.
 \end{itemize}
 Upwind-biased schemes (\code{linearUpwind}, \code{LUST}) damp waves of moderate
 steepness noticeably (Section~\ref{sec:convtests}).
