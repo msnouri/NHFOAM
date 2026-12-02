@@ -252,6 +252,11 @@ python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
 # the latter with dt = 0.025
 python3 irregular_loss.py plot $OUT/irregular_loss.png ${LO:-/home/claude/runs_lo} \
     $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt
+# the laboratory tests of Ma et al. (2013, 2014) (README 6.20): the data
+# from digitize_ma2013_2014.py <2013.pdf> <2014.pdf> $MA_DATA, the runs
+# from ma_lab.py build <dir>
+python3 ma_lab.py plot_vegetation $OUT/ma_vegetation.png ${MA:-/home/claude/runs_ma2}
+python3 ma_lab.py plot_porous $OUT/ma_porous.png ${MA:-/home/claude/runs_ma2}
 # vegetation and porous structures (README 5.12): resistance.py build <dir>
 python3 resistance.py check ${RES:-/home/claude/runs_res} $OUT/resistance.png
 # discharge and forces (README 5.11): structures.py build <dir>; the

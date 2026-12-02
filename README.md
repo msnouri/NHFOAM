@@ -1567,12 +1567,9 @@ the half cylinder of the mesh is 176.58 N, the hydrostatic ρgh²/2 · 2a.
 ### 5.12 Vegetation and porous structures
 
 Drag and inertia terms for stems and for rubble (section 3). The two
-tests here are against theory (`validation/resistance.py`). The
-laboratory cases of the NHWAVE papers (Ma et al. 2013 for vegetation, Ma
-et al. 2014 for porous structures) are not compared yet: the two papers
-could not be reached from the build machine, so their figures are not
-digitised. `resistance.liu_dam` sets up the dam break through a porous
-dam of Liu et al. (1999) for that comparison.
+tests here are against theory (`validation/resistance.py`). Section 6.20
+has the laboratory cases of the NHWAVE papers (Ma et al. 2013 for
+vegetation, Ma et al. 2014 for porous structures).
 
 ![resistance](doc/figures/resistance.png)
 
@@ -1619,12 +1616,12 @@ Reflection and transmission are within 2% of the theory. The case
 without resistance tests the storage n ∂η/∂t and the inertia alone: with
 neither, the block would not reflect.
 
-**Dam break through a porous dam** (the set-up of Liu et al. 1999 as it
-is usually quoted: 25 cm of water behind a gate, a dam of crushed rock
-0.29 m long, n = 0.49, D50 = 1.59 cm). The run is stable over the dry
-bed with four layers and Δx = 5 mm, and the water volume, pores counted
-with their porosity, stays at 0.07046 m² to the five digits printed.
-The comparison with the measured surface profiles waits for the paper.
+**Dam break through a porous dam** (25 cm of water behind a gate, a dam
+of crushed rock 0.29 m long, n = 0.49, D50 = 1.59 cm, a dry bed beyond).
+The run is stable with four layers and Δx = 5 mm, and the water volume,
+pores counted with their porosity, stays at 0.07046 m² to the five
+digits printed. Section 6.20 compares the test of Liu et al. (1999) with
+the measured surface profiles.
 
 The regression suite has a short case of each kind (`veg`, `por`).
 
@@ -1656,6 +1653,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the whole-wave breaking set as the default: undertow, longshore current, SWASH's tutorial 4 and the flumes again (NHFOAM only) | Ting & Kirby (1994), Visser (1991), Battjes & Janssen (1978), Boers (1996) | 6.17 |
 | the loss of irregular waves on the way: TVD limiter, time scheme and a blended convection scheme (NHFOAM only) | SWASH's tutorial 3 scaled to a flume, Ting & Kirby (1994), Battjes & Janssen (1978) | 6.18 |
 | run-up and overtopping of a dike against the design formulas (NHFOAM only) | the Petten foreshore of Van Gent & Doorn (2000), Van Gent (2001), EurOtop (2018) | 6.19 |
+| vegetation and porous structures against measurements and the NHWAVE curves of the papers | Dubi & Tørum (1997), Løvås & Tørum (2001), Liu et al. (1999), Hieu & Tanimoto (2006); Ma et al. (2013, 2014) | 6.20 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -3300,6 +3298,119 @@ of Van Gent & Doorn's wave heights: 1.68 m and 11.6 s for test 1.04
 
 `make_figures.sh` has the command of the figure.
 
+### 6.20 Vegetation and porous structures: the laboratory tests of the NHWAVE papers
+
+The terms of 5.12 against the laboratory tests that Ma et al. (2013) and
+Ma et al. (2014) used for NHWAVE. The measurements and the NHWAVE curves
+are read from the vector figures of the two papers
+(`validation/digitize_ma2013_2014.py`), and NHWAVE is not run again. The
+cases are in `validation/ma_lab.py`. The canopies take the drag
+coefficients of the paper and its form of the drag (`vertical yes`), the
+rubble α = 200 and β = 1.1 as in the paper.
+
+**Canopies** (Ma et al. 2013).
+
+![vegetation](doc/figures/ma_vegetation.png)
+
+*Upper two rows: H_rms over 9.3 m of artificial kelp on a flat bed (Dubi &
+Tørum 1997). Lower row: H_m0 on a 1:30 slope with kelp (red) and without
+(blue) (Løvås & Tørum 2001). Circles and crosses: measured. Dashed: NHWAVE.
+Solid: NHFOAM.*
+
+*Dubi & Tørum.* JONSWAP waves with the H_rms, T_p, depth and C_D of the
+paper's Table 1 over kelp 0.2 m high (1200 plants per m², 2.5 cm wide), six
+layers, Δx = 4 cm, 180 T_p with statistics over the last 150, blended
+convection scheme (6.18), about 10 min a case.
+
+| case (h, T_p, C_D) | rms difference to the measured H_rms: NHFOAM | NHWAVE | H_rms at the last gauge over the first: NHFOAM | measured | NHWAVE |
+|---|---|---|---|---|---|
+| IR5WD63 (0.6 m, 1.58 s, 0.30) | 2.1 mm | 6.6 mm | 0.780 | 0.782 | 0.721 |
+| IR8WD57 (0.5 m, 2.53 s, 0.12) | 18.0 mm | 6.2 mm | 0.829 | 0.828 | 0.765 |
+| IR12WD44 (0.4 m, 3.79 s, 0.18) | 7.3 mm | 8.6 mm | 0.765 | 0.541 | 0.790 |
+| IR7WD68 (0.6 m, 2.21 s, 0.18) | 4.1 mm | 4.5 mm | 0.822 | 0.802 | 0.800 |
+| IR6WD75 (0.7 m, 1.89 s, 0.17) | 9.3 mm | 13.6 mm | 0.907 | 0.865 | 0.799 |
+| IR8WD104 (1.0 m, 2.53 s, 0.10) | 4.4 mm | 7.2 mm | 0.961 | 0.932 | 0.938 |
+
+The decay over the canopy is within 0.03 of the measured ratio in four
+cases and 0.04 in a fifth, and NHFOAM is closer to the measurements than
+the NHWAVE curve in five of six. In IR12WD44 the last two gauges drop to
+half, which neither model follows. In IR8WD57 the measured height at the
+first gauge is 10% above the H_rms of Table 1 that NHFOAM is given, and
+NHWAVE starts higher as well, so the NHFOAM curve lies low by that much
+with the right slope. In IR6WD75 the waves of NHFOAM arrive 4% below the
+target. IR8WD57 (H_rms/h = 0.3) ran without the breaking
+model. With it the waves lost a fifth of their height before the canopy
+(0.120 instead of 0.150 m), and with central convection and no breaking
+model three of the six cases stopped.
+
+*Løvås & Tørum.* The bed and the canopy of the paper's Fig. 10 (0.77 m of
+water, kelp from 6.8 to 14.1 m), four layers, Δx = 5 cm, the default
+breaking set, 180 T_p, 7–10 min a run.
+
+| run (H_m0, T_p, C_D) | rms difference to the measured H_m0, kelp: NHFOAM | NHWAVE | no kelp: NHFOAM | NHWAVE |
+|---|---|---|---|---|
+| 1 (0.125 m, 3.5 s, 0.15) | 6.5 mm | 7.0 mm | 12.5 mm | 12.3 mm |
+| 2 (0.22 m, 2.5 s, 0.20) | 11.0 mm | 11.7 mm | 14.5 mm | 9.2 mm |
+| 3 (0.20 m, 3.5 s, 0.12) | 15.0 mm | 12.2 mm | | |
+
+With kelp the two models are within 3 mm of each other against the data.
+Without kelp NHFOAM breaks earlier than measured in run 2 (mean
+difference −11 mm), the early loss of 6.14.
+
+**Porous structures** (Ma et al. 2014).
+
+![porous](doc/figures/ma_porous.png)
+
+*Upper two rows: surface in the dam break through crushed rock (grey) of
+Liu et al. (1999). Middle rows: surface elevation at six gauges for waves
+breaking over a submerged rubble breakwater (Hieu & Tanimoto 2006). Bottom:
+wave height along that flume. Circles: measured. Dashed: NHWAVE. Solid:
+NHFOAM.*
+
+*Liu et al.* A tank of 0.892 m with a dam of crushed rock from 0.30 to
+0.59 m (n = 0.49, D50 = 1.59 cm), water behind a gate at 0.28 m and
+2.5 cm of water beyond it, KC from a time scale of 1 s as in the paper,
+Δx = 5 mm, non-hydrostatic, no turbulence model.
+
+| reservoir | frames | mean rms difference to the measured surface: NHFOAM | NHWAVE |
+|---|---|---|---|
+| 0.25 m, 10 layers | 11 (0.2–2.2 s) | 8.3 mm (6–14) | 12.5 mm (9–20) |
+| 0.35 m, 5 layers | 5 (0.35–1.95 s) | 13.7 mm (10–18) | 15.9 mm (9–25) |
+
+NHFOAM is closer to the measurements in 14 of the 16 frames. The 0.35 m
+case fails in its first steps with ten layers on 5 mm columns (a step of
+0.35 m beside 2.2 cm of water) and runs with five layers or with 1 cm
+columns.
+
+*Hieu & Tanimoto.* Regular waves (H = 9.2 cm, T = 1.6 s, h = 0.376 m)
+break over a breakwater 0.33 m high (n = 0.45, D50 = 2.5 cm), ten layers,
+Δx = 2 cm, the default breaking set. The time origin of the paper is not
+known, so one time shift is fitted at the first gauge and used for all.
+
+| gauge x [m] | −1.90 | −0.60 | −0.10 | 0.75 | 1.44 | 2.04 |
+|---|---|---|---|---|---|---|
+| rms difference to the measured elevation, NHFOAM [mm] | 4.2 | 28.1 | 4.5 | 7.8 | 10.5 | 28.5 |
+| NHWAVE [mm] | 6.2 | 5.9 | 9.2 | 8.2 | 8.3 | 8.7 |
+| NHFOAM with the gauge's own shift [mm] | 4.2 | 3.3 | 4.5 | 7.7 | 10.4 | 9.3 |
+
+Four gauges agree within 4–11 mm. At −0.60 and 2.04 m the NHFOAM signal
+is 0.29 s out of phase with the measurement and fits within 3 and 9 mm
+when it is shifted by that. The first of the two is at a node of the
+partial standing wave, where the phase turns fast with x. The NHWAVE
+curves of the paper do not have the offset, and it is not explained. The
+wave height along the flume has an rms difference of 0.069 H_i (NHWAVE
+0.060). Behind the breakwater the height is 0.61 H_i against a measured
+0.75 and 0.68 for NHWAVE: the breaking model takes too much over the
+crest. Without it (TVD convection alone) the height behind is 0.68 H_i
+with ten layers and 0.80 with twenty.
+
+**Not run.** The open-channel flow through stems of Ma et al. (2013)
+needs their k–ε closure with canopy terms. The 3D solitary wave at a
+porous block (Lara et al. 2012) has 3.8 million cells in the paper. The
+solitary wave over a block of spheres (Wu & Hsiao 2013) is compared
+through velocities in a shed vortex, which needs a turbulence closure in
+the pores.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -3367,11 +3478,15 @@ of Van Gent & Doorn's wave heights: 1.68 m and 11.6 s for test 1.04
   Impact pressures of breaking waves are outside a model with a
   single-valued surface. Walls are boundaries of the mesh, so a structure
   inside the domain needs a mesh built around it (5.8).
-- **Vegetation and porous structures** (5.12) are tested against theory
-  only. The laboratory tests of the NHWAVE papers are not compared yet.
-  Stems are rigid, there is no turbulence production by stems or stones,
-  the convective term in rubble is not divided by n², and the drag
-  coefficient has to be given.
+- **Vegetation and porous structures** (5.12, 6.20). Stems are rigid,
+  there is no turbulence production by stems or stones, the convective
+  term in rubble is not divided by n², and the drag coefficient has to
+  be given. Waves that break over a submerged rubble breakwater come out
+  19% low behind it with the breaking model. Steep irregular waves need
+  the blended or the TVD convection scheme. A dam break of 0.35 m onto
+  2 cm of water fails with ten layers on 5 mm columns. Not compared: flow
+  through stems with a canopy turbulence closure, and the 3D and vortex
+  tests of Ma et al. (2014).
 - **Trailing waves of the landslide** are up to three times the measured
   ones (5.5, 6.5); the beach is not the cause.
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
@@ -3437,9 +3552,9 @@ Next:
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
    unstructured meshes, and a time scheme that damps short waves less
    than backward does.
-3. Vegetation and porous structures against the laboratory tests of Ma
-   et al. (2013, 2014): Asano's and Løvås' canopies, Liu's porous dam, Wu
-   & Hsiao's submerged breakwater.
+3. Vegetation and porous structures: a canopy turbulence closure, the 3D
+   porous block of Lara et al. (2012), and breaking over a submerged
+   breakwater.
 4. Overtopping and run-up against measurements (Van Gent's Petten tests,
    Saville's regular waves, the EurOtop data), and forces of bores on
    walls against flume tests.
@@ -3517,6 +3632,14 @@ Next:
   Waterways, Harbors, Coastal Eng. Div.* 100(3), 169–188.
 - Van Gent, M.R.A. (1995). *Wave interaction with permeable coastal
   structures.* PhD thesis, Delft University of Technology.
+- Dubi, A., Tørum, A. (1997). Wave energy dissipation in kelp vegetation.
+  *Proc. 25th Int. Conf. Coastal Eng.*, 2626–2639.
+- Løvås, S.M., Tørum, A. (2001). Effect of the kelp Laminaria hyperborea
+  upon sand dune erosion and water particle velocities. *Coastal Eng.* 44,
+  37–63.
+- Hieu, P.D., Tanimoto, K. (2006). Verification of a VOF-based two-phase
+  flow model for wave breaking and wave–structure interactions. *Ocean
+  Eng.* 33, 1565–1588.
 - Liu, P.L.-F., Lin, P., Chang, K.-A., Sakakiyama, T. (1999). Numerical
   modeling of wave interaction with porous structures. *J. Waterway, Port,
   Coastal, Ocean Eng.* 125(6), 322–330.

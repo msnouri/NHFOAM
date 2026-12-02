@@ -1687,11 +1687,11 @@ porous structure it moves with $n\,\partial\eta/\partial t$, so that the
 water volume in the pores is conserved. The convective term is not divided
 by $n^2$, and stems and stones produce no turbulence in the model.
 
-The two tests of this section are against theory
+The first two tests of this section are against theory
 (\code{validation/resistance.py}, Fig.~\ref{fig:resistance}). The
-laboratory tests of the NHWAVE papers \citep{ma2013veg,ma2014} have not been
-compared: the two papers were not at hand, so their figures are not
-digitised.
+laboratory tests of the NHWAVE papers \citep{ma2013veg,ma2014} follow, with
+the measurements and the NHWAVE curves read from the figures of the two
+papers.
 
 \begin{figure}[!htbp]
 \centering
@@ -1731,7 +1731,64 @@ without resistance tests the storage and the inertia alone.
 (25 cm of water, a dam of crushed rock 0.29 m long, $n = 0.49$,
 $D_{50} = 1.59$ cm, four layers, $\Delta x = 5$ mm). The water volume,
 with the pores counted by their porosity, stayed constant to the five
-digits printed. The comparison with the measured profiles is open.
+digits printed.
+
+\paragraph{Canopies in the laboratory.} The kelp tests of \citet{dubi1997}
+and \citet{lovas2001} were run with the drag coefficients of
+\citet{ma2013veg} and the drag on the vertical velocity as well
+(\code{validation/ma\_lab.py}, Fig.~\ref{fig:ma-veg}). On the flat bed
+(six layers, $\Delta x = 4$ cm, 180 $T_p$) the rms difference to the
+measured $H_{rms}$ was 2.1, 18.0, 7.3, 4.1, 9.3 and 4.4 mm for the six
+cases of Table 1 of that paper, against 6.6, 6.2, 8.6, 4.5, 13.6 and 7.2 mm
+for the NHWAVE curves. The ratio of $H_{rms}$ at the last and the first
+gauge was within 0.03 of the measured one in four cases and 0.04 in a
+fifth. In case IR8WD57 the measured height at the first gauge is 10\%
+above the $H_{rms}$ of the table, which \NHFOAM{} was given, so its curve
+lies low by that much. That case ($H_{rms}/h = 0.3$) ran without the
+breaking model, which took a fifth of the height before the canopy. On the
+1:30 slope (four layers, $\Delta x = 5$ cm, default breaking set) the rms
+difference to the measured $H_{m0}$ with kelp was 6.5, 11.0 and 15.0 mm
+for the three runs (NHWAVE 7.0, 11.7 and 12.2 mm), and 12.5 and 14.5 mm
+without kelp (NHWAVE 12.3 and 9.2 mm).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{ma_vegetation.pdf}
+\caption{Waves over artificial kelp. Upper two rows: $H_{rms}$ on a flat
+bed \citep{dubi1997}. Lower row: $H_{m0}$ on a 1:30 slope with kelp (red)
+and without (blue) \citep{lovas2001}. Circles and crosses: measured;
+dashed: NHWAVE \citep{ma2013veg}; solid: \NHFOAM.}
+\label{fig:ma-veg}
+\end{figure}
+
+\paragraph{Porous structures in the laboratory.} In the dam break through
+crushed rock of \citet{liu1999} ($n = 0.49$, $D_{50} = 1.59$ cm,
+$\alpha = 200$, $\beta = 1.1$, $\Delta x = 5$ mm) the mean rms difference
+to the measured surface was 8.3 mm over 11 frames for a reservoir of
+0.25 m (NHWAVE 12.5 mm) and 13.7 mm over five frames for 0.35 m (NHWAVE
+15.9 mm) (Fig.~\ref{fig:ma-por}). The deeper case failed in its first
+steps with ten layers and ran with five. For regular waves breaking over a
+submerged rubble breakwater \citep{hieu2006} (ten layers,
+$\Delta x = 2$ cm) the surface elevation at four of six gauges was within
+4--11 mm of the measurement with one time shift for all gauges. At the
+other two the signal was 0.29 s out of phase, which is not explained, and
+fitted within 3 and 9 mm when shifted. The wave height along the flume had
+an rms difference of 0.069 $H_i$ (NHWAVE 0.060). Behind the breakwater the
+height was 0.61 $H_i$ against a measured 0.75 and 0.68 for NHWAVE, and
+0.68 $H_i$ without the breaking model. The open-channel flow through stems
+\citep{ma2013veg} and the 3D and vortex tests of \citet{ma2014} were not
+run.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{ma_porous.pdf}
+\caption{Porous structures. Upper two rows: dam break through crushed rock
+(grey) \citep{liu1999}. Middle rows: surface elevation at six gauges for
+waves breaking over a submerged rubble breakwater \citep{hieu2006}.
+Bottom: wave height along that flume. Circles: measured; dashed: NHWAVE
+\citep{ma2014}; solid: \NHFOAM.}
+\label{fig:ma-por}
+\end{figure}
 
 \subsection{Parallel runs, restarts and regression tests}
 \label{sec:robust}

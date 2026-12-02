@@ -123,6 +123,49 @@ class Panel:
                 out.append((w, self.X(pts[:, 0]), self.Y(pts[:, 1])))
         return out
 
+    def curves(self, min_points=10):
+        """All polylines of the frame with their style: list of dicts with
+        width, dashes (the PDF dash string), color and the data x, y."""
+        out = []
+        for d in self.drawings:
+            pts = []
+            for it in d["items"]:
+                if it[0] == "l":
+                    if not pts:
+                        pts.append((it[1].x, it[1].y))
+                    pts.append((it[2].x, it[2].y))
+                elif it[0] == "c":
+                    if not pts:
+                        pts.append((it[1].x, it[1].y))
+                    pts.append((it[4].x, it[4].y))
+            if len(pts) >= min_points:
+                pts = np.array(pts)
+                out.append(dict(width=d.get("width") or 0.0, dashes=d.get("dashes") or "[] 0",
+                                color=d.get("color"), x=self.X(pts[:, 0]), y=self.Y(pts[:, 1])))
+        return out
+
+    def plusses(self):
+        """Centres of the plus signs (a horizontal and a vertical stroke
+        with the same centre)."""
+        h, v = [], []
+        for d in self.drawings:
+            if len(d["items"]) != 1 or d["items"][0][0] != "l":
+                continue
+            p, q = d["items"][0][1], d["items"][0][2]
+            x0, y0, x1, y1 = self.rect
+            c = (0.5 * (p.x + q.x), 0.5 * (p.y + q.y))
+            if not (x0 + 0.5 < c[0] < x1 - 0.5 and y0 + 0.5 < c[1] < y1 - 0.5):
+                continue
+            if abs(p.y - q.y) < 0.01 and 1 < abs(p.x - q.x) < 8:
+                h.append(c)
+            elif abs(p.x - q.x) < 0.01 and 1 < abs(p.y - q.y) < 8:
+                v.append(c)
+        pts = [a for a in h if any(abs(a[0] - b[0]) < 0.2 and abs(a[1] - b[1]) < 0.2 for b in v)]
+        if not pts:
+            return np.empty((0, 2))
+        pts = np.array(pts)
+        return np.c_[self.X(pts[:, 0]), self.Y(pts[:, 1])]
+
     def vticks(self, min_len=5.0):
         """x of the free vertical segments in the frame (gauge marks)."""
         xs = []
@@ -149,8 +192,8 @@ def panels(pdf, page_no, clip=None, min_size=40.0, xscale=1.0, yscale=1.0):
     rects = set()
     for d in drawings:
         for it in d["items"]:
-            if it[0] == "re":
-                r = it[1]
+            if it[0] in ("re", "qu"):
+                r = it[1] if it[0] == "re" else it[1].rect
                 if r.width > min_size and r.height > min_size:
                     if clip is None or (r.x0 >= clip[0] and r.y0 >= clip[1] and r.x1 <= clip[2] and r.y1 <= clip[3]):
                         rects.add((round(r.x0, 2), round(r.y0, 2), round(r.x1, 2), round(r.y1, 2)))
