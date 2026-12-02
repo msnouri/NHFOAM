@@ -252,6 +252,16 @@ python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
 # the latter with dt = 0.025
 python3 irregular_loss.py plot $OUT/irregular_loss.png ${LO:-/home/claude/runs_lo} \
     $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt
+# waves on a current, the submerged island (README 5.14, 6.22): wave_current.py build <dir>
+python3 wave_current.py plot ${WC:-/home/claude/runs_wc} $OUT/wave_current.png
+python3 wave_current.py island ${WC:-/home/claude/runs_wc}/island \
+    ${NHWAVE:-/home/claude/ext/NHWAVE_tree}/examples/current_benchmarks/Steady_flow_over_submerged_obstacle/vel_comp \
+    $OUT/current_island.png
+# sediment tests (README 5.15): sediment.py build <dir>
+python3 sediment.py check ${SED:-/home/claude/runs_sed} $OUT/sediment_tests.png
+# nesting in FUNWAVE-TVD (README 6.23): nesting.py mk <dir>, nesting.py hilo <dir>/hilo
+python3 nesting.py mkcheck ${NEST:-/home/claude/runs_nest} $OUT/nesting_mase_kirby.png
+python3 nesting.py hilocheck ${NEST:-/home/claude/runs_nest}/hilo $OUT/nesting_hilo.png
 # stratified flows (README 5.13, 6.21): stratified.py build <dir>
 python3 stratified.py check ${STRAT:-/home/claude/runs_strat} $OUT/stratified.png
 python3 stratified.py channel $OUT/stratified_channel.png ${STRAT:-/home/claude/runs_strat}/channel 350

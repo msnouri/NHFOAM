@@ -274,6 +274,55 @@
         }
     }
 
+    if (gaugeVelocity && gaugePoints.size())
+    {
+        List<FixedList<scalar, 6>> gU(gaugePoints.size());
+
+        forAll(gaugeColumn, gaugei)
+        {
+            FixedList<scalar, 6>& v = gU[gaugei];
+            v = Zero;
+
+            if (gaugeColumn[gaugei] >= 0)
+            {
+                const labelList& cc =
+                    columns.columnCells()[gaugeColumn[gaugei]];
+                scalar vol = 0;
+                vector um(Zero);
+                forAll(cc, k)
+                {
+                    vol += mesh.V()[cc[k]];
+                    um += mesh.V()[cc[k]]*U[cc[k]];
+                }
+                um /= max(vol, VSMALL);
+                const vector& ut = U[cc.first()];
+                const vector& ub = U[cc.last()];
+                v[0] = um.x(); v[1] = um.y();
+                v[2] = ut.x(); v[3] = ut.y();
+                v[4] = ub.x(); v[5] = ub.y();
+            }
+            forAll(v, i)
+            {
+                reduce(v[i], sumOp<scalar>());
+            }
+        }
+
+        if (Pstream::master())
+        {
+            OFstream& os = gaugeUFilePtr();
+
+            os  << runTime.value();
+            forAll(gU, gaugei)
+            {
+                forAll(gU[gaugei], i)
+                {
+                    os  << tab << gU[gaugei][i];
+                }
+            }
+            os  << endl;
+        }
+    }
+
     // Free-surface snapshots (createGauges.H)
     if
     (

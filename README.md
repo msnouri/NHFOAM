@@ -19,7 +19,8 @@ function objects.
 > shorelines, run-up) after NHWAVE, wave generation in relaxation zones or
 > by a boundary wavemaker with active absorption (regular, stream-function
 > and irregular/directional waves, with a return current, or measured gauge
-> and paddle records), a stabilised
+> and paddle records, on a steady current, or nested in the records of a
+> larger model), sediment transport with a moving bed, a stabilised
 > k–ω closure, periodic (cyclic) lateral boundaries, exact restarts and
 > wave-averaged output. See *Limitations* and *Roadmap* below.
 >
@@ -350,11 +351,11 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs eighteen short cases (about
-4 minutes on one core: standing and solitary waves, the boundary wavemaker
+*Tests.* `validation/regression.py <workDir>` runs twenty-two short cases (about
+5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -433,6 +434,8 @@ gauges                       // free-surface time series of the nearest column
 {                            // -> postProcessing/gauges/<t0>/eta.dat
     G1  (5.7 0 0);
 }
+gaugeVelocity   no;          // yes: also U.dat with the depth-averaged,
+                             // surface-layer and bottom-layer velocity
 
 forcingZones
 {
@@ -557,6 +560,29 @@ stratification               // density from a transported scalar
     Prt     1;               // turbulent Prandtl (Schmidt) number
 }
 
+sediment                     // suspended load, bedload and bed change
+{
+    d50         2e-4;        // grain diameter [m]
+    density     2650;        // of the grains [kg/m3]
+    porosity    0.4;
+    // settlingVelocity 0.02;  default: Soulsby (1997) from d50
+    // criticalShields  0.05;  default: Soulsby & Whitehouse (1997)
+    // ks       5e-4;          skin roughness, default 2.5 d50
+    suspended   yes;
+    pickup      vanRijn;     // vanRijn (pick-up function) | reference
+                             // (reference concentration at
+                             // referenceHeight) | cohesive (erosionRate,
+                             // tauCe, tauCd) | none
+    bedload     vanRijn;     // none | MPM | vanRijn | grass (A, m)
+    slopeFactor 1;           // q_b -= slopeFactor |q_b| grad z_b
+    bedChange   yes;
+    morFac      1;           // factor on the bed change
+    morStart    0;           // bed change from this time [s]
+    // reposeAngle 32;       // avalanching above this slope [deg]
+    // erodibleRange (5 1e9); thickness 0.1;   loose bed in a range of x
+    // densityCoupling yes;  // the suspension drives the flow
+}
+
 vegetation                   // rigid stems: drag and inertia on the flow
 {
     meadow
@@ -646,6 +672,104 @@ scheme such as `Gauss limitedLinear 1`) and a solver for `S` in
 `constant/turbulenceProperties` selects `LESModel Smagorinsky` with `delta
 cubeRootVol`; C_s = 0.2 is `Ck 0.1188` with `Ce 1.048`
 (C_s² = C_k √(C_k/C_e)). `validation/stratified.py` writes complete cases.
+
+*Sediment.* The volume concentration C is carried by the flow, settles at
+w_s and mixes with ν/Sc + ν_t/Sc_t:
+
+    ∂C/∂t + ∇·((u − w_s k) C) = ∇·((ν/Sc + ν_t/Sc_t) ∇C)
+
+Nothing passes the free surface. At the bed the pick-up E enters the bottom
+cells and the deposition w_s C_b leaves them. The skin friction is the log
+law at the centre of the bottom cell, u* = κ u₁/ln(30 z₁/k_s), with the
+Shields number θ = u*²/((s − 1) g d₅₀) and the transport stage
+T = θ/θ_cr − 1. The pick-up is E = 0.00033 √((s − 1) g d₅₀) D*^0.3 T^1.5
+(van Rijn 1984), or w_s c_a with the reference concentration
+c_a = 0.015 (d₅₀/a) T^1.5/D*^0.3 at the height a. With `reference` the
+deposition takes the concentration at a, from the bottom cell with the Rouse
+profile, so the load does not depend on the height of the bottom cell.
+`cohesive` has E = M (τ_b/τ_ce − 1)/ρ_s and deposition below τ_cd. The
+bedload is 8 (θ − θ_cr)^1.5 √((s − 1) g d₅₀³) (Meyer-Peter & Müller), van
+Rijn's 0.053 √((s − 1) g) d₅₀^1.5 T^2.1/D*^0.3, or A |u|^(m−1) u with the
+depth-averaged velocity (Grass), along the near-bed velocity and down the
+slope. The bed follows
+
+    (1 − p) ∂z_b/∂t = morFac (−∇·q_b + w_s C_b − E)
+
+per column, with the bedload of the faces from a TVD interpolation
+(`bedloadScheme vanLeer`), and the σ-mesh follows the bed. The velocity in
+these formulas is taken from the face fluxes (5.15). The bed stays fixed in
+the columns at boundaries with a prescribed velocity (`fixedBedPatches` for
+another choice). `0/C` is optional (zero with zero-gradient boundaries, which
+at an inflow means the concentration of the interior). `fvSchemes` needs
+`div(phiC,C)` (a bounded scheme) and `fvSolution` a solver for `C`. The
+fields `C`, `bedChange`, `qBed` and `shields` are written, and the log has
+the suspended volume, the bed solids and the eroded and deposited volumes.
+With `densityCoupling` the suspension enters the buoyancy term as (s − 1) C.
+`validation/sediment.py` writes complete cases.
+
+*Currents and nesting.* A wave dictionary (boundary wavemaker or wave zone)
+takes a steady current under the waves:
+
+```c++
+wave
+{
+    theory      linear;  waveHeight 0.02;  wavePeriod 1.2;  depth 0.5;
+    current     (-0.1 0 0);  // depth-averaged current [m/s]
+    // currentRampTime 15;   // default: rampTime
+    // currentRoughness 1e-4;  logarithmic profile with this z0
+}
+```
+
+`wavePeriod` is the period at a fixed point. The wave number follows from
+(ω − k·U)² = g k tanh(kh) and the orbital velocity from the intrinsic
+frequency ω − k·U; a component that the current blocks is an error. With
+`waveHeight 0` the patch lets a current in or out and absorbs the waves
+that reach it, and a `sponge` zone takes `current` as its target velocity.
+`theory streamFunction` and `secondOrder` do not take a current. Further
+entries of `nhWaveVelocity`:
+
+```c++
+meanLevelTime   20;      // the absorption leaves the mean level of the
+                         // patch alone (running mean over this time): for
+                         // the inflow of a current against friction
+localDepth      yes;     // absorption with sqrt(g/D) of each boundary
+dryDepth        0.4;     // column, no flow where D is below dryDepth
+```
+
+Records of a larger model along a boundary drive a nested run:
+
+```c++
+wave
+{
+    theory      timeSeries;  depth 20;  direction (-1 0 0);
+    stations                 // ordered along the boundary; the records are
+    (                        // interpolated between them
+        { position (6709 20 0);
+          eta { type tableFile; file "$FOAM_CASE/constant/nest/s1_eta.dat"; }
+          u   { type tableFile; file "$FOAM_CASE/constant/nest/s1_u.dat"; }
+          v   { type tableFile; file "$FOAM_CASE/constant/nest/s1_v.dat"; } }
+        ...
+    );
+    // profilePeriod 1.0;    cosh profile of a wave of this period ...
+    // recordLevel -0.531;   ... for a record of u at this z/h (FUNWAVE);
+    //                       default: the record is the depth mean
+}
+```
+
+`u` and `v` are optional (without them the velocity follows from η as for a
+single record). The patch imposes the recorded velocity and absorbs the
+difference between the elevation inside and the recorded one. With
+`gaugeVelocity yes` a coarse NHFOAM run writes such records itself.
+`validation/nesting.py` builds the boundaries from FUNWAVE-TVD station files,
+and `validation/spectra.py` turns SWAN spectral files (1D and 2D, SPECout)
+or tables of the variance density into the `components` of
+`theory irregular`:
+
+```python
+f, dirs, E = spectra.read_swan("point.sp2")
+comps = spectra.components_2d(f, dirs, E, main=0.0, n=400)   # or components_1d
+print(spectra.wave_entries(comps))
+```
 
 *Vegetation and porous structures.* In the cells of a region the momentum
 equation is
@@ -1417,7 +1541,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): eighteen
+- **Regression suite** (`validation/regression.py`, section 2): twenty-two
   short cases against stored references; the parallel runs of its three
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme) match the serial ones to 2·10⁻⁷ m, the restarted runs
@@ -1687,6 +1811,105 @@ scalar stays between 0 and 1 in all runs. The 3D run remains nearly
 two-dimensional over its 12 s: the cross-tank velocity reaches 1 cm/s
 beside 11 cm/s along the tank.
 
+### 5.14 Waves on a current
+
+Regular waves (T = 1.2 s, H = 2 cm) travel from a depth of 0.5 m over a
+1:24 slope onto a shelf of 0.25 m, on a current with the discharge q per
+unit width, so the current doubles on the shelf (`validation/wave_current.py`;
+Δx = 2 cm, 10 layers, Δt = 0.01 s, 90 s). The boundary at the deep end makes
+the waves on the current and lets the current in or out. A sponge with the
+current as its target and a boundary with `waveHeight 0` close the shelf.
+Linear theory gives the wavelength from the Doppler-shifted dispersion
+relation and the amplitude from the conservation of wave action,
+a² (c_g + U)/σ = constant, with the depths and currents of the run.
+
+![waves on a current](doc/figures/wave_current.png)
+
+*(a) Amplitude of the first harmonic along the flume (grey: the slope).
+(b) Wavelength and (c) amplitude ratio on the shelf against the current
+there. Lines: linear theory.*
+
+| current on the shelf | wavelength, deep | wavelength, shelf | a₂/a₁ | set-down of the shelf |
+|---|---|---|---|---|
+| −0.30 m/s (opposing) | 1.748 m (1.753) | 1.125 m (1.139) | 1.315 (1.336) | −3.9 mm (−3.5) |
+| −0.20 m/s | 1.852 m (1.855) | 1.326 m (1.333) | 1.153 (1.159) | −1.8 mm (−1.5) |
+| none | 2.046 m (2.048) | 1.659 m (1.659) | 0.997 (1.001) | 0.0 mm |
+| +0.20 m/s (following) | 2.231 m (2.230) | 1.956 m (1.951) | 0.917 (0.922) | −1.5 mm (−1.5) |
+| +0.30 m/s | 2.321 m (2.317) | 2.099 m (2.090) | 0.888 (0.893) | −3.5 mm (−3.4) |
+
+In brackets: theory. The wavelengths are within 0.5% of theory (1.2% for
+the strongest opposing current) and the amplitude ratios within 0.6%
+(1.6%). The amplitude made at the boundary is within 0.7% of the 10 mm
+asked for, and the reflection from the slope and the shelf end is below
+1%. Without the Doppler shift in the wave number the wavelength on the
+shelf would be off by 20 to 47%.
+
+### 5.15 Sediment: settling, pick-up and mixing, bedload and bed change
+
+Three tests with known answers (`validation/sediment.py`).
+
+![sediment tests](doc/figures/sediment_tests.png)
+
+*(a) Bed rise under a settling suspension. (b) Concentration over a loose
+bed that starts at x₀, 40 layers; lines: fine-grid march, dashed: the
+equilibrium profile. (c) A hump moved by bedload; lines: the simple-wave
+solution.*
+
+**Settling.** A suspension (C₀ = 0.01, w_s = 1 cm/s) settles in still
+water of 0.5 m, 50 layers. The bed rises at w_s C₀/(1 − p − C₀), the speed
+of the kinematic shock between suspension and bed, and ends
+C₀ H/(1 − p) = 8.333 mm higher. The run has 5.92 mm after 35 s (theory
+5.93) and 8.329 mm at the end. Suspended plus deposited solids stay within
+0.1% of the initial volume.
+
+**Pick-up and mixing.** Clear water (0.5 m/s, 0.4 m deep, uniform over the
+depth, constant diffusivity 4·10⁻³ m²/s) flows onto a loose bed of 200 μm
+sand with van Rijn's pick-up function and w_s = 2 cm/s. The reference is a
+march of U ∂C/∂x = ∂/∂z(ε ∂C/∂z + w_s C) on 400 cells with the same
+pick-up; far downstream it tends to (E/w_s) exp(−w_s z/ε).
+
+| layers | suspended load at 1, 3, 7, 15, 23 m against the march | rms of the profiles |
+|---|---|---|
+| 20 | +5.1, +4.7, +4.6, +4.6, +4.6% | 1.7–2.4% of the largest value |
+| 40 | +2.7, +2.3, +2.1, +2.1, +2.1% | 0.8–1.1% |
+
+The load develops over the right length, and the error halves with the
+layer height: the deposition takes the concentration of the bottom cell,
+half a cell above the bed.
+
+**Bedload and bed change.** A Gaussian hump (5 cm high, σ = 0.8 m) lies in
+a channel of 0.5 m with 0.5 m/s. With q_b = A u³ (Grass) and a steady flow
+the bed is a simple wave: each level travels at (dq_b/dz_b)/(1 − p), so
+the crest moves 1.5 times faster than the foot and the front steepens.
+Δx = 5 cm, 5 layers, `morFac 20`, no slope term.
+
+| bed time | crest at (simple wave) | crest height | rms difference |
+|---|---|---|---|
+| 400 s | 5.83 m (5.85) | 49.9 mm | 0.13 mm |
+| 800 s | 6.68 m (6.69) | 50.0 mm | 0.30 mm |
+| 1200 s | 7.53 m (7.53) | 50.4 mm | 0.75 mm |
+
+The hump keeps its height and its volume (within 0.15%) and the profile
+stays within 1.5% of the height. After 1600 s the front of the simple wave
+breaks. The model has no flow separation, the slope term was off, and the
+crest then grows (59.6 mm at 2400 s), so a real case needs the slope term
+or the avalanching.
+
+*Two points of the method came out of this test.* (1) With the cell-centre
+velocity of the momentum equation the crest lost 12% of its height in
+600 s of bed time. On the sloping σ-cells that velocity deviates from the
+discharge of the column by 0.2 times the bed slope (0.8% here), and
+through u³ this acts as a down-slope transport of about 0.8 |q_b| ∇z_b. The
+transport formulas now take the velocity from the face fluxes,
+u = Σ φ_f (x_f − x_c)/V, which carries the discharge exactly: the rms
+difference fell from 2.3 mm to 0.1 mm. (2) A bed that changes in the
+column next to an outflow with a prescribed velocity deepens without
+bound, because the flux through the deeper face grows with it. The bed is
+therefore fixed in the columns at such boundaries.
+
+On two processors the bed change of the hump equals that of the serial
+run to 2·10⁻⁹ m (26 mm of change).
+
 ## 6. Validation against NHWAVE: the tests of Ma et al. (2012)
 
 Ma, Shi & Kirby (2012) introduced NHWAVE with seven tests. They were run here
@@ -1717,6 +1940,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | run-up and overtopping of a dike against the design formulas (NHFOAM only) | the Petten foreshore of Van Gent & Doorn (2000), Van Gent (2001), EurOtop (2018) | 6.19 |
 | vegetation and porous structures against measurements and the NHWAVE curves of the papers | Dubi & Tørum (1997), Løvås & Tørum (2001), Liu et al. (1999), Hieu & Tanimoto (2006); Ma et al. (2013, 2014) | 6.20 |
 | large-eddy simulation of a stratified shear flow in a vertical plane, against the numbers of the paper | Zhou et al. (2017) | 6.21 |
+| a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -3519,6 +3743,120 @@ with a uniform inflow and no bed friction. The salinity stays between 0
 and 26 psu. Not done: the 3D runs of the paper, its turbulence statistics
 (energy spectra, dissipation rates) and the surface signatures.
 
+### 6.22 A steady current past a submerged island: Lloyd & Stansby (1997)
+
+NTHMP current benchmark 1, as in the NHWAVE benchmark report (Zhang et al.
+2017): a current of 0.115 m/s in a flume of 9.75 × 1.52 m and 5.4 cm depth
+passes a conical island (base 0.75 m, height 4.9 cm, side slope 8°), which
+leaves 5 mm of water over its top. The wake sheds vortices, and the
+surface velocity was measured 1.02 m behind the centre of the island on
+the axis (station 1) and 0.27 m to the side (station 2). The measured
+records are those of the NHWAVE distribution, digitized from the paper.
+
+Set-up (`wave_current.island`): Δx = Δy = 3 cm, 3 layers (49 000 cells),
+Δt = 0.02 s, Manning's n = 0.01 as the paper estimates, the Smagorinsky
+model, `limitedLinearV 1`. Both ends are `nhWaveVelocity` patches with the
+current and `waveHeight 0`: the inflow with `meanLevelTime 20`, the
+outflow with the absorption that holds the level. A weak cross-flow behind
+the island at the start breaks the symmetry. The wake stays a steady
+bubble for 170 s and sheds from then on. The comparison takes the last
+80 s of 330 s (two cores, about an hour). NHWAVE used Δx = 1.5 cm, 15
+layers and a k–ε model, and reports that a coarser grid shortens the
+period.
+
+![current past a submerged island](doc/figures/current_island.png)
+
+*Surface velocity along (u) and across (v) the flume at stations 1 and 2.*
+
+| | mean, model (lab) | amplitude | period |
+|---|---|---|---|
+| u, station 1 | 0.083 m/s (0.092) | 0.030 m/s (0.019) | 4.2 s (4.7) |
+| v, station 1 | 0.000 m/s (0.003) | 0.074 m/s (0.058) | 8.5 s (9.9) |
+| u, station 2 | 0.143 m/s (0.137) | 0.021 m/s (0.027) | 8.4 s (9.9) |
+| v, station 2 | −0.007 m/s (−0.005) | 0.035 m/s (0.035) | 8.5 s (10.2) |
+
+The mean velocities are within 0.009 m/s, 8% of the inflow velocity. The
+shedding period is 15% short and the cross-flow on the axis 27% strong,
+on a grid twice as coarse as the one NHWAVE needed for convergence. The
+shape of the records is that of the measurements, including the two
+peaks of u per period on the axis and the short positive pulses of v at
+station 2.
+
+### 6.23 One-way nesting in FUNWAVE-TVD: a laboratory beach and Hilo Harbor
+
+**Irregular waves on a slope (Mase & Kirby 1992, run 2).** FUNWAVE-TVD
+(its benchmark `car_mase_kirby`, compiled here, Δx = 4 cm) runs the whole
+flume: 0.47 m deep, a 1:20 slope, waves with a peak at 1 Hz made from the
+record of the first gauge. Its station record of η and u at the gauge in
+0.35 m (kh = 1.5 at the peak) drives NHFOAM from there to the shore
+(`nesting.mk`: `theory timeSeries` with one station, `profilePeriod 1`,
+`recordLevel -0.531`; Δx = 2 cm, 4 layers, the default breaking set, 420 s).
+A second NHFOAM run takes the measured elevation at that gauge instead.
+The laboratory records are those of the FUNWAVE-TVD distribution.
+
+![nesting on a laboratory beach](doc/figures/nesting_mase_kirby.png)
+
+*(a) Wave height, (b) skewness and (c) asymmetry against the still-water
+depth, 60 to 400 s. (d, e) Elevation at two gauges.*
+
+| depth | H_m0: lab | FUNWAVE | NHFOAM in FUNWAVE | NHFOAM, measured record | correlation nested–FUNWAVE | measured record–lab |
+|---|---|---|---|---|---|---|
+| 29.6 cm | 6.34 cm | 4.75 | 4.89 | 6.13 | 0.987 | 0.978 |
+| 19.6 cm | 6.14 cm | 4.33 | 4.96 | 6.02 | 0.980 | 0.948 |
+| 14.6 cm | 6.13 cm | 4.18 | 5.06 | 6.03 | 0.970 | 0.929 |
+| 9.6 cm | 5.97 cm | 3.94 | 4.98 | 5.33 | 0.954 | 0.853 |
+| 4.6 cm | 4.25 cm | 3.18 | 3.59 | 3.66 | 0.885 | 0.603 |
+
+The nested run follows its parent wave by wave (correlation 0.99 at the
+first gauge inside, 0.95 at the breakpoint) and starts with its height
+(+3%). The two then part: FUNWAVE loses 17% of its height on the way to
+the breakpoint, the measurements 6%, and the nested NHFOAM keeps it, so
+the skewness of the nested run is closer to the measured one than that of
+its parent. Both are 20% below the measured height, because this FUNWAVE
+run makes too little of the spectrum above 1.2 Hz (kh > 2.7 at its
+wavemaker): 57% of the measured amplitude between 1.2 and 1.6 Hz. The
+nest hands that deficit on. With the measured record at the boundary
+NHFOAM is within 2 to 3% of the measured height up to the breakpoint, 11
+to 15% below it in the outer surf zone, and its skewness and asymmetry
+follow the measured ones.
+
+**Tsunami currents in Hilo Harbor (NTHMP current benchmark 2).** The
+2011 Tohoku-oki tsunami in Hilo Harbor, Hawaii, as in the NHWAVE benchmark
+report (Zhang et al. 2017): FUNWAVE-TVD carried the tsunami across the
+Pacific through nested grids, and its station records of η, u and v along
+the north and east sides of the harbour grid are the boundary data
+(NHWAVE distribution, with the bathymetry and the field data). NHFOAM
+takes them as `stations` on two `nhWaveVelocity` patches with `localDepth`
+(`nesting.hilo`): the 20 m bathymetry averaged to 40 m (168 × 140 columns,
+46% of them land), 2 layers, Δt = 1 s, wetting and drying with a film of
+0.2 m, C_d = 0.006, the Smagorinsky model, every second station (308
+stations, 924 tables). The 12 000 s take 40 min on two cores. NHWAVE ran
+20, 10 and 5 m grids with 5 layers.
+
+![nesting in Hilo Harbor](doc/figures/nesting_hilo.png)
+
+*Elevation at the control point at the harbour entrance and at the tide
+gauge, and speed of the depth-averaged current at the two ADCPs. Both
+models are shifted by 0.12 h, as in the NHWAVE scripts.*
+
+| 7.6 to 10.1 h after the earthquake | largest value: field | FUNWAVE-TVD | NHFOAM | rms NHFOAM–FUNWAVE | NHFOAM–field | FUNWAVE–field |
+|---|---|---|---|---|---|---|
+| η, control point | 1.02 m | 0.98 | 0.91 | 0.15 m | 0.38 | 0.34 |
+| η, tide gauge | 1.65 m | 2.31 | 1.77 | 0.65 m | 0.86 | 0.93 |
+| speed, ADCP 1 | 0.66 m/s | 1.39 | 1.26 | 0.31 m/s | 0.31 | 0.32 |
+| speed, ADCP 2 | 1.02 m/s | 1.75 | 1.27 | 0.31 m/s | 0.31 | 0.29 |
+
+At the control point, 1.2 km inside the boundary, the nested run follows
+its parent (correlation 0.91, rms 0.15 m for waves of ±1 m). Inside the
+harbour the two models differ from each other as much as from the field
+data: the harbour resonates, and its response depends on the grid (40 m
+here, and FUNWAVE's own grid) and on the model. Against the field data the
+rms differences of NHFOAM and of FUNWAVE are alike (0.86 and 0.93 m at the
+tide gauge, 0.3 m/s at the ADCPs), and the first two waves at the tide
+gauge and the first rise of the currents arrive on time. The ADCP records
+are 6 min samples, so their largest values are lower bounds. A finer grid
+and more layers are for a cluster.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -3586,6 +3924,27 @@ and 26 psu. Not done: the 3D runs of the paper, its turbulence statistics
   Impact pressures of breaking waves are outside a model with a
   single-valued surface. Walls are boundaries of the mesh, so a structure
   inside the domain needs a mesh built around it (5.8).
+- **Currents and nesting** (5.14, 6.22, 6.23). The current of a wave
+  boundary is uniform or logarithmic over the depth and steady, and
+  `streamFunction` waves and the second-order long waves do not take one.
+  Waves on a current have been compared with linear theory, not with a
+  flume: wave blocking and the change of the breaking criterion on a
+  current are untested. A nested boundary takes the parent's records as
+  they are: depth-uniform velocities, or the cosh profile of one period,
+  so short waves from a Boussinesq parent lose their vertical structure
+  and the nest hands on the parent's errors (6.23). The nesting is one-way.
+  SWAN spectra are read and turned into components, but no case has been
+  run from a SWAN computation. In the wake of the island the period is 15%
+  short on the grid that two cores allow.
+- **Sediment** (5.15). One grain size. No hindered settling, no effect of
+  the bed slope on the critical Shields number, no bedform roughness, no
+  turbulence damping by the suspension. The pick-up acts on the height of
+  the bottom cell (4.6% in the load with 20 layers) unless the reference
+  concentration with its Rouse correction is used. Bed changes are first
+  order in time and explicit. **The module has been tested against
+  solutions with known answers only, not yet against measurements** (a
+  trench, a net entrainment test, a dam break over a mobile bed are next).
+  The avalanching and the cohesive pick-up have not been tested at all.
 - **Vegetation and porous structures** (5.12, 6.20). Stems are rigid,
   there is no turbulence production by stems or stones, the convective
   term in rubble is not divided by n², and the drag coefficient has to
@@ -3597,10 +3956,10 @@ and 26 psu. Not done: the 3D runs of the paper, its turbulence statistics
   tests of Ma et al. (2014).
 - **Stratified flows** (5.13, 6.21). The equation of state is linear in
   one scalar, the Boussinesq approximation is used, and the scalar is
-  explicit in the pressure step (solved after it). There is no open
-  boundary that lets a mean flow and the surface seiche out, so a
-  through-flow needs a prescribed outflow and an inflow raised over a
-  seiche period. The LES of Zhou et al. (2017) has been run in a vertical
+  explicit in the pressure step (solved after it). The channel
+  run of 6.21 has a prescribed outflow and an inflow raised over a seiche
+  period; the boundary that lets a current out and absorbs the surface
+  waves (5.14) came later and has not been used for it. The LES of Zhou et al. (2017) has been run in a vertical
   plane only. OpenFOAM's function objects (probes) fail in the build used
   here, so the tests read written fields.
 - **Trailing waves of the landslide** are up to three times the measured
@@ -3668,22 +4027,26 @@ Next:
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
    unstructured meshes, and a time scheme that damps short waves less
    than backward does.
-3. Stratified flows: a 3D LES of a stratified shear layer on a cluster
-   (Zhou et al. 2017), an open boundary for a through-flow, a second
-   scalar (temperature, sediment) with settling.
-4. Vegetation and porous structures: a canopy turbulence closure, the 3D
+3. Sediment against measurements: van Rijn's trench and net entrainment
+   tests, a dam break over a mobile bed, a beach profile under waves; then
+   graded sediment and a slope effect on the threshold.
+4. Waves on a current against a flume (blocking, breaking on a current),
+   and a nested case from a SWAN computation.
+5. Stratified flows: a 3D LES of a stratified shear layer on a cluster
+   (Zhou et al. 2017) and a second scalar (temperature).
+6. Vegetation and porous structures: a canopy turbulence closure, the 3D
    porous block of Lara et al. (2012), and breaking over a submerged
    breakwater.
-5. Overtopping and run-up against measurements (Van Gent's Petten tests,
+7. Overtopping and run-up against measurements (Van Gent's Petten tests,
    Saville's regular waves, the EurOtop data), and forces of bores on
    walls against flume tests.
-6. The trailing waves of the landslide (slide motion, dissipation).
-7. A build and the regression suite with a current OpenFOAM release.
-8. Depth-integrated granular slides on a finite-area mesh for landslide
+8. The trailing waves of the landslide (slide motion, dissipation).
+9. A build and the regression suite with a current OpenFOAM release.
+10. Depth-integrated granular slides on a finite-area mesh for landslide
    tsunamis (NTHMP benchmarks 4–5).
-9. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
+11. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
    zones.
-10. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
+12. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
    only near the surface; porous media (Darcy–Forchheimer fvModel).
 
 ## 9. References
@@ -3769,6 +4132,30 @@ Next:
   of wave interactions with porous structures. *Coastal Eng.* 91, 84–98.
 - Benjamin, T.B. (1968). Gravity currents and related phenomena. *J. Fluid
   Mech.* 31, 209–248.
+- Lloyd, P.M., Stansby, P.K. (1997). Shallow-water flow around model conical
+  islands of small side slope. II: Submerged. *J. Hydraul. Eng.* 123,
+  1068–1077.
+- Mase, H., Kirby, J.T. (1992). Hybrid frequency-domain KdV equation for
+  random wave transformation. *Proc. 23rd Int. Conf. Coastal Eng.*, 474–487.
+- Zhang, C., Tehranirad, B., Kirby, J.T., Derakhti, M., Nemati, F., Grilli,
+  S., Ma, G., Shi, F. (2017). Tsunami benchmark results for the
+  non-hydrostatic wave model NHWAVE, version 3.0. Research Report
+  CACR-17-03, University of Delaware.
+- Shi, F., Kirby, J.T., Harris, J.C., Geiman, J.D., Grilli, S.T. (2012). A
+  high-order adaptive time-stepping TVD solver for Boussinesq modeling of
+  breaking waves and coastal inundation. *Ocean Modelling* 43–44, 36–51.
+- Bretherton, F.P., Garrett, C.J.R. (1968). Wavetrains in inhomogeneous
+  moving media. *Proc. R. Soc. Lond. A* 302, 529–554.
+- van Rijn, L.C. (1984). Sediment transport, part I: bed load transport;
+  part II: suspended load transport. *J. Hydraul. Eng.* 110, 1431–1456,
+  1613–1641. Sediment pick-up functions. *J. Hydraul. Eng.* 110, 1494–1502.
+- Meyer-Peter, E., Müller, R. (1948). Formulas for bed-load transport.
+  *Proc. 2nd IAHR Congress*, Stockholm, 39–64.
+- Soulsby, R.L. (1997). *Dynamics of Marine Sands*. Thomas Telford.
+- Grass, A.J. (1981). Sediment transport by waves and currents. SERC London
+  Centre for Marine Technology, Report FL29.
+- The SWAN team (2024). *SWAN User Manual*, appendix D: spectrum files.
+  Delft University of Technology.
 - Zhou, Z., Yu, X., Hsu, T.-J., Shi, F., Geyer, W.R., Kirby, J.T. (2017). On
   nonhydrostatic coastal model simulations of shear instabilities in a
   stratified shear flow at high Reynolds number. *J. Geophys. Res. Oceans*

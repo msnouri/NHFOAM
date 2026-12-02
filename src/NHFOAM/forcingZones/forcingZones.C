@@ -37,7 +37,8 @@ Foam::forcingZone::forcingZone
     sigmaMax_(dict.get<scalar>("sigmaMax")),
     exponent_(dict.getOrDefault<scalar>("exponent", 2)),
     swl_(swl),
-    wave_(nullptr)
+    wave_(nullptr),
+    current_(dict.getOrDefault<vector>("current", Zero))
 {
     const word type(dict.get<word>("type"));
 
@@ -162,7 +163,7 @@ Foam::vector Foam::forcingZone::UTarget
         return wave_->velocity(x, t);
     }
 
-    return Zero;
+    return current_;
 }
 
 

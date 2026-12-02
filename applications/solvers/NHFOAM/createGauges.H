@@ -80,6 +80,44 @@ if (gaugePoints.size() && Pstream::master())
     os  << endl;
 }
 
+// Velocity at the gauges (gaugeVelocity yes): depth-averaged, surface-layer
+// and bottom-layer horizontal velocity of the gauge columns, written to
+// postProcessing/gauges/<startTime>/U.dat. With eta.dat these are the
+// boundary records for a nested model (theory timeSeries with stations)
+const bool gaugeVelocity
+(
+    nhProperties.getOrDefault<bool>("gaugeVelocity", false)
+);
+autoPtr<OFstream> gaugeUFilePtr;
+
+if (gaugeVelocity && gaugePoints.size() && Pstream::master())
+{
+    const fileName caseDir
+    (
+        Pstream::parRun() ? runTime.path()/".." : runTime.path()
+    );
+    gaugeUFilePtr.reset
+    (
+        new OFstream
+        (
+            caseDir/"postProcessing"/"gauges"/runTime.timeName()/"U.dat"
+        )
+    );
+    OFstream& os = gaugeUFilePtr();
+    os.precision(10);
+    os  << "# Horizontal velocity [m/s] at the gauge columns: depth average"
+        << " (uMean vMean), surface layer (uTop vTop), bottom layer"
+        << " (uBot vBot)" << nl << "# Time";
+    forAll(gaugeNames, gaugei)
+    {
+        const word& n = gaugeNames[gaugei];
+        os  << tab << n << "_uMean" << tab << n << "_vMean"
+            << tab << n << "_uTop" << tab << n << "_vTop"
+            << tab << n << "_uBot" << tab << n << "_vBot";
+    }
+    os  << endl;
+}
+
 
 // Free-surface snapshots: x, y, bed and eta of every column at the end of the
 // time step nearest to each listed time, written to

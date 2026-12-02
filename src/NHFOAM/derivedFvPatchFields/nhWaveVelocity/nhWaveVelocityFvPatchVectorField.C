@@ -17,6 +17,8 @@ License
 
 #include "nhWaveVelocityFvPatchVectorField.H"
 #include "addToRunTimeSelectionTable.H"
+#include <map>
+#include <cmath>
 #include "volFields.H"
 #include "gravityMeshObject.H"
 #include "IOdictionary.H"
@@ -38,6 +40,12 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     swl_(0),
     etaName_("eta"),
     layerAverage_(false),
+    localDepth_(false),
+    dryDepth_(0),
+    zbFace_(),
+    meanLevelTime_(0),
+    meanLevel_(0),
+    meanLevelIndex_(-1),
     wavePtr_(nullptr),
     gMag_(0)
 {}
@@ -59,6 +67,12 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     swl_(dict.getOrDefault<scalar>("stillWaterLevel", 0)),
     etaName_(dict.getOrDefault<word>("eta", "eta")),
     layerAverage_(dict.getOrDefault<bool>("layerAverage", false)),
+    localDepth_(dict.getOrDefault<bool>("localDepth", false)),
+    dryDepth_(dict.getOrDefault<scalar>("dryDepth", 0)),
+    zbFace_(),
+    meanLevelTime_(dict.getOrDefault<scalar>("meanLevelTime", 0)),
+    meanLevel_(dict.getOrDefault<scalar>("meanLevel", 0)),
+    meanLevelIndex_(-1),
     wavePtr_(nullptr),
     gMag_(0)
 {
@@ -121,6 +135,12 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     swl_(ptf.swl_),
     etaName_(ptf.etaName_),
     layerAverage_(ptf.layerAverage_),
+    localDepth_(ptf.localDepth_),
+    dryDepth_(ptf.dryDepth_),
+    zbFace_(),
+    meanLevelTime_(ptf.meanLevelTime_),
+    meanLevel_(ptf.meanLevel_),
+    meanLevelIndex_(-1),
     wavePtr_(nullptr),
     gMag_(0)
 {}
@@ -140,6 +160,12 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     swl_(ptf.swl_),
     etaName_(ptf.etaName_),
     layerAverage_(ptf.layerAverage_),
+    localDepth_(ptf.localDepth_),
+    dryDepth_(ptf.dryDepth_),
+    zbFace_(),
+    meanLevelTime_(ptf.meanLevelTime_),
+    meanLevel_(ptf.meanLevel_),
+    meanLevelIndex_(-1),
     wavePtr_(nullptr),
     gMag_(0)
 {}
@@ -160,6 +186,12 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     swl_(ptf.swl_),
     etaName_(ptf.etaName_),
     layerAverage_(ptf.layerAverage_),
+    localDepth_(ptf.localDepth_),
+    dryDepth_(ptf.dryDepth_),
+    zbFace_(),
+    meanLevelTime_(ptf.meanLevelTime_),
+    meanLevel_(ptf.meanLevel_),
+    meanLevelIndex_(-1),
     wavePtr_(nullptr),
     gMag_(0)
 {}
@@ -259,10 +291,98 @@ void Foam::nhWaveVelocityFvPatchVectorField::updateCoeffs()
             c = absorptionCelerity_;
         }
 
+        scalarField etaR(Up.size());
         forAll(Up, i)
         {
-            const scalar etaR = etaC[i] - swl_ - w.eta(Cn[i], t0);
-            Up[i] += (c/h)*etaR*n[i];
+            etaR[i] = etaC[i] - swl_ - w.eta(Cn[i], t0);
+        }
+
+        scalarField cOverH(Up.size(), c/h);
+
+        if (localDepth_)
+        {
+            if (zbFace_.size() != Up.size())
+            {
+                // Lowest point of the faces of each boundary column (the
+                // faces with the same position in plan)
+                const polyPatch& pp = patch().patch();
+                const pointField& pts = pp.localPoints();
+                const faceList& fcs = pp.localFaces();
+                std::map<std::pair<long long, long long>, scalar> low;
+                scalar len = GREAT;
+                forAll(fcs, i)
+                {
+                    len = min(len, Foam::sqrt(pp.magFaceAreas()[i]));
+                }
+                const scalar tol = max(1e-3*len, SMALL);
+                auto key = [&](const label i)
+                {
+                    return std::make_pair
+                    (
+                        static_cast<long long>(std::llround(Cf[i].x()/tol)),
+                        static_cast<long long>(std::llround(Cf[i].y()/tol))
+                    );
+                };
+                forAll(fcs, i)
+                {
+                    scalar z = GREAT;
+                    for (const label pi : fcs[i])
+                    {
+                        z = min(z, pts[pi].z());
+                    }
+                    auto it = low.find(key(i));
+                    if (it == low.end())
+                    {
+                        low[key(i)] = z;
+                    }
+                    else
+                    {
+                        it->second = min(it->second, z);
+                    }
+                }
+                zbFace_.setSize(Up.size());
+                forAll(fcs, i)
+                {
+                    zbFace_[i] = low[key(i)];
+                }
+            }
+
+            forAll(Up, i)
+            {
+                const scalar D = etaC[i] - zbFace_[i];
+                if (D <= dryDepth_)
+                {
+                    Up[i] = Zero;
+                    etaR[i] = 0;
+                }
+                cOverH[i] = Foam::sqrt(gMag_/max(D, max(dryDepth_, SMALL)));
+            }
+        }
+
+        if (meanLevelTime_ > 0)
+        {
+            // The mean level of the boundary (the set-up of a current
+            // against friction, a tide) is not absorbed: a running mean of
+            // the residual over the patch, updated once per time step
+            const label ti = db().time().timeIndex();
+            if (ti != meanLevelIndex_)
+            {
+                const scalar area = gSum(patch().magSf());
+                const scalar avg =
+                    area > VSMALL ? gSum(etaR*patch().magSf())/area : 0;
+                const scalar a =
+                    db().time().deltaTValue()
+                   /(meanLevelTime_ + db().time().deltaTValue());
+
+                meanLevel_ += a*(avg - meanLevel_);
+                meanLevelIndex_ = ti;
+            }
+            etaR -= meanLevel_;
+        }
+
+        forAll(Up, i)
+        {
+            Up[i] += cOverH[i]*etaR[i]*n[i];
         }
     }
 
@@ -279,6 +399,16 @@ void Foam::nhWaveVelocityFvPatchVectorField::write(Ostream& os) const
     if (layerAverage_)
     {
         os.writeEntry("layerAverage", layerAverage_);
+    }
+    if (localDepth_)
+    {
+        os.writeEntry("localDepth", localDepth_);
+        os.writeEntry("dryDepth", dryDepth_);
+    }
+    if (meanLevelTime_ > 0)
+    {
+        os.writeEntry("meanLevelTime", meanLevelTime_);
+        os.writeEntry("meanLevel", meanLevel_);
     }
     if (absorptionMode_ == "value")
     {

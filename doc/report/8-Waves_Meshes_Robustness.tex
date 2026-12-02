@@ -1897,6 +1897,134 @@ velocity at 250 m, averaged over 48 m; dotted: the shear layer.}
 \label{fig:zhou}
 \end{figure}
 
+\subsection{Currents, nesting and sediment transport}
+\label{sec:current-sediment}
+
+\paragraph{Waves on a current.} A wave dictionary of the boundary wavemaker
+or of a wave zone takes a steady current $\mathbf{U}$ under the waves,
+uniform or logarithmic over the depth. The period is the one at a fixed
+point, the wave number follows from
+\begin{equation}
+  (\omega - \mathbf{k}\cdot\mathbf{U})^2 = g k \tanh kh ,
+\end{equation}
+and the orbital velocity from the intrinsic frequency
+$\sigma = \omega - \mathbf{k}\cdot\mathbf{U}$. With zero wave height the
+patch lets the current in or out and absorbs the waves that reach it. The
+absorption can leave the mean level of the patch alone (for an inflow
+against friction) and can use the depth of each boundary column.
+Regular waves ($T = 1.2$ s, $H = 2$ cm) were sent from a depth of 0.5 m
+over a 1:24 slope onto a shelf of 0.25 m on currents between $-0.3$ and
+$+0.3$ m/s on the shelf. The wavelengths were within 0.5\% of the
+Doppler-shifted dispersion relation (1.2\% for the strongest opposing
+current), and the amplitude ratios within 0.6\% (1.6\%) of the conservation
+of wave action, $a^2 (c_g + U)/\sigma = \mathrm{constant}$
+(Figure~\ref{fig:wave-current}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{wave_current.pdf}
+\caption{Waves on a current that doubles over a slope. (a) Amplitude of the
+first harmonic. (b) Wavelength and (c) amplitude ratio on the shelf. Lines:
+linear theory.}
+\label{fig:wave-current}
+\end{figure}
+
+\paragraph{A steady current past a submerged island.} A current of 0.115
+m/s in 5.4 cm of water passes a conical island that leaves 5 mm over its
+top (\citealp{lloyd1997}, case SB4\_02; NTHMP current benchmark 1 of
+\citealp{zhang2017}). With $\Delta x = 3$ cm, three layers, Manning's
+$n = 0.01$ and the Smagorinsky model the wake shed vortices after 170 s.
+The mean surface velocities at the two stations were within 0.009 m/s of
+the measured ones (8\% of the inflow velocity), the shedding period was
+8.5 s against 9.9 to 10.2 s, and the amplitude of the cross-flow on the
+axis 0.074 m/s against 0.058 m/s (Figure~\ref{fig:island-current}). The
+grid was twice as coarse as the one on which NHWAVE converged.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{current_island.pdf}
+\caption{Surface velocity behind the submerged island of
+\citet{lloyd1997} at station 1 (on the axis) and station 2.}
+\label{fig:island-current}
+\end{figure}
+
+\paragraph{One-way nesting.} The boundary wavemaker takes records of
+$\eta$, $u$ and $v$ at stations along a boundary, interpolates between
+them, imposes the velocity and absorbs the difference between the
+elevation inside and the recorded one. For short waves the recorded
+velocity can be given the cosh profile of one period. Two cases were
+nested in FUNWAVE-TVD \citep{shi2012}. In the first, FUNWAVE-TVD ran the
+flume of \citet{mase1992} (irregular waves with a peak at 1 Hz on a 1:20
+slope) and its record at the depth of 0.35 m drove \NHFOAM{} to the shore.
+The nested run followed its parent wave by wave (correlation 0.99 behind
+the boundary and 0.95 at the breakpoint). Both were 20\% below the
+measured wave height, because the parent made 57\% of the measured
+amplitude between 1.2 and 1.6 Hz. With the measured elevation at the
+boundary \NHFOAM{} was within 3\% of the measured height up to the
+breakpoint and 11 to 15\% below it in the outer surf zone
+(Figure~\ref{fig:nest-mk}). The second case is the 2011 Tohoku-oki tsunami
+in Hilo Harbor (NTHMP current benchmark 2), with the FUNWAVE-TVD station
+records of \citet{zhang2017} on the north and east boundaries, a 40 m
+grid and two layers. At the control point the nested run followed its
+parent with an rms difference of 0.15 m for waves of $\pm1$ m. Inside the
+harbour the rms differences from the field data were those of FUNWAVE-TVD
+itself: 0.86 m against 0.93 m at the tide gauge and 0.3 m/s at both
+current meters (Figure~\ref{fig:nest-hilo}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{nesting_mase_kirby.pdf}
+\caption{Nesting on the beach of \citet{mase1992}. (a) Wave height, (b)
+skewness, (c) asymmetry. (d, e) Elevation at the depths of 19.6 and 9.6 cm.}
+\label{fig:nest-mk}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{nesting_hilo.pdf}
+\caption{Hilo Harbor, 2011: elevation at the control point and the tide
+gauge, and speed of the depth-averaged current at two current meters.}
+\label{fig:nest-hilo}
+\end{figure}
+
+\paragraph{Sediment transport and bed change.} The volume concentration
+$C$ of the suspended load follows
+\begin{equation}
+  \frac{\partial C}{\partial t} + \nabla\cdot\left[(\mathbf{u} - w_s\mathbf{k})\,C\right]
+  = \nabla\cdot\left[\left(\frac{\nu}{Sc} + \frac{\nu_t}{Sc_t}\right)\nabla C\right],
+\end{equation}
+with no flux through the free surface, a pick-up $E$ into the bottom
+cells and the deposition $w_s C_b$ out of them. The pick-up is the
+function of \citet{vanrijn1984}, his reference concentration, or a
+cohesive erosion law, with the skin friction from the log law at the
+bottom cell. The bedload $\mathbf{q}_b$ follows \citet{mpm1948},
+\citet{vanrijn1984} or a power law of the velocity, with a down-slope
+term. The bed of each column obeys
+\begin{equation}
+  (1 - p)\,\frac{\partial z_b}{\partial t} = f_{mor}\left(-\nabla\cdot\mathbf{q}_b + w_s C_b - E\right),
+\end{equation}
+and the $\sigma$-mesh follows it. Three tests with known answers were run
+(Figure~\ref{fig:sediment}). A suspension settling in still water raised
+the bed at the speed of the kinematic shock and to 8.329 mm (theory 8.333
+mm). The suspended load over a loose bed that starts in clear water
+developed as a fine-grid march of the same problem predicts, 4.6\% above
+it with 20 layers and 2.1\% with 40. A hump moved by a power-law bedload
+stayed within 1.5\% of its height of the simple-wave solution over 1200 s
+of bed time and kept its height. The last test showed that the cell-centre
+velocity of the momentum equation deviates from the discharge of a column
+by 0.2 times the bed slope, which through $u^3$ acts as a down-slope
+transport. The transport formulas therefore take the velocity from the
+face fluxes. The module has not yet been compared with measurements.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{sediment_tests.pdf}
+\caption{Sediment tests. (a) Bed rise under a settling suspension. (b)
+Concentration over a loose bed, 40 layers; lines: fine-grid march. (c) A
+hump moved by bedload; lines: simple-wave solution.}
+\label{fig:sediment}
+\end{figure}
+
 \subsection{Parallel runs, restarts and regression tests}
 \label{sec:robust}
 \label{sec:brk-par}
@@ -1926,13 +2054,13 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs eighteen short
+\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-two short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets and with the blended convection scheme, the
-$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, a bottom uplift and the triangulated beach) and compares
+$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and

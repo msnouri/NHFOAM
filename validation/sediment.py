@@ -1,0 +1,329 @@
+#!/usr/bin/env python3
+"""Sediment transport and bed change: tests with known answers.
+
+settle   Uniform suspension settling in still water: the clear-water front
+         falls at w_s and the bed rises by C0 H/(1 - p).
+entrain  Clear water flows onto a loose bed (uniform velocity, constant
+         diffusivity): the concentration field against a fine-grid march
+         of the same advection-settling-diffusion problem, and the far
+         field against C = (E/w_s) exp(-w_s z/eps).
+hump     Bedload q_b = A u^3 (Grass) moves a hump: the bed against the
+         simple-wave solution z_b(x - c(z_b) t) with the steady flow of
+         Bernoulli's equation.
+
+usage: sediment.py build <dir> [names]
+       sediment.py check <dir> [out.png]
+"""
+import os, sys, math, re, subprocess
+import numpy as np
+import make_case as mc
+from stratified import edit
+
+
+def read_field(case, time, name, n):
+    """Internal values of a scalar field (uniform or a list)."""
+    txt = open(os.path.join(case, time, name)).read()
+    i = txt.index("internalField")
+    head = txt[i:txt.index("\n", i)]
+    if "nonuniform" not in head:
+        return np.full(n, float(head.split()[-1].rstrip(";")))
+    j = txt.index("(", i)
+    v = np.array(txt[j + 1:txt.index(")", j)].split(), float)
+    assert len(v) == n, (name, len(v), n)
+    return v
+
+
+def series(case, n, name):
+    ds = sorted((d for d in os.listdir(case) if re.fullmatch(r"[0-9.e+-]+", d) and d != "0"
+                 and os.path.exists(os.path.join(case, d, name))), key=float)
+    return np.array([float(d) for d in ds]), [read_field(case, d, name, n) for d in ds]
+from wave_current import cur_bc
+
+G = 9.81
+KAPPA = 0.41
+SOLVER = """
+    "(C|CFinal)"
+    {
+        solver          PBiCGStab;
+        preconditioner  DILU;
+        tolerance       1e-14;
+        relTol          0;
+    }
+"""
+
+
+def schemes(case, scheme="Gauss limitedLinear 1"):
+    edit(case, "system/fvSchemes", "    div((nuEff*dev2(T(grad(U))))) Gauss linear;",
+         f"    div((nuEff*dev2(T(grad(U))))) Gauss linear;\n    div(phiC,C)     {scheme};")
+
+
+def sed_dict(**kw):
+    body = "\n".join(f"    {k:<16s} {v};" for k, v in kw.items())
+    return f"\nsediment\n{{\n{body}\n}}\n"
+
+
+def write_C(case, internal, patches, empty=True):
+    bf = "".join(f"    {n}\n    {{\n        {t}\n    }}\n" for n, t in patches.items())
+    if empty:
+        bf += "    frontAndBack\n    {\n        type            empty;\n    }\n"
+    mc.write(case, "0/C", "volScalarField", f"""
+dimensions      [0 0 0 0 0 0 0];
+
+internalField   {internal};
+
+boundaryField
+{{
+{bf}}}
+""")
+
+
+ZG = "type            zeroGradient;"
+
+# ------------------------------------------------------------------ settle
+SETTLE = dict(L=0.2, H=0.5, Nx=4, Nz=50, C0=0.01, ws=0.01, por=0.4, dt=0.05, endTime=70.0)
+
+
+def settle(case, p=SETTLE):
+    mc.constant_files(case, nh_extra=sed_dict(d50=1e-4, settlingVelocity=p["ws"], porosity=p["por"],
+                                              pickup="none", bedload="none", diffusivity=1e-9))
+    mc.system_files(case, endTime=p["endTime"], deltaT=p["dt"], writeInterval=int(round(5 / p["dt"])),
+                    extraSolver=SOLVER)
+    schemes(case)
+    mc.blockmesh_flat(case, p["L"], p["H"], p["L"] / p["Nx"], p["Nx"], p["Nz"])
+    mc.common_fields(case)
+    write_C(case, f"uniform {p['C0']:g}", dict(surface=ZG, bottom=ZG, left=ZG, right=ZG))
+    mc.allrun(case, "runApplication blockMesh\nrunApplication NHFOAM\n")
+
+
+def settle_check(case, p=SETTLE):
+    n = p["Nx"] * p["Nz"]
+    t, F = series(case, n, "C")
+    _, B = series(case, n, "bedChange")
+    out = []
+    for ti, f, b in zip(t, F, B):
+        prof = f.reshape(p["Nz"], p["Nx"]).mean(axis=1)                 # bottom to top
+        rise = b.mean()
+        H = p["H"] - rise
+        susp = prof.mean() * H
+        front = susp / p["C0"]                                           # height of the suspension
+        out.append((ti, rise, front, susp + (1 - p["por"]) * rise))
+    return np.array(out)
+
+
+# ----------------------------------------------------------------- entrain
+ENT = dict(L=30.0, h=0.4, U=0.5, dx=0.1, Nz=20, d50=2e-4, ws=0.02, eps=4e-3, x0=5.0, dt=0.02,
+           endTime=150.0, ramp=10.0)
+
+
+def entrain_pickup(p=ENT, Nz=None):
+    """Pick-up E [m/s] of van Rijn (1984) as the solver evaluates it."""
+    Nz = Nz or p["Nz"]
+    s, nu = 2.65, 1e-6
+    sgd = (s - 1) * G * p["d50"]
+    Ds = p["d50"] * ((s - 1) * G / nu ** 2) ** (1 / 3)
+    thcr = 0.30 / (1 + 1.2 * Ds) + 0.055 * (1 - math.exp(-0.020 * Ds))
+    z1 = 0.5 * p["h"] / Nz
+    us = KAPPA * p["U"] / math.log(30 * z1 / (2.5 * p["d50"]))
+    T = max(us ** 2 / sgd / thcr - 1, 0)
+    return 0.00033 * math.sqrt(sgd) * Ds ** 0.3 * T ** 1.5, us, thcr
+
+
+def entrain(case, p=ENT, Nz=None):
+    Nz = Nz or p["Nz"]
+    L, h, dx = p["L"], p["h"], p["dx"]
+    mc.constant_files(case, nh_extra=sed_dict(d50=p["d50"], settlingVelocity=p["ws"], pickup="vanRijn",
+                                              bedload="none", bedChange="no", diffusivity=p["eps"],
+                                              erodibleRange=f"({p['x0']:g} 1e9)", thickness=1.0))
+    mc.system_files(case, endTime=p["endTime"], deltaT=p["dt"], writeInterval=int(round(p["endTime"] / p["dt"])),
+                    libs=True, extraSolver=SOLVER)
+    schemes(case)
+    mc.blockmesh_flat(case, L, h, dx, int(round(L / dx)), Nz)
+    mc.common_fields(case)
+    mc.set_patch(case, "U", "left", cur_bc("left", h, p["U"], p["ramp"]))
+    mc.set_patch(case, "U", "right", cur_bc("right", h, p["U"], p["ramp"]))
+    write_C(case, "uniform 0", dict(surface=ZG, bottom=ZG, left="type            fixedValue;\n        value           uniform 0;",
+                                    right=ZG))
+    mc.allrun(case, "runApplication blockMesh\nrunApplication NHFOAM\n")
+
+
+def entrain_reference(p=ENT, n=400, xs=(), Nz=None):
+    """March U dC/dx = d/dz(eps dC/dz + w_s C) from x0 with the flux E at
+    the bed and no flux at the surface (implicit, n cells)."""
+    E = entrain_pickup(p, Nz)[0]
+    h, U, ws, eps = p["h"], p["U"], p["ws"], p["eps"]
+    dz = h / n
+    z = (np.arange(n) + 0.5) * dz
+    dx = 0.005
+    A = np.zeros((n, n))
+    for i in range(n):
+        # fluxes (upward positive) at the faces: F = -eps dC/dz - ws C(upper cell)
+        if i < n - 1:                                   # top face of cell i
+            A[i, i] += eps / dz ** 2
+            A[i, i + 1] += -eps / dz ** 2 - ws / dz
+        if i > 0:                                       # bottom face of cell i
+            A[i, i] += eps / dz ** 2 + ws / dz
+            A[i, i - 1] += -eps / dz ** 2
+        else:
+            A[i, i] += ws / dz                          # deposition w_s C_1
+    M = np.eye(n) * U / dx + A
+    Minv = np.linalg.inv(M)
+    b = np.zeros(n)
+    b[0] = E / dz
+    C = np.zeros(n)
+    out = {}
+    x = p["x0"]
+    todo = sorted(xs)
+    while todo:
+        C = Minv @ (U / dx * C + b)
+        x += dx
+        if x >= todo[0] - 1e-9:
+            out[todo.pop(0)] = C.copy()
+    return z, out, E
+
+
+def entrain_check(case, p=ENT, Nz=None):
+    Nz = Nz or p["Nz"]
+    Nx = int(round(p["L"] / p["dx"]))
+    t, F = series(case, Nx * Nz, "C")
+    C = F[-1].reshape(Nz, Nx)
+    x = (np.arange(Nx) + 0.5) * p["dx"]
+    z = (np.arange(Nz) + 0.5) * p["h"] / Nz
+    xs = [6.0, 8.0, 12.0, 20.0, 28.0]
+    idx = [int(np.argmin(abs(x - v))) for v in xs]
+    zr, ref, E = entrain_reference(p, xs=[x[i] for i in idx], Nz=Nz)
+    rows = []
+    for i in idx:
+        r = ref[x[i]]
+        ri = np.interp(z, zr, r)
+        load = C[:, i].mean() * p["h"]
+        rows.append(dict(x=x[i], prof=C[:, i], ref=r, load=load, load_ref=r.mean() * p["h"],
+                         rms=float(np.sqrt(np.mean((C[:, i] - ri) ** 2)) / ri.max())))
+    eq = E / p["ws"] * np.exp(-p["ws"] * zr / p["eps"])
+    return dict(z=z, zr=zr, rows=rows, E=E, eq=eq, load_eq=eq.mean() * p["h"])
+
+
+# -------------------------------------------------------------------- hump
+HUMP = dict(L=16.0, h=0.5, U=0.5, dx=0.05, Nz=5, a=0.05, x0=5.0, sig=0.8, A=1e-3, por=0.4, morFac=20.0,
+            morStart=60.0, dt=0.02, endTime=180.0, ramp=20.0)
+
+
+def hump_bed(x, p=HUMP):
+    return p["a"] * np.exp(-((x - p["x0"]) ** 2) / (2 * p["sig"] ** 2))
+
+
+def hump(case, p=HUMP):
+    L, h, dx = p["L"], p["h"], p["dx"]
+    Nx = int(round(L / dx))
+    mc.constant_files(case, nh_extra=sed_dict(d50=2e-4, suspended="no", bedload="grass", A=p["A"], m=3,
+                                              slopeFactor=0, porosity=p["por"], morFac=p["morFac"],
+                                              morStart=p["morStart"]))
+    mc.system_files(case, endTime=p["endTime"], deltaT=p["dt"], writeInterval=int(round(20 / p["dt"])), libs=True)
+    xs = np.linspace(0, L, Nx + 1)
+    mc.blockmesh_profile(case, list(xs), list(h - hump_bed(xs, p)), dx, dx, p["Nz"])
+    mc.common_fields(case)
+    mc.set_patch(case, "U", "left", cur_bc("left", h, p["U"], p["ramp"]))
+    mc.set_patch(case, "U", "right", cur_bc("right", h, p["U"], p["ramp"]))
+    mc.allrun(case, "runApplication blockMesh\nrunApplication NHFOAM\n")
+
+
+def hump_reference(t, p=HUMP, n=4001):
+    """Simple wave: each bed level travels at c(z_b) = (dq_b/dz_b)/(1 - p)
+    with u(z_b) of the steady flow (discharge and Bernoulli head of the
+    undisturbed channel).  Returns the characteristics (x, z_b)."""
+    q, H0 = p["U"] * p["h"], p["U"] ** 2 / (2 * G)
+
+    def u_of(zb):
+        D = p["h"] - zb                                 # subcritical root of u^2/2g + (zb + D - h) = H0
+        for _ in range(60):
+            f = q * q / (2 * G * D * D) + zb + D - p["h"] - H0
+            df = -q * q / (G * D ** 3) + 1
+            D -= f / df
+        return q / D
+
+    xi = np.linspace(0, p["L"], n)
+    zb = hump_bed(xi, p)
+    dz = 1e-6
+    c = np.array([(p["A"] * u_of(z + dz) ** 3 - p["A"] * u_of(z - dz) ** 3) / (2 * dz) for z in zb]) / (1 - p["por"])
+    return xi + c * t, zb
+
+
+def hump_check(case, p=HUMP):
+    Nx = int(round(p["L"] / p["dx"]))
+    t, B = series(case, Nx * p["Nz"], "bedChange")
+    x = (np.arange(Nx) + 0.5) * p["dx"]
+    # multi-block mesh: one block per column, cells ordered block by block (layers within)
+    out = []
+    for ti, b in zip(t, B):
+        zb = hump_bed(x, p) + b.reshape(Nx, p["Nz"])[:, 0]
+        tm = max(ti - p["morStart"], 0.0) * p["morFac"]
+        xr, zr = hump_reference(tm, p)
+        ok = np.all(np.diff(xr) > 0)
+        zi = np.interp(x, xr, zr) if ok else np.full(Nx, np.nan)
+        out.append(dict(t=ti, tm=tm, x=x, zb=zb, ref=zi, crest=x[np.argmax(zb)], crest_ref=xr[np.argmax(zr)],
+                        zmax=zb.max(), vol=zb.sum() * p["dx"], rms=float(np.sqrt(np.nanmean((zb - zi) ** 2)))))
+    return out
+
+
+def plot(root, out):
+    from latex_style import use_latex, save
+    use_latex()
+    import matplotlib.pyplot as plt
+    fig, ax = plt.subplots(1, 3, figsize=(12.6, 3.8))
+    p = SETTLE
+    r = settle_check(os.path.join(root, "settle"))
+    tt = np.linspace(0, p["endTime"], 200)
+    rate = p["ws"] * p["C0"] / (1 - p["por"] - p["C0"])
+    ax[0].plot(tt, np.minimum(rate * tt, p["C0"] * p["H"] / (1 - p["por"])) * 1e3, "k-", lw=1, label="kinematic theory")
+    ax[0].plot(r[:, 0], r[:, 1] * 1e3, "o", color="C3", mfc="none", label="NHFOAM")
+    ax[0].set_xlabel("time [s]"); ax[0].set_ylabel("bed rise [mm]"); ax[0].legend(fontsize=9, loc="lower right")
+    e = entrain_check(os.path.join(root, "entrain40"), Nz=40)
+    for k, row in enumerate(e["rows"]):
+        ax[1].plot(row["ref"] * 1e3, e["zr"], "-", color=f"C{k}", lw=1)
+        ax[1].plot(row["prof"] * 1e3, e["z"], ".", color=f"C{k}", ms=4, label=f"$x - x_0 = {row['x'] - ENT['x0']:.0f}$ m")
+    ax[1].plot(e["eq"] * 1e3, e["zr"], "k--", lw=1, label="equilibrium")
+    ax[1].set_xlabel(r"concentration [$10^{-3}$]"); ax[1].set_ylabel("height above the bed [m]"); ax[1].legend(fontsize=8)
+    h = hump_check(os.path.join(root, "hump"))
+    for k, o in enumerate([h[2], h[3], h[4], h[5]]):
+        ax[2].plot(o["x"], o["ref"] * 1e3, "k-", lw=0.8, label="simple wave" if k == 0 else None)
+        ax[2].plot(o["x"][::2], o["zb"][::2] * 1e3, ".", color=f"C{k}", ms=3, label=f"{o['tm']:.0f} s")
+    ax[2].set_xlim(2.5, 10); ax[2].set_xlabel("$x$ [m]"); ax[2].set_ylabel("bed level [mm]"); ax[2].legend(fontsize=8, ncol=2)
+    for a_, l in zip(ax, "abc"):
+        a_.set_title(f"({l})", loc="left")
+    fig.tight_layout()
+    save(fig, out)
+
+
+CASES = dict(settle=settle, entrain=entrain, entrain40=lambda c: entrain(c, Nz=40), hump=hump)
+
+if __name__ == "__main__":
+    cmd, root = sys.argv[1], sys.argv[2]
+    if cmd == "build":
+        for n in sys.argv[3:] or list(CASES):
+            c = os.path.join(root, n)
+            CASES[n](c)
+            for f in ("log.NHFOAM", "log.blockMesh"):
+                if os.path.exists(os.path.join(c, f)):
+                    os.remove(os.path.join(c, f))
+            subprocess.run([os.path.join(c, "Allrun")], check=True)
+    elif cmd == "check":
+        c = os.path.join(root, "settle")
+        if os.path.exists(os.path.join(c, "log.NHFOAM")):
+            r = settle_check(c)
+            p = SETTLE
+            print("settle: t, bed rise [mm] (theory w_s C0 t/(1 - p - C0)), total solids/initial")
+            rate = p["ws"] * p["C0"] / (1 - p["por"] - p["C0"])
+            for ti, rise, front, tot in r[::2]:
+                print(f"  {ti:5.1f} {rise*1e3:7.3f} ({min(rate*ti, p['C0']*p['H']/(1-p['por']))*1e3:7.3f})  {tot/(p['C0']*p['H']):.6f}")
+        for n, nz in (("entrain", 20), ("entrain40", 40)):
+            c = os.path.join(root, n)
+            if os.path.exists(os.path.join(c, "log.NHFOAM")):
+                r = entrain_check(c, Nz=nz)
+                print(f"{n}: E {r['E']:.4e} m/s, equilibrium load {r['load_eq']:.4e} m")
+                for row in r["rows"]:
+                    print(f"  x {row['x']:5.2f}  load {row['load']:.4e} (march {row['load_ref']:.4e}, {row['load']/row['load_ref']-1:+.2%})  profile rms/max {row['rms']:.3%}  C1 {row['prof'][0]:.4e} ({np.interp(r['z'][0], r['zr'], row['ref']):.4e})")
+        c = os.path.join(root, "hump")
+        if os.path.exists(os.path.join(c, "log.NHFOAM")):
+            for o in hump_check(c):
+                print(f"hump t {o['t']:6.1f} (bed time {o['tm']:7.0f} s) crest {o['crest']:.3f} ({o['crest_ref']:.3f}) height {o['zmax']*1e3:.2f} mm volume {o['vol']*1e3:.4f} rms {o['rms']*1e3:.3f} mm")
+        if len(sys.argv) > 3:
+            plot(root, sys.argv[3])

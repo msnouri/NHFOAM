@@ -145,6 +145,22 @@ class nhWaveVelocityFvPatchVectorField
         bool layerAverage_;
 
         //- Target wave, constructed on first use
+        //- Absorption with the depth of each boundary column, sqrt(g/D),
+        //  and no flow through columns shallower than dryDepth (for
+        //  boundaries along which the depth varies or that reach land)
+        bool localDepth_;
+        scalar dryDepth_;
+
+        //- Bed elevation under each face (localDepth)
+        scalarField zbFace_;
+
+        //- Time scale of the running mean of the elevation residual that
+        //  the absorption leaves alone (0: none), its value and the time
+        //  index of its last update
+        scalar meanLevelTime_;
+        scalar meanLevel_;
+        label meanLevelIndex_;
+
         mutable autoPtr<regularWave> wavePtr_;
         mutable scalar gMag_;
 

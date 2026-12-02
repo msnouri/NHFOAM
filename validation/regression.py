@@ -109,6 +109,32 @@ def c_lock(case):
     stratified.lock(case, dict(stratified.LOCK, L=1.5, Nx=100, Nz=20, endTime=4.0), les=True)
 
 
+def c_current(case):
+    # waves on an opposing current over a slope (README 5.14), shortened
+    import wave_current
+    wave_current.shoal(case, -0.05, dict(wave_current.SHOAL, x1=3.0, x2=6.0, L=12.0, sponge=3.0,
+                                         endTime=16.0, ramp=4.0, dx=0.04, Nz=5, dt=0.02))
+
+
+def c_nest(case):
+    # a long wave from station records of eta and u (README 3, 6.23)
+    import nesting
+    nesting.synthetic(case)
+
+
+def c_sedsusp(case):
+    # pick-up, settling and mixing of suspended sediment (README 5.15), shortened
+    import sediment
+    sediment.entrain(case, dict(sediment.ENT, L=10.0, x0=2.0, endTime=30.0, ramp=5.0), Nz=10)
+
+
+def c_sedbed(case):
+    # bedload and bed change: a migrating hump (README 5.15), shortened
+    import sediment
+    sediment.hump(case, dict(sediment.HUMP, L=8.0, x0=3.0, dx=0.1, sig=0.6, endTime=50.0, ramp=10.0,
+                             morStart=25.0))
+
+
 def c_kw(case):
     wetdry.tingkirby(case, nz=10, dx=0.05, dt=0.01, nPeriods=1, breaking=False,
                      rans=dict(model="kOmegaLF"))
@@ -153,6 +179,10 @@ CASES = {
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "lock": (c_lock, 1e-6),
+    "current": (c_current, 1e-6),
+    "nest": (c_nest, 1e-6),
+    "sedsusp": (c_sedsusp, 1e-6),
+    "sedbed": (c_sedbed, 1e-6),
     "kw": (c_kw, 1e-5),
     "uplift": (c_uplift, 1e-8),
     "strip": (c_strip, 1e-4),
@@ -211,14 +241,16 @@ def fingerprint(case):
         s = np.loadtxt(sf, comments="#", ndmin=2)
         out["shore_max"] = float(s[:, 2].max())
         out["shore_end"] = float(s[-1, 2])
-    times = [d for d in os.listdir(case) if re.fullmatch(r"[0-9.]+", d) and float(d) > 0
-             and os.path.exists(os.path.join(case, d, "S"))]
-    if times:
-        S = internal(case, max(times, key=float), "S")
-        out["S_mean"] = float(S.mean())
-        out["S_std"] = float(S.std())
-        out["S_max"] = float(S.max())
-        out["S_min"] = float(S.min())
+    for name in ("S", "C", "bedChange"):
+        times = [d for d in os.listdir(case) if re.fullmatch(r"[0-9.]+", d) and float(d) > 0
+                 and os.path.exists(os.path.join(case, d, name))]
+        if times:
+            try:
+                F = internal(case, max(times, key=float), name)
+            except AttributeError:
+                continue                                    # uniform field
+            for k, v in (("mean", F.mean()), ("std", F.std()), ("max", F.max()), ("min", F.min())):
+                out[f"{name}_{k}"] = float(v)
     log = open(os.path.join(case, "log.NHFOAM")).read()
     v = re.findall(r"water volume change = ([-0-9.eE+]+)", log)
     if v:

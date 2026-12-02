@@ -44,6 +44,9 @@ Foam::regularWave::regularWave
     origin_(dict.getOrDefault<point>("origin", point::zero)),
     omega_(0),
     k_(0),
+    current_(dict.getOrDefault<vector>("current", Zero)),
+    currentRampTime_(0),
+    currentZ0_(dict.getOrDefault<scalar>("currentRoughness", 0)),
     uReturn_(Zero),
     secondOrder_(false),
     oneDirection_(true),
@@ -54,6 +57,9 @@ Foam::regularWave::regularWave
     timeSeries_(false),
     paddle_(false),
     series_(nullptr),
+    profileK_(0),
+    profileC_(0),
+    recordLevel_(1),
     linearRelation_(false),
     celerity_(0),
     timeShift_(0),
@@ -72,6 +78,9 @@ Foam::regularWave::regularWave
 
     direction_ /= mag(direction_);
 
+    current_.z() = 0;
+    currentRampTime_ = dict.getOrDefault<scalar>("currentRampTime", rampTime_);
+
     const word theory(dict.getOrDefault<word>("theory", "linear"));
 
     // Periodic domain: transverse wave numbers must fit the width
@@ -87,7 +96,7 @@ Foam::regularWave::regularWave
     periodicAxis /= max(mag(periodicAxis), SMALL);
     const vector normalAxis(periodicAxis.y(), -periodicAxis.x(), 0);
 
-    DynamicList<scalar> amp, omegas, ks, phases;
+    DynamicList<scalar> amp, omegas, ks, phases, sigmas;
     DynamicList<vector> dirs;
 
     // Linear component at an angle [rad] from the main direction
@@ -99,7 +108,7 @@ Foam::regularWave::regularWave
         const scalar phase
     )
     {
-        const scalar k = waveNumber(omega, h_, g_);
+        scalar k = waveNumber(omega, h_, g_);
 
         const scalar ca = Foam::cos(angle), sa = Foam::sin(angle);
         vector d
@@ -121,6 +130,21 @@ Foam::regularWave::regularWave
               + (dn < 0 ? -1 : 1)*Foam::sqrt(1 - sqr(s))*normalAxis;
         }
 
+        // Doppler shift on the current
+        const scalar Ud = current_ & d;
+        if (mag(Ud) > 0)
+        {
+            k = waveNumber(omega, h_, g_, Ud);
+            if (k < 0)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "The component of period " << twoPi/omega
+                    << " s is blocked by the current " << current_
+                    << exit(FatalIOError);
+            }
+        }
+        sigmas.append(omega - k*Ud);
+
         amp.append(a);
         omegas.append(omega);
         ks.append(k);
@@ -139,6 +163,7 @@ Foam::regularWave::regularWave
     if (theory == "linear")
     {
         addComponent(0.5*H_, omega_, 0, phase_);
+        k_ = ks[0];
 
         if (periodicWidth > 0)
         {
@@ -277,8 +302,67 @@ Foam::regularWave::regularWave
 
         const bool hasEta = dict.found("eta");
         paddle_ = dict.found("paddle");
+        const bool hasStations = dict.found("stations");
 
-        if (hasEta == paddle_)
+        if (hasStations)
+        {
+            // Records of a larger model at stations along the boundary
+            const PtrList<dictionary> sts(dict.lookup("stations"));
+            const label n = sts.size();
+
+            if (!n || hasEta || paddle_)
+            {
+                FatalIOErrorInFunction(dict)
+                    << "stations needs at least one station and replaces"
+                    << " eta and paddle" << exit(FatalIOError);
+            }
+
+            stEta_.setSize(n);
+            stPos_.setSize(n);
+            stS_.setSize(n);
+            const bool hasU = sts[0].found("u");
+            const bool hasV = sts[0].found("v");
+            if (hasU)
+            {
+                stU_.setSize(n);
+            }
+            if (hasV)
+            {
+                stV_.setSize(n);
+            }
+
+            forAll(sts, i)
+            {
+                stPos_[i] = sts[i].get<point>("position");
+                stPos_[i].z() = 0;
+                stEta_.set(i, Function1<scalar>::New("eta", sts[i]));
+                if (hasU)
+                {
+                    stU_.set(i, Function1<scalar>::New("u", sts[i]));
+                }
+                if (hasV)
+                {
+                    stV_.set(i, Function1<scalar>::New("v", sts[i]));
+                }
+            }
+
+            stAxis_ = n > 1 ? stPos_[n-1] - stPos_[0] : vector(1, 0, 0);
+            stAxis_ /= max(mag(stAxis_), SMALL);
+            forAll(stS_, i)
+            {
+                stS_[i] = (stPos_[i] - stPos_[0]) & stAxis_;
+                if (i && stS_[i] <= stS_[i-1])
+                {
+                    FatalIOErrorInFunction(dict)
+                        << "stations must be ordered along their line"
+                        << exit(FatalIOError);
+                }
+            }
+
+            Info<< "    records at " << n << " station(s): elevation"
+                << (hasU ? (hasV ? ", u and v" : " and u") : "") << endl;
+        }
+        else if (hasEta == paddle_)
         {
             FatalIOErrorInFunction(dict)
                 << "timeSeries needs either eta (a record of the surface"
@@ -286,7 +370,10 @@ Foam::regularWave::regularWave
                 << " displacement)" << exit(FatalIOError);
         }
 
-        series_ = Function1<scalar>::New(paddle_ ? "paddle" : "eta", dict);
+        if (!hasStations)
+        {
+            series_ = Function1<scalar>::New(paddle_ ? "paddle" : "eta", dict);
+        }
 
         const word relation(dict.getOrDefault<word>("velocity", "longWave"));
         if (relation == "linear")
@@ -301,6 +388,17 @@ Foam::regularWave::regularWave
         }
 
         celerity_ = dict.getOrDefault<scalar>("celerity", 0);
+        if (dict.found("profilePeriod"))
+        {
+            const scalar Tp = dict.get<scalar>("profilePeriod");
+            profileK_ = waveNumber(twoPi/Tp, h_, g_);
+            profileC_ = twoPi/(Tp*profileK_);
+            recordLevel_ = dict.getOrDefault<scalar>("recordLevel", 1);
+            Info<< "    velocity profile of a wave of period " << Tp
+                << " s (k h = " << profileK_*h_ << "), record "
+                << (recordLevel_ > 0 ? "of the depth mean" : "at a level")
+                << endl;
+        }
         timeShift_ = dict.getOrDefault<scalar>("timeShift", 0);
         scale_ = dict.getOrDefault<scalar>("scale", 1);
         verticalVelocity_ = dict.getOrDefault<bool>("verticalVelocity", true);
@@ -311,7 +409,7 @@ Foam::regularWave::regularWave
         const auto* tablePtr =
             dynamic_cast<const Function1Types::TableBase<scalar>*>
             (
-                series_.get()
+                hasStations ? &stEta_[0] : series_.get()
             );
 
         scalar t0 = 0, t1 = 0;
@@ -347,7 +445,8 @@ Foam::regularWave::regularWave
 
         Info<< "    time series of the "
             << (paddle_ ? "paddle displacement" : "surface elevation")
-            << " (" << series_->type() << ")";
+            << " (" << (hasStations ? stEta_[0].type() : series_->type())
+            << ")";
         if (tablePtr)
         {
             Info<< ", record from " << t0 << " to " << t1 << " s";
@@ -368,13 +467,37 @@ Foam::regularWave::regularWave
     ks_.transfer(ks);
     phases_.transfer(phases);
     dirs_.transfer(dirs);
+    sigmas_.transfer(sigmas);
+
+    if (mag(current_) > 0)
+    {
+        if (streamFunction_ || dict.getOrDefault<bool>("secondOrder", false))
+        {
+            FatalIOErrorInFunction(dict)
+                << "current is available with theory linear, irregular and"
+                << " timeSeries, and without secondOrder"
+                << exit(FatalIOError);
+        }
+        Info<< "    current " << current_;
+        if (currentZ0_ > 0)
+        {
+            Info<< ", logarithmic profile with roughness length "
+                << currentZ0_;
+        }
+        if (amp_.size() == 1)
+        {
+            Info<< ", wavelength " << twoPi/ks_[0] << " (intrinsic period "
+                << twoPi/sigmas_[0] << " s)";
+        }
+        Info<< endl;
+    }
 
     // Return current: minus the Stokes transport g a^2/(2c) over the depth
     if (!streamFunction_ && dict.getOrDefault<bool>("returnCurrent", true))
     {
         forAll(amp_, i)
         {
-            const scalar c = omegas_[i]/ks_[i];
+            const scalar c = sigmas_[i]/ks_[i];
             uReturn_ -= g_*sqr(amp_[i])/(2*c*h_)*dirs_[i];
         }
     }
@@ -429,6 +552,205 @@ Foam::scalar Foam::regularWave::waveNumber
     }
 
     return k;
+}
+
+
+Foam::scalar Foam::regularWave::waveNumber
+(
+    const scalar omega,
+    const scalar h,
+    const scalar g,
+    const scalar U
+)
+{
+    // F(k) = omega - k U - sqrt(g k tanh(k h)) = 0 by Newton iteration from
+    // the wave number without current; F' = -(U + cg) must stay negative
+    scalar k = waveNumber(omega, h, g);
+
+    for (label iter = 0; iter < 200; ++iter)
+    {
+        const scalar th = Foam::tanh(k*h);
+        const scalar sig = Foam::sqrt(g*k*th);
+        const scalar cg = 0.5*g*(th + k*h*(1 - sqr(th)))/sig;
+        const scalar dF = -(U + cg);
+
+        if (dF >= 0)
+        {
+            return -1;
+        }
+
+        const scalar dk = -(omega - k*U - sig)/dF;
+        k += dk;
+
+        if (k <= 0 || k > 1e6)
+        {
+            return -1;
+        }
+        if (mag(dk) < 1e-12*k)
+        {
+            return k;
+        }
+    }
+
+    return -1;
+}
+
+
+Foam::scalar Foam::regularWave::profileFactor(const scalar zb) const
+{
+    if (profileK_ <= 0)
+    {
+        return 1;
+    }
+
+    const scalar kh = profileK_*h_;
+    const scalar ref =
+        recordLevel_ > 0
+      ? Foam::sinh(kh)/kh
+      : Foam::cosh(kh*(1 + recordLevel_));
+
+    return Foam::cosh(profileK_*min(zb, 1.5*h_))/ref;
+}
+
+
+Foam::scalar Foam::regularWave::profileIntegral(const scalar zb) const
+{
+    if (profileK_ <= 0)
+    {
+        return zb;
+    }
+
+    const scalar kh = profileK_*h_;
+    const scalar ref =
+        recordLevel_ > 0
+      ? Foam::sinh(kh)/kh
+      : Foam::cosh(kh*(1 + recordLevel_));
+
+    return Foam::sinh(profileK_*min(zb, 1.5*h_))/(profileK_*ref);
+}
+
+
+Foam::scalar Foam::regularWave::currentProfile
+(
+    const scalar z1,
+    const scalar z2
+) const
+{
+    if (currentZ0_ <= 0)
+    {
+        return 1;
+    }
+
+    // u(z) = U ln(z/z0)/(ln(h/z0) - 1 + z0/h), zero below z0
+    const scalar z0 = currentZ0_;
+    const scalar norm = Foam::log(h_/z0) - 1 + z0/h_;
+    const scalar a = max(min(z1, h_), z0), b = max(min(z2, h_), z0);
+
+    if (b - a < 1e-9*h_)
+    {
+        return Foam::log(a/z0)/norm;
+    }
+
+    return
+        ((b*Foam::log(b/z0) - b) - (a*Foam::log(a/z0) - a))
+       /((max(z2, z1 + SMALL) - z1)*norm);
+}
+
+
+Foam::vector Foam::regularWave::current
+(
+    const scalar t,
+    const scalar z1,
+    const scalar z2
+) const
+{
+    scalar r = 1;
+    if (currentRampTime_ > 0 && t < currentRampTime_)
+    {
+        r = t <= 0 ? 0 : 0.5*(1 - Foam::cos(pi*t/currentRampTime_));
+    }
+
+    return r*currentProfile(z1, z2)*current_;
+}
+
+
+void Foam::regularWave::stationWeights
+(
+    const point& x,
+    label& i0,
+    label& i1,
+    scalar& w1
+) const
+{
+    const label n = stS_.size();
+    const scalar s = (x - stPos_[0]) & stAxis_;
+
+    i0 = 0;
+    i1 = 0;
+    w1 = 0;
+
+    if (n == 1 || s <= stS_[0])
+    {
+        return;
+    }
+    if (s >= stS_[n-1])
+    {
+        i0 = i1 = n - 1;
+        return;
+    }
+
+    label lo = 0, hi = n - 1;
+    while (hi - lo > 1)
+    {
+        const label mid = (lo + hi)/2;
+        (s >= stS_[mid] ? lo : hi) = mid;
+    }
+    i0 = lo;
+    i1 = hi;
+    w1 = (s - stS_[lo])/(stS_[hi] - stS_[lo]);
+}
+
+
+void Foam::regularWave::stationValues
+(
+    const point& x,
+    const scalar t,
+    scalar& eta,
+    vector& u
+) const
+{
+    label i0, i1;
+    scalar w1;
+    stationWeights(x, i0, i1, w1);
+
+    // The records hold on the line of the stations; away from it they
+    // arrive after the travel time of a long wave along the direction
+    const point xs((1 - w1)*stPos_[i0] + w1*stPos_[i1]);
+    const scalar c0 = celerity_ > 0 ? celerity_ : Foam::sqrt(g_*h_);
+    vector dx(x - xs);
+    dx.z() = 0;
+    const scalar tau = t + timeShift_ - (dx & direction_)/c0;
+
+    eta =
+        scale_
+       *((1 - w1)*stEta_[i0].value(tau) + w1*stEta_[i1].value(tau));
+
+    if (stU_.size())
+    {
+        u.x() = scale_*((1 - w1)*stU_[i0].value(tau) + w1*stU_[i1].value(tau));
+        u.y() = 0;
+        if (stV_.size())
+        {
+            u.y() =
+                scale_
+               *((1 - w1)*stV_[i0].value(tau) + w1*stV_[i1].value(tau));
+        }
+        u.z() = 0;
+    }
+    else
+    {
+        u = velocityFromEta(eta)*direction_;
+    }
 }
 
 
@@ -803,6 +1125,14 @@ Foam::scalar Foam::regularWave::eta(const point& x, const scalar t) const
 {
     if (timeSeries_)
     {
+        if (stEta_.size())
+        {
+            scalar e;
+            vector u;
+            stationValues(x, t, e, u);
+            return ramp(t)*e;
+        }
+
         return ramp(t)*seriesEta(recordTime(x, t));
     }
 
@@ -847,6 +1177,33 @@ Foam::vector Foam::regularWave::velocity(const point& x, const scalar t) const
     const scalar zb = max(x.z() - swl_ + h_, 0);
     const scalar r = ramp(t);
 
+    if (timeSeries_ && stEta_.size())
+    {
+        // Records at stations: w from continuity with the velocity along
+        // the direction, as below
+        scalar e, e1, e2;
+        vector u, u1, u2;
+        stationValues(x, t, e, u);
+
+        scalar w = 0;
+        if (verticalVelocity_)
+        {
+            stationValues(x, t + dtDiff_, e2, u2);
+            stationValues(x, t - dtDiff_, e1, u1);
+            const scalar D = max(h_ + e, 0.01*h_);
+            const scalar c =
+                profileK_ > 0
+              ? profileC_
+              : (celerity_ > 0 ? celerity_ : Foam::sqrt(g_*D));
+
+            w =
+                profileIntegral(min(zb, D))
+               *((u2 - u1) & direction_)/(2*dtDiff_*c);
+        }
+
+        return r*(profileFactor(zb)*u + vector(0, 0, w)) + current(t, zb, zb);
+    }
+
     if (timeSeries_)
     {
         const scalar tau = recordTime(x, t);
@@ -863,10 +1220,14 @@ Foam::vector Foam::regularWave::velocity(const point& x, const scalar t) const
             const scalar D = max(h_ + seriesEta(tau), 0.01*h_);
             const scalar c = celerity_ > 0 ? celerity_ : Foam::sqrt(g_*D);
 
-            w = min(zb, D)*dudt/c;
+            w =
+                profileIntegral(min(zb, D))*dudt
+               /(profileK_ > 0 ? profileC_ : c);
         }
 
-        return r*(u*direction_ + vector(0, 0, w));
+        return
+            r*(profileFactor(zb)*u*direction_ + vector(0, 0, w))
+          + current(t, zb, zb);
     }
 
     if (streamFunction_)
@@ -901,13 +1262,13 @@ Foam::vector Foam::regularWave::velocity(const point& x, const scalar t) const
         // cosh(k zb)/sinh(k h) and sinh(k zb)/sinh(k h) without overflow
         const scalar ep = Foam::exp(k*(zb - h_));
         const scalar em = Foam::exp(-k*(zb + h_));
-        const scalar aw = amp_[i]*omegas_[i]/(1 - Foam::exp(-2*k*h_));
+        const scalar aw = amp_[i]*sigmas_[i]/(1 - Foam::exp(-2*k*h_));
 
         uh += aw*(ep + em)*Foam::cos(th)*dirs_[i];
         w += aw*(ep - em)*Foam::sin(th);
     }
 
-    vector u(r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_);
+    vector u(r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_ + current(t, zb, zb));
 
     if (secondOrder_)
     {
@@ -939,7 +1300,11 @@ Foam::vector Foam::regularWave::velocity
     // vertical velocity linear): the value at mid-height is the average
     if (timeSeries_ || dz < SMALL*max(h_, scalar(1)))
     {
-        return velocity(point(x.x(), x.y(), 0.5*(zLow + zHigh)), t);
+        const scalar zm = 0.5*(z1 + z2);
+
+        return
+            velocity(point(x.x(), x.y(), 0.5*(zLow + zHigh)), t)
+          + current(t, z1, z2) - current(t, zm, zm);
     }
 
     const scalar r = ramp(t);
@@ -976,7 +1341,7 @@ Foam::vector Foam::regularWave::velocity
     {
         const scalar k = ks_[i];
         const scalar th = k*(dx & dirs_[i]) - omegas_[i]*t + phases_[i];
-        const scalar aw = amp_[i]*omegas_[i]/(1 - Foam::exp(-2*k*h_));
+        const scalar aw = amp_[i]*sigmas_[i]/(1 - Foam::exp(-2*k*h_));
 
         // Averages of exp(k (zb - h)) and exp(-k (zb + h)) over z1..z2
         scalar ep, em;
@@ -999,7 +1364,7 @@ Foam::vector Foam::regularWave::velocity
         w += aw*(ep - em)*Foam::sin(th);
     }
 
-    vector u(r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_);
+    vector u(r*(uh + vector(0, 0, w)) + sqr(r)*uReturn_ + current(t, z1, z2));
 
     if (secondOrder_)
     {

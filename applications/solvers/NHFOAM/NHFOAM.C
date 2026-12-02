@@ -74,6 +74,7 @@ Description
 #include "calculatedFvPatchFields.H"
 #include "fixedFluxPressureFvPatchScalarField.H"
 #include "localMin.H"
+#include "syncTools.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -92,6 +93,7 @@ int main(int argc, char *argv[])
     #include "createTimeControls.H"
     #include "initContinuityErrs.H"
     #include "createFields.H"
+    #include "createSediment.H"
     #include "createGauges.H"
     #include "CourantNo.H"
     #include "setInitialDeltaT.H"
@@ -150,6 +152,12 @@ int main(int argc, char *argv[])
         {
             #include "SEqn.H"
         }
+
+        if (sedimentOn)
+        {
+            #include "sediment.H"
+        }
+
 
         #include "endTimeStep.H"
 

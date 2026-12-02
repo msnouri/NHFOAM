@@ -219,8 +219,17 @@ class regularWave
         scalarList amp_;
         scalarList omegas_;
         scalarList ks_;
+
+        //- Intrinsic angular frequencies omega - k.U (omega without current)
+        scalarList sigmas_;
         scalarList phases_;
         vectorList dirs_;
+
+        //- Steady current under the waves, its start-up time and the
+        //  roughness length of a logarithmic profile (0: uniform)
+        vector current_;
+        scalar currentRampTime_;
+        scalar currentZ0_;
 
         //- Return current of the linear components (at full ramp)
         vector uReturn_;
@@ -270,6 +279,23 @@ class regularWave
 
         //- Elevation or paddle displacement against the record time
         autoPtr<Function1<scalar>> series_;
+
+        //- Records at stations along the boundary (nesting): elevation,
+        //  velocity components along x and y (optional), positions and
+        //  the coordinate of each station along their line
+        PtrList<Function1<scalar>> stEta_;
+        PtrList<Function1<scalar>> stU_;
+        PtrList<Function1<scalar>> stV_;
+        List<point> stPos_;
+        scalarList stS_;
+        vector stAxis_;
+
+        //- Vertical profile of the recorded velocity: wave number of the
+        //  cosh profile (0: uniform), its phase speed, and the level of
+        //  the record as a fraction of the depth (-1..0; 1: depth mean)
+        scalar profileK_;
+        scalar profileC_;
+        scalar recordLevel_;
 
         //- Linear relation u = eta sqrt(g/h) (otherwise the long-wave one)
         bool linearRelation_;
@@ -326,6 +352,34 @@ class regularWave
         //- Depth-uniform velocity of the time series at the record time tau
         scalar seriesVelocity(const scalar tau) const;
 
+        //- Stations on both sides of x and the weight of the second
+        void stationWeights
+        (
+            const point& x,
+            label& i0,
+            label& i1,
+            scalar& w1
+        ) const;
+
+        //- Record time, elevation and horizontal velocity of the records
+        //  at stations for the point x and the model time t (+ dt)
+        void stationValues
+        (
+            const point& x,
+            const scalar t,
+            scalar& eta,
+            vector& u
+        ) const;
+
+        //- Factor on the recorded horizontal velocity at the height zb
+        //  above the bottom, and its integral from the bottom to zb
+        scalar profileFactor(const scalar zb) const;
+        scalar profileIntegral(const scalar zb) const;
+
+        //- Factor of the current profile, averaged over the heights z1..z2
+        //  above the bottom
+        scalar currentProfile(const scalar z1, const scalar z2) const;
+
 
 public:
 
@@ -381,6 +435,26 @@ public:
         label nComponents() const
         {
             return amp_.size();
+        }
+
+        //- Wave number of a component of angular frequency omega on a
+        //  current of speed U along its direction:
+        //  (omega - k U)^2 = g k tanh(k h); negative if the wave is blocked
+        static scalar waveNumber
+        (
+            const scalar omega,
+            const scalar h,
+            const scalar g,
+            const scalar U
+        );
+
+        //- Steady current at the height zb above the bottom (averaged over
+        //  z1..z2 in the second form), with its start-up ramp
+        vector current(const scalar t, const scalar z1, const scalar z2) const;
+
+        const vector& currentValue() const
+        {
+            return current_;
         }
 
         //- Return current at full ramp

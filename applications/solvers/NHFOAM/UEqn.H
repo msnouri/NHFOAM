@@ -68,7 +68,7 @@ tmp<fvVectorMatrix> tUEqn
 fvVectorMatrix& UEqn = tUEqn.ref();
 
 // Buoyancy of the density stratification (Boussinesq)
-if (stratified)
+if (stratified || (sedimentOn && sedDensityCoupling))
 {
     UEqn -= (rhoPrime*g)();
 }

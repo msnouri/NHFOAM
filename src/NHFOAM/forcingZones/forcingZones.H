@@ -99,6 +99,9 @@ class forcingZone
         scalar swl_;
         autoPtr<regularWave> wave_;
 
+        //- Current that a sponge relaxes to (default none)
+        vector current_;
+
 
 public:
 
