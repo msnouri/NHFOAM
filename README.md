@@ -181,7 +181,9 @@ viscosity of Kennedy et al. 2000; 6.7) is `persistence threshold;
 viscosity kennedy; betaFinal 0.15; Tstar 5; delta 1.2;`. The parts are
 described in turn.
 
-A column starts breaking when ∂η/∂t > α√(gD) (Smit, Zijlema &
+For breaking that is limited by steepness, in deep water or on an opposing
+current, `onset slope` starts it where the front is steeper than `slopeOn`
+(0.3; 6.25). A column starts breaking when ∂η/∂t > α√(gD) (Smit, Zijlema &
 Stelling 2013; α = 0.6, and 0.4 by default with one layer, with which the
 fronts steepen later, 6.17), or optionally when the horizontal velocity of its surface
 cell in the direction of propagation exceeds B_k C (kinematic onset after
@@ -1963,6 +1965,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | large-eddy simulation of a stratified shear flow in a vertical plane, against the numbers of the paper | Zhou et al. (2017) | 6.21 |
 | a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
 | suspended load over a loose bed and the migration of three trenches, with van Rijn's closures | van Rijn (1986, 1987), points digitized for ANUGA | 6.24 |
+| monochromatic waves on an opposing current in a narrowing channel, up to blocking | Chawla & Kirby (2002), Fig. 8 read from the vector graphics | 6.25 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -3963,6 +3966,89 @@ the bed and the bottom cell; and the absence of flow separation at the 1:3
 slope. A k–ε or k–ω closure for the flow over the trench is the next
 step.
 
+### 6.25 Waves on a strong opposing current, up to blocking: Chawla & Kirby (2002)
+
+A flume 0.6 m wide and 0.5 m deep narrows to 0.36 m over 2.8 m
+(x = −2.8 to 0) and stays narrow for 4.9 m. A discharge of 0.095 m³/s runs
+against the waves: 0.32 m/s in the wide part and 0.53 m/s in the narrow
+one. Twelve monochromatic tests with breaking, T = 1.2, 1.3 and 1.4 s and
+H = 3.3 to 14.1 cm at the first gauge (x = −5.2 m). Linear waves of 1.2 s
+are blocked at x = −0.53 m and waves of 1.3 s at −0.16 m; waves of 1.4 s
+pass. The measured wave heights are the 29 circles of each panel of Fig. 8
+of the paper, read from its vector graphics
+(`validation/digitize_chawla2002.py`).
+
+Set-up (`validation/wave_blocking.py`): one cell across, with the false
+wall as the side of the mesh, Δx = 2.5 cm, 10 layers, Δt = 0.01 s, 60
+periods after a start-up of 20 s (11 min a test). The wavemaker at
+x = −9 m makes the wave on the current and lets the current out
+(`meanLevelTime`). A sponge with the current as its target closes the
+narrow channel at 5 to 9 m and holds the level. The paddle of the
+experiment stood at −15.2 m. Wave heights by zero-upcrossings, as in the
+paper, over the last 30 periods, relative to the height at x = −5.2 m.
+
+The breaking model of NHFOAM is for depth-limited breaking: its onset
+∂η/∂t > α√(gD) is never reached in 0.5 m of water, and without breaking a
+wave of 3.3 cm grows to 2.8 times its height and passes 2 m beyond the
+blocking point. The kinematic onset did not work either, because the 5 cm
+surface layer does not resolve the crest velocity. A third onset was
+added for breaking that is limited by steepness: a front steeper than
+`slopeOn` (`onset slope`). The runs use it with an eddy viscosity and no
+hydrostatic front:
+
+```c++
+breaking { model eddyViscosity; onset slope; slopeOn 0.3;
+           persistence wave; viscosity depth; nufac 0.03; }
+```
+
+`nufac 0.03` is a mixing length of 9 cm. The two numbers were chosen on
+tests 3 and 6 and kept for the other ten.
+
+![waves blocked by a current](doc/figures/wave_blocking.png)
+
+*Wave height along the flume. Grey: the narrowing part; dotted: the
+blocking point of linear waves.*
+
+| test | T | H₁ | largest H/H₁, model (measured) | H/H₁ at x = 2.6 m | rms difference for x ≤ 0 | all gauges |
+|---|---|---|---|---|---|---|
+| 3 | 1.2 s | 3.3 cm | 2.23 (2.34) | 0.66 (0.11) | 0.31 | 0.48 |
+| 4 | 1.2 s | 6.6 cm | 1.67 (1.71) | 0.18 (0.07) | 0.06 | 0.36 |
+| 5 | 1.2 s | 9.5 cm | 1.61 (1.44) | 0.11 (0.62) | 0.10 | 0.31 |
+| 6 | 1.2 s | 12.6 cm | 1.61 (1.16) | 0.05 (0.69) | 0.21 | 0.36 |
+| 9 | 1.3 s | 5.7 cm | 2.04 (2.12) | 1.12 (1.21) | 0.05 | 0.27 |
+| 10 | 1.3 s | 8.4 cm | 1.75 (1.70) | 0.52 (1.03) | 0.06 | 0.19 |
+| 11 | 1.3 s | 10.4 cm | 1.74 (1.53) | 1.00 (0.96) | 0.08 | 0.18 |
+| 12 | 1.3 s | 13.0 cm | 1.68 (1.33) | 1.19 (0.83) | 0.13 | 0.28 |
+| 15 | 1.4 s | 7.1 cm | 1.98 (2.03) | 1.51 (1.59) | 0.08 | 0.13 |
+| 16 | 1.4 s | 9.6 cm | 1.75 (1.69) | 1.24 (1.33) | 0.05 | 0.12 |
+| 17 | 1.4 s | 11.7 cm | 1.70 (1.59) | 1.32 (1.16) | 0.06 | 0.12 |
+| 18 | 1.4 s | 14.1 cm | 1.66 (1.46) | 1.34 (0.97) | 0.08 | 0.26 |
+
+What the model has:
+
+- *The growth on the strengthening current.* Up to the narrow channel the
+  rms difference is 0.05 to 0.10 of H₁ in nine of the twelve tests, for
+  wave heights that double. The largest height is within 5% of the
+  measured one in tests 3, 4, 9, 10, 15 and 16.
+- *Blocking.* The small waves of 1.2 s (tests 3 and 4) lose their height
+  over half a metre at the blocking point, 0.3 to 0.5 m before the
+  measured drop. The 1.4 s waves pass and decay along the channel as
+  measured (rms 0.12 to 0.13 in tests 15 to 17).
+
+What it does not have:
+
+- *The steepest waves.* In tests 5, 6, 11, 12, 17 and 18 the peak is 7 to
+  40% too high:
+  the eddy viscosity takes too little out of waves that already break in
+  the wide part of the flume, where 14 to 21% of the height is lost
+  before the first gauge in tests 6, 12 and 18.
+- *The shift to longer periods.* In tests 5 and 6 the measured waves pass
+  the blocking point with 0.6 of H₁, because sideband instability moves
+  their energy to 1.4 s on the 12 m between the paddle and the inlet. In
+  the model, with 6 m and a wave of one frequency, they are blocked.
+- *Beyond the blocking point* the model keeps 0.2 to 0.7 of H₁ in tests 3
+  and 4 where 0.1 was measured, with periods near 1.37 s.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -4033,9 +4119,12 @@ step.
 - **Currents and nesting** (5.14, 6.22, 6.23). The current of a wave
   boundary is uniform or logarithmic over the depth and steady, and
   `streamFunction` waves and the second-order long waves do not take one.
-  Waves on a current have been compared with linear theory, not with a
-  flume: wave blocking and the change of the breaking criterion on a
-  current are untested. A nested boundary takes the parent's records as
+  On the strong opposing current of Chawla & Kirby (2002) the growth of
+  the waves and the blocking of small waves are right, but the breaking
+  of steep waves on the current is too weak and the shift to longer
+  periods is absent (6.25). Breaking that is limited by steepness has an
+  onset by the front slope with two numbers set on that flume, not a
+  closure. A nested boundary takes the parent's records as
   they are: depth-uniform velocities, or the cosh profile of one period,
   so short waves from a Boussinesq parent lose their vertical structure
   and the nest hands on the parent's errors (6.23). The nesting is one-way.
@@ -4141,8 +4230,10 @@ Next:
    concentration profiles of the pick-up flume from the papers; then a dam
    break over a mobile bed, a beach profile under waves, graded sediment
    and a slope effect on the threshold.
-4. Waves on a current against a flume (blocking, breaking on a current),
-   and a nested case from a SWAN computation.
+4. Breaking limited by steepness (deep water, opposing currents): a
+   dissipation that fits the steep tests of 6.25, the full flume length
+   with the sideband instability, and the random-wave tests of that paper.
+   A nested case from a SWAN computation.
 5. Stratified flows: a 3D LES of a stratified shear layer on a cluster
    (Zhou et al. 2017) and a second scalar (temperature).
 6. Vegetation and porous structures: a canopy turbulence closure, the 3D
@@ -4255,6 +4346,8 @@ Next:
 - Shi, F., Kirby, J.T., Harris, J.C., Geiman, J.D., Grilli, S.T. (2012). A
   high-order adaptive time-stepping TVD solver for Boussinesq modeling of
   breaking waves and coastal inundation. *Ocean Modelling* 43–44, 36–51.
+- Chawla, A., Kirby, J.T. (2002). Monochromatic and random wave breaking at
+  blocking points. *J. Geophys. Res.* 107 (C7), 3067.
 - Bretherton, F.P., Garrett, C.J.R. (1968). Wavetrains in inhomogeneous
   moving media. *Proc. R. Soc. Lond. A* 302, 529–554.
 - van Rijn, L.C. (1984). Sediment transport, part I: bed load transport;

@@ -132,9 +132,49 @@
                     C = sumEtaT/sumSlope;
                     dir /= mag(dir);
                     un = ux[coli]*dir.x() + uy[coli]*dir.y();
+
+                    if (brkCurrentFrame)
+                    {
+                        // On a current the criterion holds in the frame
+                        // that moves with it: the depth-averaged velocity
+                        // of the column is taken off both sides (for
+                        // waves that are not long, k h > 2 or so, where
+                        // the depth average of the orbital velocity is
+                        // small)
+                        vector um(Zero);
+                        scalar vol = 0;
+                        for (const label ci : columns.columnCells()[coli])
+                        {
+                            um += mesh.V()[ci]*U[ci];
+                            vol += mesh.V()[ci];
+                        }
+                        const scalar umn = (um & dir)/max(vol, VSMALL);
+                        un -= umn;
+                        C -= umn;
+                    }
                 }
 
                 onset[coli] = (un > brkBkin*C);
+            }
+        }
+        else if (slopeOnset)
+        {
+            // Steepness-limited breaking (deep water, opposing currents):
+            // the front of the wave is steeper than slopeOn
+            const volVectorField gradEta(fvc::grad(eta));
+            const scalarField gx
+            (
+                columns.columnValues(gradEta.primitiveField().component(0))
+            );
+            const scalarField gy
+            (
+                columns.columnValues(gradEta.primitiveField().component(1))
+            );
+            forAll(onset, coli)
+            {
+                onset[coli] =
+                    etaT[coli] > 0
+                 && Foam::sqrt(sqr(gx[coli]) + sqr(gy[coli])) > brkSlopeOn;
             }
         }
         else

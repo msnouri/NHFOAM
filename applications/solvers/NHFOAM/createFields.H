@@ -383,12 +383,16 @@ const scalar volume0 =
 //     breaking
 //     {
 //         model       HFA;    // none | HFA | eddyViscosity | hybrid
-//         onset       etaT;   // etaT | kinematic
+//         onset       etaT;   // etaT | kinematic | slope (front steeper
+//                             //   than slopeOn 0.3: steepness-limited
+//                             //   breaking in deep water or on a current)
 //         alpha       0.6;    // onset: d(eta)/dt > alpha sqrt(g D); default
 //                             //   0.6, with a single layer 0.4
 //         Bkin        0.85;   // kinematic onset: u_s.n > Bkin C, crest
 //         crestSlope  0.01;   //   speed C from the front faces steeper
 //                             //   than crestSlope (updateBreaking.H)
+//         currentFrame no;    //   yes: both in the frame of the depth-
+//                             //   averaged velocity (waves on a current)
 //         beta        0.3;    // persistence: d(eta)/dt > beta sqrt(g D)
 //         viscosity   depth;  // eddy viscosity of the models
 //                             //   eddyViscosity and hybrid: depth
@@ -465,14 +469,20 @@ const word breakingOnset
     breakingDict.getOrDefault<word>("onset", "etaT")
 );
 
-if (breakingOnset != "etaT" && breakingOnset != "kinematic")
+if
+(
+    breakingOnset != "etaT" && breakingOnset != "kinematic"
+ && breakingOnset != "slope"
+)
 {
     FatalIOErrorInFunction(nhProperties)
         << "Unknown breaking onset " << breakingOnset
-        << ". Valid: etaT kinematic" << exit(FatalIOError);
+        << ". Valid: etaT kinematic slope" << exit(FatalIOError);
 }
 
 const bool kinematicOnset(breakingOnset == "kinematic");
+const bool slopeOnset(breakingOnset == "slope");
+const scalar brkSlopeOn(breakingDict.getOrDefault<scalar>("slopeOn", 0.3));
 // Onset: 0.6 (Smit et al. 2013); with a single layer the fronts steepen
 // later and 0.4 is the default (README 6.17)
 label brkLayers = 0;
@@ -486,6 +496,10 @@ const scalar hfaAlpha
     breakingDict.getOrDefault<scalar>("alpha", brkLayers == 1 ? 0.4 : 0.6)
 );
 const scalar brkBkin(breakingDict.getOrDefault<scalar>("Bkin", 0.85));
+const bool brkCurrentFrame
+(
+    breakingDict.getOrDefault<bool>("currentFrame", false)
+);
 const scalar brkCrestSlope
 (
     breakingDict.getOrDefault<scalar>("crestSlope", 0.01)

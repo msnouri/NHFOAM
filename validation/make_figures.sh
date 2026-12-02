@@ -259,6 +259,8 @@ python3 wave_current.py island ${WC:-/home/claude/runs_wc}/island \
     $OUT/current_island.png
 # sediment tests (README 5.15): sediment.py build <dir>
 python3 sediment.py check ${SED:-/home/claude/runs_sed} $OUT/sediment_tests.png
+# waves blocked by a current (README 6.25): digitize_chawla2002.py <pdf> <dir>, wave_blocking.py build <dir>
+python3 wave_blocking.py check ${CK:-/home/claude/runs_ck} $OUT/wave_blocking.png
 # van Rijn's flume experiments (README 6.24): van_rijn.py build <dir>
 python3 van_rijn.py check ${VR:-/home/claude/runs_vr} $OUT/sediment_van_rijn.png
 # nesting in FUNWAVE-TVD (README 6.23): nesting.py mk <dir>, nesting.py hilo <dir>/hilo

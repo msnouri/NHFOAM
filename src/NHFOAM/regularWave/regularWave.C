@@ -134,8 +134,12 @@ Foam::regularWave::regularWave
         const scalar Ud = current_ & d;
         if (mag(Ud) > 0)
         {
-            k = waveNumber(omega, h_, g_, Ud);
-            if (k < 0)
+            const scalar kU = waveNumber(omega, h_, g_, Ud);
+            if (kU > 0)
+            {
+                k = kU;
+            }
+            else if (a > 0)
             {
                 FatalIOErrorInFunction(dict)
                     << "The component of period " << twoPi/omega
