@@ -151,6 +151,11 @@ class nhWaveVelocityFvPatchVectorField
         bool localDepth_;
         scalar dryDepth_;
 
+        //- Keep the discharge of the target: its velocity times
+        //  depth/(actual depth of the boundary column), for the inflow of
+        //  a river where friction raises the water level
+        bool fixedDischarge_;
+
         //- Bed elevation under each face (localDepth)
         scalarField zbFace_;
 

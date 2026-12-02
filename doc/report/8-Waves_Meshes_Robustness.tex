@@ -2014,7 +2014,34 @@ of bed time and kept its height. The last test showed that the cell-centre
 velocity of the momentum equation deviates from the discharge of a column
 by 0.2 times the bed slope, which through $u^3$ acts as a down-slope
 transport. The transport formulas therefore take the velocity from the
-face fluxes. The module has not yet been compared with measurements.
+face fluxes.
+
+Two flume experiments of van Rijn were then run with his own closures: the
+parabolic-constant mixing coefficient with the factor $\beta$, the skin
+friction from the depth-averaged velocity, the reference concentration or
+the pick-up function, and his bedload formula \citep{vanrijn1984,vanrijn1986}.
+The measured points are those digitized for the validation tests of ANUGA.
+In clear water flowing onto a loose bed (0.25 m, 0.67 m/s, 230 $\mu$m) the
+suspended load developed along the flume as measured, with ratios to the
+load at 40 depths within 0.05 of the measured ones, but its level was three
+times the measured one with the pick-up function and five times with the
+reference concentration (Figure~\ref{fig:vanrijn}a). In three trenches
+across a sand-laden flow (0.39 m, 0.51 m/s, 160 $\mu$m, 15 hours) the
+deposition front was 0.2 to 0.7 m ahead of the measured one after 3 to 4 m
+of travel, and the depression that remained was about half as deep as the
+measured one, so the rms difference was 28 to 41 mm for depths of 80 to
+100 mm (Figure~\ref{fig:vanrijn}b--d). With the loads scaled to the
+measured feed the depression reached two thirds of the measured depth. The
+model fills the trench too fast, and the cause has not been identified.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{sediment_van_rijn.pdf}
+\caption{Flume experiments of van Rijn. (a) Suspended load in clear water
+over a loose bed. (b--d) Bed of three trenches after 15 hours.}
+\label{fig:vanrijn}
+\end{figure}
+
 
 \begin{figure}[!htbp]
 \centering
@@ -2054,13 +2081,13 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-two short
+\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-three short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets and with the blended convection scheme, the
-$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a bottom uplift and the triangulated beach) and compares
+$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and

@@ -351,11 +351,11 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs twenty-two short cases (about
+*Tests.* `validation/regression.py <workDir>` runs twenty-three short cases (about
 5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -581,6 +581,17 @@ sediment                     // suspended load, bedload and bed change
     // reposeAngle 32;       // avalanching above this slope [deg]
     // erodibleRange (5 1e9); thickness 0.1;   loose bed in a range of x
     // densityCoupling yes;  // the suspension drives the flow
+    // van Rijn's method (6.24):
+    // skinFriction depthAveraged;  u*' = sqrt(g) u/C', C' = 18 log(12 D/ks)
+    // referenceHeight 0.0125;      level a of the reference concentration
+    // pickupHeight 4.6e-4;         bed level of the pick-up function
+    // beta vanRijn; betaMax 1.5;   factor on the channel mixing
+    // pickupFactor 1; bedloadFactor 1;   calibration factors
+}
+
+channelMixing                // eddy viscosity of an open-channel flow:
+{                            // kappa u* z (1 - z/D) below mid-depth,
+    ks          0.025;       // kappa u* D/4 above (van Rijn 1984)
 }
 
 vegetation                   // rigid stems: drag and inertia on the flow
@@ -687,6 +698,14 @@ T = θ/θ_cr − 1. The pick-up is E = 0.00033 √((s − 1) g d₅₀) D*^0.3 T
 c_a = 0.015 (d₅₀/a) T^1.5/D*^0.3 at the height a. With `reference` the
 deposition takes the concentration at a, from the bottom cell with the Rouse
 profile, so the load does not depend on the height of the bottom cell.
+Between the level a and the centre z₁ of the bottom cell the flux is
+constant, which with the Rouse profile (ratio R = c(a)/c(z₁) at
+equilibrium) gives the net flux into the cell: w_s (c_a − R C₁)/(R − 1) for
+the reference concentration, and E/R − w_s C₁ for the pick-up function
+with `pickupHeight`. `skinFriction depthAveraged` takes u*′ from the
+depth-averaged velocity and C′ = 18 log(12 D/k_s), as van Rijn does, so it
+does not depend on the layers. With `channelMixing` the sediment mixes
+with β times that eddy viscosity, β = 1 + 2 (w_s/u*)² up to `betaMax`.
 `cohesive` has E = M (τ_b/τ_ce − 1)/ρ_s and deposition below τ_cd. The
 bedload is 8 (θ − θ_cr)^1.5 √((s − 1) g d₅₀³) (Meyer-Peter & Müller), van
 Rijn's 0.053 √((s − 1) g) d₅₀^1.5 T^2.1/D*^0.3, or A |u|^(m−1) u with the
@@ -729,6 +748,8 @@ that reach it, and a `sponge` zone takes `current` as its target velocity.
 entries of `nhWaveVelocity`:
 
 ```c++
+fixedDischarge  yes;     // target velocity times depth/(actual depth): the
+                         // discharge of a river inflow
 meanLevelTime   20;      // the absorption leaves the mean level of the
                          // patch alone (running mean over this time): for
                          // the inflow of a current against friction
@@ -1541,7 +1562,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): twenty-two
+- **Regression suite** (`validation/regression.py`, section 2): twenty-three
   short cases against stored references; the parallel runs of its three
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme) match the serial ones to 2·10⁻⁷ m, the restarted runs
@@ -1941,6 +1962,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | vegetation and porous structures against measurements and the NHWAVE curves of the papers | Dubi & Tørum (1997), Løvås & Tørum (2001), Liu et al. (1999), Hieu & Tanimoto (2006); Ma et al. (2013, 2014) | 6.20 |
 | large-eddy simulation of a stratified shear flow in a vertical plane, against the numbers of the paper | Zhou et al. (2017) | 6.21 |
 | a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
+| suspended load over a loose bed and the migration of three trenches, with van Rijn's closures | van Rijn (1986, 1987), points digitized for ANUGA | 6.24 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -3857,6 +3879,90 @@ gauge and the first rise of the currents arrive on time. The ADCP records
 are 6 min samples, so their largest values are lower bounds. A finer grid
 and more layers are for a cluster.
 
+### 6.24 Sediment against van Rijn's flume experiments, with his closures
+
+Two Delft Hydraulics experiments, run with van Rijn's own method
+(`validation/van_rijn.py`): the parabolic-constant mixing coefficient
+(`channelMixing`) with the factor β, the skin friction from the
+depth-averaged velocity with k_s′ = 3 d₉₀, his Shields curve, the reference
+concentration or the pick-up function, and his bedload formula. The flow
+runs on the bed slope of the uniform flow, with the discharge at the inflow
+(`fixedDischarge`), the level at the outflow and a bed stress from the log
+law with the roughness of the experiment. 20 layers, Δx = 5 and 10 cm. The
+measured points are those digitized for the validation tests of ANUGA
+(anuga-community/anuga_core) from scans of the papers. The papers themselves were not at hand, so the
+scales of the measurements rest on that digitization.
+
+![van Rijn's flume experiments](doc/figures/sediment_van_rijn.png)
+
+*(a) Suspended load in clear water flowing onto a loose bed. (b–d) Bed of
+three trenches after 15 hours.*
+
+**Flow.** In the pick-up flume (0.25 m, 0.67 m/s, k_s = 1 cm) the velocity
+profile is the log law to within 3% in the lowest five layers, the depth is
+uniform within 2 mm along 16 m, and u* = 0.051 m/s (measured 0.048).
+
+**Pick-up flume (van Rijn 1986, pick-up paper, Fig. 3).** Clear water flows
+onto a bed of 230 μm sand; the suspended load was measured 4, 10, 20 and 40
+depths downstream.
+
+| x/d | 4 | 10 | 20 | 40 |
+|---|---|---|---|---|
+| measured load [kg/s/m] | 0.018 | 0.031 | 0.039 | 0.048 |
+| pick-up function at 2 d₅₀ | 0.062 | 0.093 | 0.119 | 0.142 |
+| reference concentration at a = 5 mm | 0.133 | 0.176 | 0.212 | 0.243 |
+| relative to 40 depths: measured | 0.38 | 0.64 | 0.80 | 1 |
+| pick-up function | 0.43 | 0.65 | 0.84 | 1 |
+| reference concentration | 0.55 | 0.72 | 0.87 | 1 |
+
+The load develops along the flume as measured: with the pick-up function
+the ratios to the load at 40 depths are within 0.05. **The level is three
+times the measured one with the pick-up function and five times with the
+reference concentration.** Van Rijn's (1984) formulas give 0.22 kg/s/m for
+this uniform flow, which the reference-concentration run approaches, so
+the model does what the formulas say and the formulas are far above this
+flume. The ANUGA test reports the same of a reference-concentration
+closure (seven times the measured load). The bed level of the pick-up
+function (2 d₅₀) is an assumption.
+
+**Trenches (van Rijn 1986, suspended-sediment paper, Fig. 16; 1987).** A
+flow of 0.39 m and 0.51 m/s over 160 μm sand, fed with 0.03 kg/s/m of
+suspended load and 0.01 kg/s/m of bedload, crosses a trench 15 to 17.5 cm
+deep with side slopes of 1:3, 1:7 and 1:10. `morFac 90`, a flume of 32 m.
+For the approach flow van Rijn's formulas give 0.045 and 0.005 kg/s/m, and
+the model has 0.040 and 0.005. A second set of runs scales the reference
+concentration and the bedload to the measured feed
+(`pickupFactor 0.75`, `bedloadFactor 1.92`).
+
+| after 15 h | front of the deposit (bed 3 cm deep) | deepest point | mean depth at the measured points | rms difference |
+|---|---|---|---|---|
+| test 1, measured | 4.46 m | 100 mm | 75 mm | |
+| van Rijn's formulas | 5.15 m | 56 mm | 36 mm | 41 mm |
+| scaled to the feed | 5.38 m | 73 mm | 41 mm | 37 mm |
+| test 2, measured | 4.47 m | 82 mm | 63 mm | |
+| van Rijn's formulas | 4.67 m | 40 mm | 32 mm | 34 mm |
+| scaled to the feed | 4.94 m | 53 mm | 36 mm | 27 mm |
+| test 3, measured | 4.59 m | 79 mm | 57 mm | |
+| van Rijn's formulas | 5.22 m | 43 mm | 30 mm | 28 mm |
+| scaled to the feed | 5.48 m | 56 mm | 34 mm | 24 mm |
+
+The model has the migration: the upstream part of the trench fills to the
+old bed level, a deposition front moves 3 to 4 m downstream, and the bed
+downstream of the trench erodes into a long depression. The front is 0.2
+to 0.7 m ahead of the measured one (0.5 to 0.9 m with the scaled loads).
+**The depression that remains is about half as deep as the measured one**
+(two thirds with the scaled loads), in all three tests, so the rms
+difference is 24 to 41 mm for depths of 80 to 100 mm. The model fills the
+trench too fast. With 12 layers instead of 20 the approach load is 16%
+higher and test 1 is worse (rms 58 mm), so the result also depends on the
+layers through the bed exchange. Candidates for the cause, none of them
+tested: the mixing coefficient follows the local friction velocity, which
+drops in the trench, while the turbulence of the approach flow and of the
+shear layer behind the upstream slope persists there; the exchange between
+the bed and the bottom cell; and the absence of flow separation at the 1:3
+slope. A k–ε or k–ω closure for the flow over the trench is the next
+step.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -3941,9 +4047,12 @@ and more layers are for a cluster.
   turbulence damping by the suspension. The pick-up acts on the height of
   the bottom cell (4.6% in the load with 20 layers) unless the reference
   concentration with its Rouse correction is used. Bed changes are first
-  order in time and explicit. **The module has been tested against
-  solutions with known answers only, not yet against measurements** (a
-  trench, a net entrainment test, a dam break over a mobile bed are next).
+  order in time and explicit. **Against van Rijn's flume experiments (6.24) the
+  module is not yet good:** the suspended load in clear water over a loose
+  bed develops over the right length but is three to five times the
+  measured one, and a trench across a sand-laden flow migrates as measured
+  but fills about twice as fast. The bed exchange depends on the height of
+  the bottom cell (16% in the load between 12 and 20 layers).
   The avalanching and the cohesive pick-up have not been tested at all.
 - **Vegetation and porous structures** (5.12, 6.20). Stems are rigid,
   there is no turbulence production by stems or stones, the convective
@@ -4027,9 +4136,11 @@ Next:
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
    unstructured meshes, and a time scheme that damps short waves less
    than backward does.
-3. Sediment against measurements: van Rijn's trench and net entrainment
-   tests, a dam break over a mobile bed, a beach profile under waves; then
-   graded sediment and a slope effect on the threshold.
+3. Sediment: the trench tests of 6.24 with a k–ε or k–ω closure for the
+   flow, a bed exchange that does not depend on the layers, the measured
+   concentration profiles of the pick-up flume from the papers; then a dam
+   break over a mobile bed, a beach profile under waves, graded sediment
+   and a slope effect on the threshold.
 4. Waves on a current against a flume (blocking, breaking on a current),
    and a nested case from a SWAN computation.
 5. Stratified flows: a 3D LES of a stratified shear layer on a cluster
@@ -4149,6 +4260,15 @@ Next:
 - van Rijn, L.C. (1984). Sediment transport, part I: bed load transport;
   part II: suspended load transport. *J. Hydraul. Eng.* 110, 1431–1456,
   1613–1641. Sediment pick-up functions. *J. Hydraul. Eng.* 110, 1494–1502.
+- van Rijn, L.C. (1986). Mathematical modeling of suspended sediment in
+  nonuniform flows. *J. Hydraul. Eng.* 112, 433–455. Applications of sediment
+  pick-up function. *J. Hydraul. Eng.* 112, 867–874.
+- van Rijn, L.C. (1987). Mathematical modelling of morphological processes in
+  the case of suspended sediment transport. Delft Hydraulics Communication
+  382.
+- Roberts, S., Nielsen, O., Gray, D., Sexton, J., Davies, G. (2015). *ANUGA
+  User Manual*. Geoscience Australia; validation tests at
+  github.com/anuga-community/anuga_core.
 - Meyer-Peter, E., Müller, R. (1948). Formulas for bed-load transport.
   *Proc. 2nd IAHR Congress*, Stockholm, 39–64.
 - Soulsby, R.L. (1997). *Dynamics of Marine Sands*. Thomas Telford.

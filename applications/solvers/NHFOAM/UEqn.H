@@ -109,6 +109,13 @@ if (resistanceOn)
       - dragH*w*up;
 }
 
+// Eddy viscosity of the channel flow
+#include "updateChannelMixing.H"
+if (channelMixing)
+{
+    UEqn -= fvm::laplacian(fvc::interpolate(nuChannel), U);
+}
+
 // Breaking eddy viscosity: momentum diffusion through the side faces (and
 // the layer faces with verticalMixing), not through closed faces of dry
 // columns

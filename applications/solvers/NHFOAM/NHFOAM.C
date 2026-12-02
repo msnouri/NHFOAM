@@ -93,6 +93,7 @@ int main(int argc, char *argv[])
     #include "createTimeControls.H"
     #include "initContinuityErrs.H"
     #include "createFields.H"
+    #include "createChannelMixing.H"
     #include "createSediment.H"
     #include "createGauges.H"
     #include "CourantNo.H"

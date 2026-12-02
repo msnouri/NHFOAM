@@ -41,6 +41,7 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     etaName_("eta"),
     layerAverage_(false),
     localDepth_(false),
+    fixedDischarge_(false),
     dryDepth_(0),
     zbFace_(),
     meanLevelTime_(0),
@@ -68,6 +69,7 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     etaName_(dict.getOrDefault<word>("eta", "eta")),
     layerAverage_(dict.getOrDefault<bool>("layerAverage", false)),
     localDepth_(dict.getOrDefault<bool>("localDepth", false)),
+    fixedDischarge_(dict.getOrDefault<bool>("fixedDischarge", false)),
     dryDepth_(dict.getOrDefault<scalar>("dryDepth", 0)),
     zbFace_(),
     meanLevelTime_(dict.getOrDefault<scalar>("meanLevelTime", 0)),
@@ -136,6 +138,7 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     etaName_(ptf.etaName_),
     layerAverage_(ptf.layerAverage_),
     localDepth_(ptf.localDepth_),
+    fixedDischarge_(ptf.fixedDischarge_),
     dryDepth_(ptf.dryDepth_),
     zbFace_(),
     meanLevelTime_(ptf.meanLevelTime_),
@@ -161,6 +164,7 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     etaName_(ptf.etaName_),
     layerAverage_(ptf.layerAverage_),
     localDepth_(ptf.localDepth_),
+    fixedDischarge_(ptf.fixedDischarge_),
     dryDepth_(ptf.dryDepth_),
     zbFace_(),
     meanLevelTime_(ptf.meanLevelTime_),
@@ -187,6 +191,7 @@ Foam::nhWaveVelocityFvPatchVectorField::nhWaveVelocityFvPatchVectorField
     etaName_(ptf.etaName_),
     layerAverage_(ptf.layerAverage_),
     localDepth_(ptf.localDepth_),
+    fixedDischarge_(ptf.fixedDischarge_),
     dryDepth_(ptf.dryDepth_),
     zbFace_(),
     meanLevelTime_(ptf.meanLevelTime_),
@@ -299,7 +304,7 @@ void Foam::nhWaveVelocityFvPatchVectorField::updateCoeffs()
 
         scalarField cOverH(Up.size(), c/h);
 
-        if (localDepth_)
+        if (localDepth_ || fixedDischarge_)
         {
             if (zbFace_.size() != Up.size())
             {
@@ -347,8 +352,22 @@ void Foam::nhWaveVelocityFvPatchVectorField::updateCoeffs()
                 }
             }
 
+            if (fixedDischarge_)
+            {
+                // The lowest point of the faces is taken once, so a bed
+                // that moves at the boundary is not followed
+                forAll(Up, i)
+                {
+                    Up[i] *= h/max(etaC[i] - zbFace_[i], 0.1*h);
+                }
+            }
+
             forAll(Up, i)
             {
+                if (!localDepth_)
+                {
+                    break;
+                }
                 const scalar D = etaC[i] - zbFace_[i];
                 if (D <= dryDepth_)
                 {
@@ -399,6 +418,10 @@ void Foam::nhWaveVelocityFvPatchVectorField::write(Ostream& os) const
     if (layerAverage_)
     {
         os.writeEntry("layerAverage", layerAverage_);
+    }
+    if (fixedDischarge_)
+    {
+        os.writeEntry("fixedDischarge", fixedDischarge_);
     }
     if (localDepth_)
     {

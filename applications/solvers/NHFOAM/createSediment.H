@@ -19,6 +19,7 @@
 //         // settlingVelocity 0.02;   default: Soulsby (1997) from d50
 //         // criticalShields  0.05;   default: Soulsby & Whitehouse (1997)
 //         // ks          5e-4;        skin roughness, default 2.5 d50
+//         // skinFriction depthAveraged;  van Rijn's u*' (default bottomCell)
 //         suspended   yes;
 //         pickup      vanRijn;     // vanRijn (pick-up function, 1984) |
 //                                  // reference (reference concentration
@@ -70,12 +71,39 @@ const scalar sedThetaCr
     )
 );
 const scalar sedKs(sedDict.getOrDefault<scalar>("ks", 2.5*sedD50));
+
+// Skin friction from the bottom cell (log law at its centre) or from the
+// depth-averaged velocity, u*' = sqrt(g) u/C' with C' = 18 log10(12 D/ks)
+// (van Rijn 1984), which does not depend on the layers
+const bool sedSkinDepthAveraged
+(
+    sedDict.getOrDefault<word>("skinFriction", "bottomCell") == "depthAveraged"
+);
+
+// Factor of the channel mixing for the sediment: beta = 1 + 2 (w_s/u*)^2
+// up to betaMax (van Rijn 1984), or a constant
+const bool sedBetaVanRijn
+(
+    sedDict.getOrDefault<word>("beta", "vanRijn") == "vanRijn"
+);
+const scalar sedBetaMax(sedDict.getOrDefault<scalar>("betaMax", 1.5));
 const bool sedSuspended(sedDict.getOrDefault<bool>("suspended", true));
 const word sedPickup(sedDict.getOrDefault<word>("pickup", "vanRijn"));
 const word sedBedload(sedDict.getOrDefault<word>("bedload", "none"));
 const scalar sedRefHeight
 (
     sedDict.getOrDefault<scalar>("referenceHeight", 0.01)
+);
+// Calibration factors on the pick-up (or reference concentration) and on
+// the bedload
+const scalar sedPickupFactor(sedDict.getOrDefault<scalar>("pickupFactor", 1));
+const scalar sedBedloadFactor
+(
+    sedDict.getOrDefault<scalar>("bedloadFactor", 1)
+);
+const scalar sedPickupHeight
+(
+    sedDict.getOrDefault<scalar>("pickupHeight", 0)
 );
 const scalar sedCaMax(sedDict.getOrDefault<scalar>("maxReference", 0.05));
 const scalar sedErosionRate(sedDict.getOrDefault<scalar>("erosionRate", 0));

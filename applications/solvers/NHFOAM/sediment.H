@@ -48,6 +48,7 @@
     // Skin friction, Shields number and transport stage of the bottom cells
     scalarField theta(fc.size(), 0), Tstage(fc.size(), 0), uStar(fc.size(), 0);
     scalarField planA(fc.size()), avail(fc.size(), 1);
+    scalarField uStarTot(fc.size(), 0), betaMix(fc.size(), 1);
     vectorField uBed(fc.size(), Zero);
 
     forAll(fc, i)
@@ -61,9 +62,35 @@
         const scalar D = etaCol[coli] - zbCol[coli];
         if (D > 2*minDepth)
         {
-            const scalar z1 = 0.5*Vc[c]/planA[i];
-            uStar[i] =
-                0.41*mag(uBed[i])/max(Foam::log(30*z1/sedKs), scalar(1));
+            if (sedSkinDepthAveraged)
+            {
+                vector um(Zero);
+                scalar vol = 0;
+                for (const label ci : columns.columnCells()[coli])
+                {
+                    um += Vc[ci]*uFlux[ci];
+                    vol += Vc[ci];
+                }
+                um /= max(vol, VSMALL);
+                um.z() = 0;
+                uStar[i] =
+                    Foam::sqrt(gMag)*mag(um)
+                   /(18*max(Foam::log10(12*D/sedKs), scalar(0.5)));
+                uBed[i] = um;
+            }
+            else
+            {
+                const scalar z1 = 0.5*Vc[c]/planA[i];
+                uStar[i] =
+                    0.41*mag(uBed[i])/max(Foam::log(30*z1/sedKs), scalar(1));
+            }
+        }
+
+        // Friction velocity of the flow and factor of the sediment mixing
+        uStarTot[i] = channelMixing ? chUstar[coli] : uStar[i];
+        if (channelMixing && sedBetaVanRijn && uStarTot[i] > SMALL)
+        {
+            betaMix[i] = min(1 + 2*sqr(sedWs/uStarTot[i]), sedBetaMax);
         }
         theta[i] = sqr(uStar[i])/sgd;
         Tstage[i] = max(theta[i]/sedThetaCr - 1, scalar(0));
@@ -96,12 +123,34 @@
                 E[i] =
                     0.00033*Foam::sqrt(sgd)*Foam::pow(sedDstar, 0.3)
                    *Foam::pow(Tstage[i], 1.5);
+
+                // The pick-up is a flux at the bed level pickupHeight.
+                // Through the layer of constant flux between that level
+                // and the centre z1 of the bottom cell (Rouse profile,
+                // ratio R = c(a)/c(z1) at equilibrium) the net flux into
+                // the cell is E/R - w_s C_1
+                const scalar D = max(etaCol[coli] - zbCol[coli], minDepth);
+                const scalar z1 = 0.5*Vc[c]/planA[i];
+                if
+                (
+                    sedPickupHeight > 0 && z1 > sedPickupHeight
+                 && uStarTot[i] > SMALL && z1 < 0.9*D
+                )
+                {
+                    const scalar a = sedPickupHeight;
+                    const scalar Z =
+                        min(sedWs/(betaMix[i]*0.41*uStarTot[i]), scalar(3));
+                    E[i] /= Foam::pow((z1/a)*(D - a)/(D - z1), Z);
+                }
             }
             else if (sedPickup == "reference")
             {
-                // E = w_s c_a at the level a; the deposition takes the
-                // concentration at a, from the bottom cell centre z1 with
-                // the Rouse profile
+                // The concentration at the level a is the reference
+                // concentration c_a. Through the layer of constant flux
+                // between a and the centre z1 of the bottom cell (Rouse
+                // profile, ratio R = c(a)/c(z1) at equilibrium) the net
+                // flux into the cell is w_s (c_a - R C_1)/(R - 1), with R - 1
+                // kept above 0.05
                 const scalar D = max(etaCol[coli] - zbCol[coli], minDepth);
                 const scalar a = min(sedRefHeight, 0.2*D);
                 const scalar ca =
@@ -111,19 +160,20 @@
                        /Foam::pow(sedDstar, 0.3),
                         sedCaMax
                     );
-                E[i] = sedWs*ca;
 
                 const scalar z1 = 0.5*Vc[c]/planA[i];
-                if (z1 > a && uStar[i] > SMALL && z1 < 0.9*D)
+                scalar R = 1;
+                if (z1 > a && uStarTot[i] > SMALL && z1 < 0.9*D)
                 {
-                    const scalar Z = min(sedWs/(0.41*uStar[i]), scalar(3));
-                    depFactor[i] =
-                        min
-                        (
-                            Foam::pow((z1/a)*(D - a)/(D - z1), Z),
-                            scalar(20)
-                        );
+                    const scalar Z =
+                        min(sedWs/(betaMix[i]*0.41*uStarTot[i]), scalar(3));
+                    R = min(Foam::pow((z1/a)*(D - a)/(D - z1), Z), scalar(1000));
                 }
+                // A bottom cell with its centre below a lies in the
+                // reference layer itself: plain exchange w_s (c_a - C_1)
+                const scalar k = R > 1 ? 1/max(R - 1, scalar(0.05)) : 1;
+                E[i] = sedWs*ca*k;
+                depFactor[i] = R*k;
             }
             else if (sedPickup == "cohesive")
             {
@@ -137,7 +187,7 @@
                 }
             }
 
-            E[i] *= avail[i];
+            E[i] *= avail[i]*sedPickupFactor;
         }
 
         // Flux of the flow and the settling; nothing through the surface
@@ -161,12 +211,23 @@
             pickup[fc[i]] = E[i]*planA[i]/Vc[fc[i]];
         }
 
-        const volScalarField DC
+        volScalarField DC
         (
             "DC",
             dimensionedScalar("DC0", sqr(dimLength)/dimTime, sedDiffusivity)
           + turbulence->nut()/sedSct
         );
+        if (channelMixing)
+        {
+            forAll(fc, i)
+            {
+                for (const label ci : columns.columnCells()[cellCol[fc[i]]])
+                {
+                    DC[ci] += betaMix[i]*nuChannel[ci];
+                }
+            }
+            DC.correctBoundaryConditions();
+        }
 
         fvScalarMatrix CEqn
         (
@@ -249,7 +310,7 @@
                 dir = um/max(mag(um), VSMALL);
             }
 
-            q *= avail[i];
+            q *= avail[i]*sedBedloadFactor;
 
             // Down-slope part: -slopeFactor |q| grad z_b, with grad z_b
             // from the normal of the bottom face

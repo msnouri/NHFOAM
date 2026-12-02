@@ -135,6 +135,12 @@ def c_sedbed(case):
                              morStart=25.0))
 
 
+def c_vanrijn(case):
+    # channel flow with van Rijn's mixing, reference concentration and bedload over a trench (README 6.24)
+    import van_rijn
+    van_rijn.trench(case, 3, dict(van_rijn.TR, xup=2.0, xdown=8.0, Nz=10, dt=0.04, morStart=20.0, hours=0.5))
+
+
 def c_kw(case):
     wetdry.tingkirby(case, nz=10, dx=0.05, dt=0.01, nPeriods=1, breaking=False,
                      rans=dict(model="kOmegaLF"))
@@ -183,6 +189,7 @@ CASES = {
     "nest": (c_nest, 1e-6),
     "sedsusp": (c_sedsusp, 1e-6),
     "sedbed": (c_sedbed, 1e-6),
+    "vanrijn": (c_vanrijn, 1e-6),
     "kw": (c_kw, 1e-5),
     "uplift": (c_uplift, 1e-8),
     "strip": (c_strip, 1e-4),
