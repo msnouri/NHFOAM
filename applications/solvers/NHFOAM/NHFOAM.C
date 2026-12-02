@@ -146,6 +146,11 @@ int main(int argc, char *argv[])
             }
         }
 
+        if (stratified)
+        {
+            #include "SEqn.H"
+        }
+
         #include "endTimeStep.H"
 
         runTime.write();

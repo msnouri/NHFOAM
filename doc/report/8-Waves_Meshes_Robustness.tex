@@ -1790,6 +1790,113 @@ Bottom: wave height along that flume. Circles: measured; dashed: NHWAVE
 \label{fig:ma-por}
 \end{figure}
 
+\subsection{Stratified flows and large-eddy simulation}
+\label{sec:stratified}
+
+NHWAVE has been used as a large-eddy simulation of a stratified shear
+flow, with salinity, baroclinic forcing and the Smagorinsky model
+\citep{zhou2017}. The Smagorinsky model was already available in \NHFOAM{}
+through the LES library of OpenFOAM (Section~\ref{sec:model}). The missing
+parts were the scalar and its buoyancy. With a \code{stratification}
+dictionary a scalar $S$ (salinity, temperature, sediment concentration)
+is transported,
+\begin{equation}
+  \frac{\partial S}{\partial t} + \nabla\cdot(\mathbf{u} S) =
+  \nabla\cdot\left[\left(\kappa + \frac{\nu_t}{Pr_t}\right)\nabla S\right],
+  \qquad \frac{\rho}{\rho_0} = 1 + \beta\,(S - S_0),
+  \label{eq:scalar}
+\end{equation}
+and the term $(\rho/\rho_0 - 1)\,\mathbf{g}$ is added to the momentum
+equation (Boussinesq approximation). The pressure equation then contains
+the baroclinic pressure, and no part of the pressure is assumed
+hydrostatic. The pressure variable keeps the reference density, so the
+free-surface condition is unchanged. The scalar equation is solved after
+the pressure--velocity loop of each time step, with a bounded scheme
+(\code{limitedLinear}).
+
+\paragraph{Internal seiche.} Two layers of 0.5 m with a density
+difference of 2\% lie in a closed basin of 4 m. The interface is 4 cm
+thick and tilted by 2 cm, and the grid has 80 columns. Two sharp layers
+under a rigid lid have a period of 37.03 s. An interface of finite
+thickness has a longer period, which follows from the vertical mode of
+its density profile. With 20 layers the period is 39.17 s, between the
+38.68 s and 39.31 s of the profiles at the start and at the end of the
+run. With 40 layers the period is 38.48 s, between 37.97 s and 38.64 s
+(Figure~\ref{fig:stratified}a). The interface thickens by 1.5 cm in three
+periods through the bounded scheme, and the amplitude after three periods
+is 1.05 of the first.
+
+\paragraph{Lock exchange.} Salt water, 1\% denser, fills the left half of
+a tank of $3\times0.3$ m with slip walls and $300\times60$ cells. The
+fronts travel at 0.488 (bed) and 0.482 (surface) of $\sqrt{g'H}$
+(Figure~\ref{fig:stratified}b), against the 0.5 of \citet{benjamin1968}
+for a current without losses. With the Smagorinsky model ($C_s = 0.2$)
+the front along the bed has 0.484, and in a 3D tank of
+$2\times0.2\times0.2$ m with $200\times20\times40$ cells 0.473. The
+scalar stays between 0 and 1 in all runs.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{stratified.pdf}
+\caption{Stratified flows. (a) Interface at the wall in an internal
+seiche. (b) Front of a lock exchange along the bed.}
+\label{fig:stratified}
+\end{figure}
+
+\paragraph{The shear layer of \citet{zhou2017}.} Fresh water enters a
+channel of $500\times10$ m of salt water (26 psu) at 0.6 m/s, lifts off
+and runs along the surface, and the shear layer under it rolls up into
+billows. The grids of the paper have 12.8 to 80 million cells in 3D. Here
+the flow was run in a vertical plane on the grid of its case 1
+($\Delta x = 0.5$ m, 100 layers, 100\,000 cells) with $C_s = 0.2$ and
+$Pr_t = 1$, which took 50 min on two cores. A plane contains the density
+current and the roll-up of the billows, but not the three-dimensional
+breakdown that carries the turbulence of an LES. The run is therefore a
+test of the stratified solver and the closure on the flow of the paper,
+and not an LES of it. Further differences from the paper are a uniform
+inflow over a slip bed (paper: logarithmic profile over a wall), a
+prescribed outflow (paper: open boundary) and an inflow that rises over
+101 s, one period of the surface seiche of the channel (paper: 60 s). The
+same inflow volume is reached 20.5 s later than in the paper. The figures
+of the paper are images, so the comparison is with the numbers in its
+text (Table~\ref{tab:zhou}, Figure~\ref{fig:zhou}).
+
+\begin{table}[htbp]
+\centering
+\caption{Stratified shear flow of \citet{zhou2017}: \NHFOAM{} in a
+vertical plane against the 3D results quoted in the paper.}
+\label{tab:zhou}
+\footnotesize
+\begin{tabular}{lrr}
+\toprule
+ & \NHFOAM, 2DV & \citet{zhou2017}, 3D \\
+\midrule
+front at 350 s of the paper [m] & 412 & 420 \\
+shear layer at 250 m, thickness $\delta$ [m] & 3.6 & 3.5 ($k$--$\varepsilon$), 4.7 (finest grid) \\
+velocity difference $\Delta U$ [m/s] & 1.18 & 1.4 \\
+$g'\delta/\Delta U^2$ & 0.49 & 0.34, 0.45 \\
+spacing of the billows [m] & 16.7 & about 16 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The front is 2\% behind that of the paper and moves at 1.22 m/s, or
+0.88 $\sqrt{g'H}$. The shear layer has the thickness of the paper, and
+the 15 billows between 100 and 350 m have its spacing. The velocity
+difference is 16\% lower. The subgrid viscosity in the shear layer is
+$6\times10^{-4}$ m$^2$/s on average, and the salinity stays between 0 and
+26 psu. The 3D runs of the paper, its turbulence statistics and the
+surface signatures have not been reproduced.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{stratified_channel.pdf}
+\caption{Stratified shear flow of \citet{zhou2017} in a vertical plane.
+(a) Salinity at 350 s. (b) The body of the current. (c, d) Salinity and
+velocity at 250 m, averaged over 48 m; dotted: the shear layer.}
+\label{fig:zhou}
+\end{figure}
+
 \subsection{Parallel runs, restarts and regression tests}
 \label{sec:robust}
 \label{sec:brk-par}
@@ -1819,13 +1926,13 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs seventeen short
+\paragraph{Regression suite.} \code{validation/regression.py} runs eighteen short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets and with the blended convection scheme, the
-$k$--$\omega$ model, a bottom uplift and the triangulated beach) and compares
+$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and

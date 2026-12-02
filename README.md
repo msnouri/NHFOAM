@@ -255,6 +255,15 @@ Smagorinsky model with `delta cubeRootVol` is the model NHWAVE uses for the
 longshore current (Ma et al. 2012): ν_t = (C_s Δ)²√(2S:S) with
 Δ = (Δx Δy Δσ D)^(1/3) and C_s = 0.168 for the default constants.
 
+**Stratified flows.** With a `stratification` dictionary (section 3) a
+scalar S (salinity, temperature, sediment concentration) is transported
+and sets the density ρ = ρ₀(1 + β(S − S₀)). The buoyancy (ρ/ρ₀ − 1)g
+enters the momentum equation (Boussinesq), and the pressure equation finds
+the baroclinic pressure with it, so nothing is assumed hydrostatic. The
+subgrid diffusivity of S is ν_t/Pr_t. With the Smagorinsky model this is
+the large-eddy simulation of stratified shear flows that Zhou et al.
+(2017) run with NHWAVE (5.13, 6.21).
+
 The wave front then travels as a bore. The conservative momentum equation
 with a TVD convection scheme dissipates its energy.
 
@@ -341,11 +350,11 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs seventeen short cases (about
+*Tests.* `validation/regression.py <workDir>` runs eighteen short cases (about
 4 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, the k–ω model, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -539,6 +548,15 @@ forces                       // pressure force on patches [N] and its moment
     }
 }
 
+stratification               // density from a transported scalar
+{
+    field   S;               // its name (file 0/S with boundary conditions)
+    beta    7.6e-4;          // (1/rho0) d(rho)/dS
+    S0      0;               // S of the reference density
+    kappa   1e-9;            // molecular diffusivity [m2/s]
+    Prt     1;               // turbulent Prandtl (Schmidt) number
+}
+
 vegetation                   // rigid stems: drag and inertia on the flow
 {
     meadow
@@ -621,6 +639,13 @@ bottomMotion                 // rigid slide on a plane slope
     initialAcceleration  1.12;   // a_0
 }
 ```
+
+*Stratification.* The scalar needs `div(phi,S)` in `fvSchemes` (a bounded
+scheme such as `Gauss limitedLinear 1`) and a solver for `S` in
+`fvSolution`. `rhoPrime` (ρ/ρ₀ − 1) is written with the fields. For an LES
+`constant/turbulenceProperties` selects `LESModel Smagorinsky` with `delta
+cubeRootVol`; C_s = 0.2 is `Ck 0.1188` with `Ce 1.048`
+(C_s² = C_k √(C_k/C_e)). `validation/stratified.py` writes complete cases.
 
 *Vegetation and porous structures.* In the cells of a region the momentum
 equation is
@@ -1392,7 +1417,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): seventeen
+- **Regression suite** (`validation/regression.py`, section 2): eighteen
   short cases against stored references; the parallel runs of its three
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme) match the serial ones to 2·10⁻⁷ m, the restarted runs
@@ -1625,6 +1650,43 @@ the measured surface profiles.
 
 The regression suite has a short case of each kind (`veg`, `por`).
 
+### 5.13 Density stratification
+
+The transported scalar and its buoyancy (section 3), tested on two flows
+with known answers (`validation/stratified.py`).
+
+![stratified](doc/figures/stratified.png)
+
+*(a) Interface at the wall in an internal seiche. (b) Front of a lock
+exchange along the bed.*
+
+**Internal seiche.** Two layers of 0.5 m with a density difference of 2%
+in a closed basin of 4 m, the interface tilted by 2 cm (half a cosine)
+and 4 cm thick, 80 columns, central convection for the velocity. Two
+sharp layers under a rigid lid have a period of 37.03 s. An interface of
+finite thickness has a longer one, which follows from the vertical mode
+of its density profile.
+
+| layers | period | period of the profile, interface as at the start and at the end |
+|---|---|---|
+| 20 | 39.17 s | 38.68 s (4.1 cm), 39.31 s (5.5 cm) |
+| 40 | 38.48 s | 37.97 s (2.4 cm), 38.64 s (4.0 cm) |
+
+The period lies between the two values of the profile in both runs, 1.5%
+apart. The interface thickens by 1.5 cm in three periods through the
+bounded convection scheme of the scalar, and the amplitude after three
+periods is 1.05 of the first.
+
+**Lock exchange.** Salt water (1% denser) fills the left half of a tank
+of 3 × 0.3 m, slip walls, 300 × 60 cells. The fronts travel at 0.488
+(bed) and 0.482 (surface) of √(g′H), against the 0.5 of Benjamin (1968)
+for a current without losses. With the Smagorinsky model (C_s = 0.2) the
+front along the bed has 0.484, and in a 3D tank (2 × 0.2 × 0.2 m,
+200 × 20 × 40 cells, a gate that is uneven across the tank) 0.473. The
+scalar stays between 0 and 1 in all runs. The 3D run remains nearly
+two-dimensional over its 12 s: the cross-tank velocity reaches 1 cm/s
+beside 11 cm/s along the tank.
+
 ## 6. Validation against NHWAVE: the tests of Ma et al. (2012)
 
 Ma, Shi & Kirby (2012) introduced NHWAVE with seven tests. They were run here
@@ -1654,6 +1716,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the loss of irregular waves on the way: TVD limiter, time scheme and a blended convection scheme (NHFOAM only) | SWASH's tutorial 3 scaled to a flume, Ting & Kirby (1994), Battjes & Janssen (1978) | 6.18 |
 | run-up and overtopping of a dike against the design formulas (NHFOAM only) | the Petten foreshore of Van Gent & Doorn (2000), Van Gent (2001), EurOtop (2018) | 6.19 |
 | vegetation and porous structures against measurements and the NHWAVE curves of the papers | Dubi & Tørum (1997), Løvås & Tørum (2001), Liu et al. (1999), Hieu & Tanimoto (2006); Ma et al. (2013, 2014) | 6.20 |
+| large-eddy simulation of a stratified shear flow in a vertical plane, against the numbers of the paper | Zhou et al. (2017) | 6.21 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -3411,6 +3474,51 @@ solitary wave over a block of spheres (Wu & Hsiao 2013) is compared
 through velocities in a shed vortex, which needs a turbulence closure in
 the pores.
 
+### 6.21 Large-eddy simulation of a stratified shear flow: Zhou et al. (2017)
+
+Zhou et al. (2017) use NHWAVE with salinity, baroclinic forcing and the
+Smagorinsky model (C_s = 0.2, Pr_t = 1) for the shear instabilities of a
+river plume: fresh water enters a channel of 500 × 10 m of salt water
+(26 psu) at 0.6 m/s, lifts off and runs along the surface, and the shear
+layer under it rolls up. Their grids have 12.8 to 80 million cells in 3D.
+Here the same flow is run **in a vertical plane** on the grid of their
+case 1 (Δx = 0.5 m, 100 layers, 100 000 cells), which two cores can do in
+50 min. A plane has the roll-up of the billows and the density current,
+but not the three-dimensional breakdown that makes the turbulence of an
+LES, so this run tests the stratified solver and the closure on the
+paper's flow and is not an LES of it. The figures of the paper are
+images, so the comparison is with the numbers in its text.
+
+Set-up (`stratified.channel`): β = 7.5·10⁻⁴ per psu (g′ = 0.19 m/s²),
+`limitedLinearV 1` for the velocity and `limitedLinear 1` for the
+salinity, Courant number 0.5. Differences from the paper: the inflow is
+uniform over the depth and the bed a slip wall (paper: log profile and a
+wall), the outflow is the same discharge at the right end (paper: open
+boundary), and the inflow rises over 101 s, one period of the surface
+seiche of the channel, which does not excite it (paper: 60 s). The same
+inflow volume is therefore reached 20.5 s later than in the paper.
+
+![stratified channel](doc/figures/stratified_channel.png)
+
+*(a) Salinity at 350 s. (b) The body of the current. (c, d) Salinity and
+velocity at 250 m, averaged over 48 m; dotted: the shear layer.*
+
+| | NHFOAM, 2DV | Zhou et al. (2017), 3D |
+|---|---|---|
+| front at 350 s of the paper | 412 m | 420 m |
+| front speed | 1.22 m/s (0.88 √(g′H)) | |
+| shear layer at 250 m: thickness | 3.6 m (3.6–5.6 m along the body) | 3.5 m (k–ε), 4.7 m (finest grid) |
+| velocity difference across it | 1.18 m/s | 1.4 m/s |
+| g′δ/ΔU² | 0.49 | 0.34 and 0.45 from the two pairs above |
+| billows between 100 and 350 m | 15, spacing 16.7 m | about 16 m |
+| subgrid viscosity in the shear layer | 6·10⁻⁴ m²/s (largest 3·10⁻³) | |
+
+The front is 2% behind the paper's, the shear layer has its thickness,
+and the billows have its spacing. The velocity difference is 16% lower,
+with a uniform inflow and no bed friction. The salinity stays between 0
+and 26 psu. Not done: the 3D runs of the paper, its turbulence statistics
+(energy spectra, dissipation rates) and the surface signatures.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -3487,6 +3595,14 @@ the pores.
   2 cm of water fails with ten layers on 5 mm columns. Not compared: flow
   through stems with a canopy turbulence closure, and the 3D and vortex
   tests of Ma et al. (2014).
+- **Stratified flows** (5.13, 6.21). The equation of state is linear in
+  one scalar, the Boussinesq approximation is used, and the scalar is
+  explicit in the pressure step (solved after it). There is no open
+  boundary that lets a mean flow and the surface seiche out, so a
+  through-flow needs a prescribed outflow and an inflow raised over a
+  seiche period. The LES of Zhou et al. (2017) has been run in a vertical
+  plane only. OpenFOAM's function objects (probes) fail in the build used
+  here, so the tests read written fields.
 - **Trailing waves of the landslide** are up to three times the measured
   ones (5.5, 6.5); the beach is not the cause.
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
@@ -3552,19 +3668,22 @@ Next:
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
    unstructured meshes, and a time scheme that damps short waves less
    than backward does.
-3. Vegetation and porous structures: a canopy turbulence closure, the 3D
+3. Stratified flows: a 3D LES of a stratified shear layer on a cluster
+   (Zhou et al. 2017), an open boundary for a through-flow, a second
+   scalar (temperature, sediment) with settling.
+4. Vegetation and porous structures: a canopy turbulence closure, the 3D
    porous block of Lara et al. (2012), and breaking over a submerged
    breakwater.
-4. Overtopping and run-up against measurements (Van Gent's Petten tests,
+5. Overtopping and run-up against measurements (Van Gent's Petten tests,
    Saville's regular waves, the EurOtop data), and forces of bores on
    walls against flume tests.
-5. The trailing waves of the landslide (slide motion, dissipation).
-6. A build and the regression suite with a current OpenFOAM release.
-7. Depth-integrated granular slides on a finite-area mesh for landslide
+6. The trailing waves of the landslide (slide motion, dissipation).
+7. A build and the regression suite with a current OpenFOAM release.
+8. Depth-integrated granular slides on a finite-area mesh for landslide
    tsunamis (NTHMP benchmarks 4–5).
-8. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
+9. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
    zones.
-9. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
+10. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
    only near the surface; porous media (Darcy–Forchheimer fvModel).
 
 ## 9. References
@@ -3648,6 +3767,12 @@ Next:
   Eng.* 80, 68–78.
 - Ma, G., Shi, F., Hsiao, S.-C., Wu, Y.-T. (2014). Non-hydrostatic modeling
   of wave interactions with porous structures. *Coastal Eng.* 91, 84–98.
+- Benjamin, T.B. (1968). Gravity currents and related phenomena. *J. Fluid
+  Mech.* 31, 209–248.
+- Zhou, Z., Yu, X., Hsu, T.-J., Shi, F., Geyer, W.R., Kirby, J.T. (2017). On
+  nonhydrostatic coastal model simulations of shear instabilities in a
+  stratified shear flow at high Reynolds number. *J. Geophys. Res. Oceans*
+  122, 3081–3105.
 - Su, C.H., Mirie, R.M. (1980). On head-on collisions between two solitary
   waves. *J. Fluid Mech.* 98, 509–525.
 - Van Gent, M.R.A. (2001). Wave runup on dikes with shallow foreshores.

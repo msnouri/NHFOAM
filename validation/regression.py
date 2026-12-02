@@ -103,6 +103,12 @@ def c_por(case):
                                       endTime=40.0, tStat=30.0))
 
 
+def c_lock(case):
+    # lock exchange with salinity, buoyancy and the Smagorinsky model (README 5.13), shortened
+    import stratified
+    stratified.lock(case, dict(stratified.LOCK, L=1.5, Nx=100, Nz=20, endTime=4.0), les=True)
+
+
 def c_kw(case):
     wetdry.tingkirby(case, nz=10, dx=0.05, dt=0.01, nPeriods=1, breaking=False,
                      rans=dict(model="kOmegaLF"))
@@ -146,6 +152,7 @@ CASES = {
     "tkb": (c_tkb, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
+    "lock": (c_lock, 1e-6),
     "kw": (c_kw, 1e-5),
     "uplift": (c_uplift, 1e-8),
     "strip": (c_strip, 1e-4),
@@ -204,6 +211,14 @@ def fingerprint(case):
         s = np.loadtxt(sf, comments="#", ndmin=2)
         out["shore_max"] = float(s[:, 2].max())
         out["shore_end"] = float(s[-1, 2])
+    times = [d for d in os.listdir(case) if re.fullmatch(r"[0-9.]+", d) and float(d) > 0
+             and os.path.exists(os.path.join(case, d, "S"))]
+    if times:
+        S = internal(case, max(times, key=float), "S")
+        out["S_mean"] = float(S.mean())
+        out["S_std"] = float(S.std())
+        out["S_max"] = float(S.max())
+        out["S_min"] = float(S.min())
     log = open(os.path.join(case, "log.NHFOAM")).read()
     v = re.findall(r"water volume change = ([-0-9.eE+]+)", log)
     if v:

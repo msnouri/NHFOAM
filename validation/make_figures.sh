@@ -252,6 +252,9 @@ python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
 # the latter with dt = 0.025
 python3 irregular_loss.py plot $OUT/irregular_loss.png ${LO:-/home/claude/runs_lo} \
     $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt
+# stratified flows (README 5.13, 6.21): stratified.py build <dir>
+python3 stratified.py check ${STRAT:-/home/claude/runs_strat} $OUT/stratified.png
+python3 stratified.py channel $OUT/stratified_channel.png ${STRAT:-/home/claude/runs_strat}/channel 350
 # the laboratory tests of Ma et al. (2013, 2014) (README 6.20): the data
 # from digitize_ma2013_2014.py <2013.pdf> <2014.pdf> $MA_DATA, the runs
 # from ma_lab.py build <dir>

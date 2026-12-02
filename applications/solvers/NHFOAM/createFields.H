@@ -1118,6 +1118,86 @@ volScalarField::Internal botDrag
     dimensionedScalar("zero", dimless/dimTime, 0)
 );
 
+// Density stratification (Boussinesq): a transported scalar S (salinity,
+// temperature, sediment concentration) with the density
+//     rho = rho0 (1 + beta (S - S0)),
+// the buoyancy (rho/rho0 - 1) g in the momentum equation and the transport
+//     dS/dt + div(u S) = div((kappa + nu_t/Prt) grad S)
+// after the pressure step (SEqn.H).  p_rgh keeps the reference density, so
+// the free-surface condition does not change and the pressure equation
+// finds the baroclinic pressure.  With an LES model of
+// constant/turbulenceProperties this is the large-eddy simulation of
+// stratified flows of NHWAVE (Zhou et al. 2017).
+//
+//     stratification
+//     {
+//         field   S;          // name of the scalar (file 0/S)
+//         beta    7.6e-4;     // (1/rho0) d(rho)/dS
+//         S0      0;          // S of the reference density
+//         kappa   1e-9;       // molecular diffusivity [m2/s]
+//         Prt     1;          // turbulent Prandtl (Schmidt) number
+//     }
+const bool stratified(nhProperties.found("stratification"));
+const dictionary stratDict(nhProperties.subOrEmptyDict("stratification"));
+const word stratName(stratDict.getOrDefault<word>("field", "S"));
+const scalar stratBeta(stratDict.getOrDefault<scalar>("beta", 7.6e-4));
+const scalar stratS0(stratDict.getOrDefault<scalar>("S0", 0));
+const dimensionedScalar stratKappa
+(
+    "kappa",
+    dimViscosity,
+    stratDict.getOrDefault<scalar>("kappa", 1e-9)
+);
+const scalar stratPrt(stratDict.getOrDefault<scalar>("Prt", 1));
+
+autoPtr<volScalarField> SPtr;
+
+if (stratified)
+{
+    SPtr.reset
+    (
+        new volScalarField
+        (
+            IOobject
+            (
+                stratName,
+                runTime.timeName(),
+                mesh,
+                IOobject::MUST_READ,
+                IOobject::AUTO_WRITE
+            ),
+            mesh
+        )
+    );
+
+    Info<< "Stratification: rho/rho0 = 1 + " << stratBeta << " ("
+        << stratName << " - " << stratS0 << "), kappa = "
+        << stratKappa.value() << " m2/s, Prt = " << stratPrt << nl << endl;
+}
+
+// Relative density difference rho/rho0 - 1
+volScalarField rhoPrime
+(
+    IOobject
+    (
+        "rhoPrime",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        stratified ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimless, 0),
+    zeroGradientFvPatchScalarField::typeName
+);
+
+if (stratified)
+{
+    rhoPrime.primitiveFieldRef() =
+        stratBeta*(SPtr().primitiveField() - stratS0);
+    rhoPrime.correctBoundaryConditions();
+}
+
 // Vegetation and porous structures: resistance in the momentum equation
 // (updateResistance.H).  In the cells of a region
 //     (1 + I) dU/dt + ... = - grad(p) - (a + b |U|) U

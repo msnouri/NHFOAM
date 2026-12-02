@@ -67,6 +67,12 @@ tmp<fvVectorMatrix> tUEqn
 );
 fvVectorMatrix& UEqn = tUEqn.ref();
 
+// Buoyancy of the density stratification (Boussinesq)
+if (stratified)
+{
+    UEqn -= (rhoPrime*g)();
+}
+
 // Drag (lagged |U|) and inertia of vegetation and porous structures.  The
 // inertia takes the time levels of the momentum equation
 if (resistanceOn)
