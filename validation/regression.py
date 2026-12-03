@@ -116,6 +116,12 @@ def c_current(case):
                                          endTime=16.0, ramp=4.0, dx=0.04, Nz=5, dt=0.02))
 
 
+def c_spread(case):
+    # short-crested waves with their bound long waves between periodic sides (README 6.26)
+    import directional
+    directional.small(case)
+
+
 def c_nest(case):
     # a long wave from station records of eta and u (README 3, 6.23)
     import nesting
@@ -186,6 +192,7 @@ CASES = {
     "por": (c_por, 1e-6),
     "lock": (c_lock, 1e-6),
     "current": (c_current, 1e-6),
+    "spread": (c_spread, 1e-6),
     "nest": (c_nest, 1e-6),
     "sedsusp": (c_sedsusp, 1e-6),
     "sedbed": (c_sedbed, 1e-6),

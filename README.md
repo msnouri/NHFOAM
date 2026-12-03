@@ -353,11 +353,11 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs twenty-three short cases (about
+*Tests.* `validation/regression.py <workDir>` runs twenty-four short cases (about
 5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -463,6 +463,9 @@ forcingZones
         // theory irregular;  Hs 0.03;  Tp 1.5;  gamma 3.3;  // JONSWAP
         // nFrequencies 100;  fMin 0.33;  fMax 2;  seed 1;
         // nDirections 11;  spreading 10;  maxAngle 60;     // cos^2s((th-th0)/2)
+        // summation single;  // every component has its own frequency
+        //                    // (default); double: all directions at every
+        //                    // frequency, which locks their phases (6.26)
         // periodicWidth 5.6; // directions moved to fit a periodic width
         // components ((0.01 1.5 0 0) (0.005 1.2 20 1.3)); // or explicit:
         //                    // amplitude [m], period [s], angle [deg], phase
@@ -1564,7 +1567,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): twenty-three
+- **Regression suite** (`validation/regression.py`, section 2): twenty-four
   short cases against stored references; the parallel runs of its three
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme) match the serial ones to 2·10⁻⁷ m, the restarted runs
@@ -1628,6 +1631,10 @@ primary amplitudes falls by 5%; the reason is not known (two layers, or a
 small free wave that is left). The primary waves gain as well: with the
 free long wave in the flume the two components exchange energy (10.4 and
 16.5 mm at 40 m), without it they stay within 14.2–14.7 mm.
+
+Two waves that cross at an angle are in 6.26: the bound wave against the
+theory for four angles, and the angle beyond which a linear wavemaker makes
+no free long wave.
 
 **The flume of Boers** (6.14, two layers, the breaking set of 6.14) is
 where the missing bound waves showed: the long waves were 0.5–1.5 cm
@@ -1966,6 +1973,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
 | suspended load over a loose bed and the migration of three trenches, with van Rijn's closures | van Rijn (1986, 1987), points digitized for ANUGA | 6.24 |
 | monochromatic waves on an opposing current in a narrowing channel, up to blocking | Chawla & Kirby (2002), Fig. 8 read from the vector graphics | 6.25 |
+| short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -4049,6 +4057,165 @@ What it does not have:
 - *Beyond the blocking point* the model keeps 0.2 to 0.7 of H₁ in tests 3
   and 4 where 0.1 was measured, with periods near 1.37 s.
 
+### 6.26 Short-crested waves in a basin: directional spreading and the bound long waves of crossing waves
+
+Three tests in a basin (`validation/directional.py`). The first two have
+exact answers, the third has the wave heights measured by Vincent & Briggs
+(1989) behind their shoal for a regular wave.
+
+**Directional spreading between periodic sides.** A flat basin 0.4572 m
+deep, 14 m long with a sponge over the last 4 m, and 15 m wide with
+periodic sides. Δx = 7.5 cm, Δy = 15 cm, two layers, Δt = 0.02 s. The
+wavemaker at x = 0 sends a JONSWAP spectrum (γ = 2, H_m0 = 2.54 cm,
+T_p = 1.3 s, kh = 1.28 at the peak) between 0.4 and 1.39 Hz with the
+distribution cos^2s(θ/2) over 11 directions: s = 65 within ±30° (narrow)
+and s = 6 within ±60° (broad). `periodicWidth` moves every direction to
+the nearest one that fits the width, which changes the directional spread
+from 9.9° to 10.3° and from 27.5° to 27.7°. The 198 components have
+frequencies that are multiples of 1/200 Hz, each its own. The surface along
+six lines across the basin (x = 2 to 7 m, 100 gauges each) over 200 s is
+transformed in time and along y, which gives the amplitude of every
+component by itself, and a least-squares fit over the six lines separates
+the incident part from the reflected one.
+
+![Directional spreading in a periodic basin](doc/figures/directional_spread.png)
+
+*Top: frequency spectrum and directional distribution of the incident
+waves against the target. Bottom left: incident over target amplitude of
+every component (circles: broad, squares: narrow). Bottom right: H_m0
+across the basin with one frequency per component and with all directions
+at every frequency.*
+
+| | narrow | broad |
+|---|---|---|
+| H_m0, target | 25.40 mm | 25.39 mm |
+| H_m0 of the incident components | 24.13 mm (−5.0%) | 24.09 mm (−5.1%) |
+| H_m0 at x = 2 m and at 7 m | 24.51 and 24.01 mm | 24.56 and 23.99 mm |
+| directional spread, target and model | 10.34° and 10.37° | 27.67° and 27.52° |
+| mean direction, target and model | 0.19° and 0.19° | 0.17° and 0.02° |
+| reflected H_m0 over incident | 4.0% | 6.6% |
+| variance at the target components | 99.8–99.9% | 99.9% |
+| H_m0 = 4σ over the 100 gauges of a line, standard deviation | below 0.1% | 0.1% or less |
+| incident over target amplitude at 0.4–0.6, 0.6–0.8, 0.8–1.0, 1.0–1.2, 1.2–1.4 Hz | 0.99, 0.98, 0.96, 0.91, 0.79 | 0.99, 0.98, 0.96, 0.91, 0.77 |
+| at 0–10°, 10–20°, 20–30°, 30–45°, above 45° | 0.95, 0.95, 0.96, 0.98 | 0.95, 0.95, 0.95, 0.94, 0.94 |
+
+The directional spread of the waves in the basin is within 0.2° of the
+target and the mean direction within 0.2°. The amplitude does not depend
+on the direction up to 60°. The wave height is 3.4% low at 2 m and 5.5%
+low at 7 m. The loss is in the short components (those above 1.2 Hz are
+11 to 14 columns long), as in the flume of 6.18. No energy appears
+outside the target components, so the two layers and the wavemaker add no
+spurious directions.
+
+*One frequency per component.* With all 11 directions at each of the 18
+frequencies (`summation double`), the components of one frequency keep
+their phase differences for ever and make a standing pattern across the
+basin. H_m0 at the 600 gauges then lies between 14.0 and 35.0 mm (0.55 to
+1.38 of the target, standard deviation 17%). With `summation single` the
+directions share the bin of a frequency, every component has its own
+frequency (Miles & Funke 1989), and H_m0 is the same everywhere (24.0 to
+24.6 mm, 0.9%). `single` is therefore the default. On a periodic width the
+double summation has a second flaw: neighbouring directions can be moved
+to the same fitted direction, where they add with their random phases.
+
+**The bound long wave of two crossing waves.** The two waves of 5.10
+(1.5 cm, 0.55 and 0.45 Hz, depth 0.4 m) at an angle to each other, in a
+flume 80 m long with a sponge over the last 40 m and periodic sides at a
+width that fits both (32, 16 or 8 m). Δx = 0.1 m, two layers, Δt = 0.02 s.
+The amplitude at f₁ − f₂ and at the transverse wave number of the bound
+wave comes from lines of gauges every metre over 80 to 160 s. The theory
+is the coefficient of Hasselmann (1962) as the wave model has it, and the
+difference kernel of Sharma & Dean (1981), written separately. The two
+agree to 10⁻¹⁵ m between 0 and 70°.
+
+![Bound long wave of two crossing waves](doc/figures/directional_cross.png)
+
+*Amplitude at f₁ − f₂ along the basin for crossing angles of 6° and 27°,
+and its mean over x = 5 to 35 m against the crossing angle (bars: smallest
+and largest value).*
+
+| crossing angle (directions) | bound wave, theory | with the amplitudes of the model | second-order generation, mean (range) over 5–35 m | linear generation |
+|---|---|---|---|---|
+| 0° | 2.12 mm | 1.97 mm | 1.89 mm (1.63–2.09) | 2.51 mm (0.73–3.80) |
+| 5.9° (5.9° and 0°) | 1.39 mm | 1.31 mm | 1.24 mm (1.15–1.41) | 2.22 mm (0.88–2.75) |
+| 27.0° (11.9° and −15.1°) | 0.309 mm | 0.291 mm | 0.290 mm (0.29–0.30) | 0.291 mm (0.29–0.30) |
+| 55.8° (24.4° and −31.3°) | 0.096 mm | 0.091 mm | 0.096 mm (0.09–0.10) | not run |
+
+- The bound wave falls from 2.1 mm for waves along one line to 0.3 mm at
+  27° and 0.1 mm at 56°. The model follows: with the amplitudes that its
+  two waves have in the basin (14.5 to 14.7 mm), the long wave is within
+  5% of the theory at all four angles, and its phase within 6°.
+- A free wave of the frequency f₁ − f₂ can only travel if the transverse
+  wave number of the pair is smaller than its own wave number, which here
+  holds up to a crossing angle of 9 to 10°. Beyond that the wave that a
+  linear wavemaker leaves out cannot leave the wavemaker. At 27° linear
+  and second-order generation give the same long wave (within 0.3% of the
+  bound wave).
+- Below that angle the linear wavemaker sends out a free long wave, at
+  44° to the basin axis for the pair at 5.9°, and the long wave beats
+  between 0.9 and 2.8 mm. With `secondOrder yes` it stays between 1.15 and
+  1.41 mm. In a directional sea the correction therefore matters for the
+  pairs that are close in direction.
+- As in the flume of 5.10, the long wave of collinear waves loses 20% over
+  30 m with second-order generation, and the beat with linear generation
+  is longer than that of two free-travelling waves (largest at 24 m, not
+  18 m, for 5.9°).
+
+**The shoal of Vincent & Briggs (1989).** An elliptical mound, 6.10 m
+along the waves and 7.92 m across, rises from a flat bottom at 0.4572 m to
+0.1524 m under the surface. Its centre lies 6.1 m from the wavemaker.
+Section 4 of the experiment runs across the basin 6.1 m behind the centre.
+The nine wave heights measured there for the regular non-breaking wave
+(T = 1.3 s) come from the FUNWAVE-TVD benchmark of Choi and Seo. The
+measured data of the directional spectra of the experiment were not at
+hand, so the two spectral runs below are compared with the regular wave
+only.
+
+Set-up: 19 m long with a sponge over the last 4 m, two layers,
+Δt = 0.02 s. Regular wave: H = 2.54 cm, 20 m wide between walls,
+Δx = 7.5 cm, Δy = 10 cm, wave heights over 28 periods from t = 16.9 s
+(the window of the benchmark). Spectra: the narrow and the broad
+distribution of the first test with JONSWAP (γ = 2, H_m0 = 2.54 cm,
+T_p = 1.3 s, 0.415 to 1.295 Hz, 88 components), 16 m wide between periodic
+sides, Δx = 10 cm, Δy = 16 cm, 100 s after 30 s.
+
+![Wave height behind the shoal of Vincent & Briggs](doc/figures/directional_shoal.png)
+
+*Wave height along section 4 over the height at the wavemaker.*
+
+| y − y_c [m] | −3.05 | −2.29 | −1.53 | −0.76 | 0 | 0.75 | 1.52 | 2.28 | 3.04 |
+|---|---|---|---|---|---|---|---|---|---|
+| measured, regular wave | 0.80 | 0.75 | 0.43 | 1.27 | 1.70 | 1.07 | 0.40 | 0.69 | 0.72 |
+| NHFOAM, regular wave | 0.93 | 1.05 | 0.43 | 1.38 | 1.83 | 1.39 | 0.44 | 1.04 | 0.94 |
+
+| along section 4 | regular wave | narrow spread (10°) | broad spread (28°) |
+|---|---|---|---|
+| largest H/H₀ | 1.83 | 1.35 | 1.09 |
+| smallest within 3.2 m of the axis | 0.42 | 0.74 | 0.97 |
+
+- *Regular wave.* The focus behind the shoal is 8% higher than measured
+  (1.83 against 1.70), and the two minima beside it are at the measured
+  place with the measured height (0.43 and 0.44 against 0.43 and 0.40).
+  Outside the minima the model is too high, 0.93 to 1.05 against 0.69 to
+  0.80. Over the nine points the rms difference is 0.22 H₀ and the
+  correlation 0.96. The measured heights are not symmetric about the axis
+  (1.27 and 1.07 at ±0.76 m), which sets a scatter of 0.1 to 0.2 for the
+  data.
+- *Directional spreading* removes the pattern, the main result of the
+  experiment. With a spread of 10° the largest height falls from 1.83 to
+  1.35 and the minima rise from 0.42 to 0.74. With 28° the height stays
+  between 0.97 and 1.09 across the section. These two runs are on a
+  coarser grid than the regular wave and have no measured counterpart
+  here.
+
+What is validated and what is not: the generation of a directional sea
+(directions, spread, uniform wave height) and the bound long waves of
+crossing components against exact answers, and the refraction and
+diffraction of a regular wave over a shoal against nine measured points.
+A directional sea over a bathymetry against measurements is still open.
+The data for it are the transects of the spectral cases of Vincent &
+Briggs (1989), which are in the paper and in the report of the experiment.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -4097,8 +4264,8 @@ What it does not have:
   and reflects 9–13% at kh ≈ 1.7. The wavemaker takes the velocity at the
   face centres unless `layerAverage yes` is set, which costs 2–5% of the
   wave height with one or two layers (6.13); the wave zones always take
-  it at the cell centres. Short-crested waves have been run in SWASH's
-  tutorial 4 only, where nothing measures them. With the TVD scheme irregular waves
+  it at the cell centres. Short-crested waves have been tested on a flat bottom
+  against their target and behind a shoal without measurements (6.26). With the TVD scheme irregular waves
   lose height on the way (SWASH's tutorial 3, kd = 1.7, 9% of the peak
   band in eight wavelengths with two layers and 6% with five). The
   limiter is the cause, and the blended scheme `localBlended` brings the
@@ -4218,8 +4385,9 @@ Next:
    the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an
    onset that does not need 5 cm and 0.01 s for 1 s waves; the rip
    channels of 6.16 on SWASH's 5 cm grid for the 1638 s of the test.
-2. A directional-spreading test in a basin, also for the bound long waves
-   of crossing components (5.10), which no test here has yet;
+2. The directional spectra of Vincent & Briggs (1989) behind their shoal
+   against the measured transects (6.26 has the regular wave only), and
+   the outer lobes of the regular wave, 0.2 to 0.35 H₀ too high;
    `layerAverage` as the default, also in the wave zones, with new
    references for the regression suite; the blended convection scheme
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
@@ -4348,6 +4516,13 @@ Next:
   breaking waves and coastal inundation. *Ocean Modelling* 43–44, 36–51.
 - Chawla, A., Kirby, J.T. (2002). Monochromatic and random wave breaking at
   blocking points. *J. Geophys. Res.* 107 (C7), 3067.
+- Vincent, C.L., Briggs, M.J. (1989). Refraction–diffraction of irregular
+  waves over a mound. *J. Waterway, Port, Coastal, Ocean Eng.* 115 (2),
+  269–284.
+- Sharma, J.N., Dean, R.G. (1981). Second-order directional seas and
+  associated wave forces. *Soc. Pet. Eng. J.* 21 (1), 129–140.
+- Miles, M.D., Funke, E.R. (1989). A comparison of methods for synthesis of
+  directional seas. *J. Offshore Mech. Arct. Eng.* 111 (1), 43–48.
 - Bretherton, F.P., Garrett, C.J.R. (1968). Wavetrains in inhomogeneous
   moving media. *Proc. R. Soc. Lond. A* 302, 529–554.
 - van Rijn, L.C. (1984). Sediment transport, part I: bed load transport;

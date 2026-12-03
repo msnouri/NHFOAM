@@ -124,6 +124,11 @@ Description
         nDirections     1;          // optional (default 1: unidirectional)
         spreading       10;         // s of cos^{2s}((theta - theta0)/2)
         maxAngle        60;         // half-width of the directions [deg]
+        summation       single;     // single (default): the directions
+                                    // share the bin of a frequency, every
+                                    // component has its own frequency;
+                                    // double: all directions at every
+                                    // frequency (phase-locked components)
         periodicWidth   2;          // optional: width of a periodic domain;
                                     // the directions are moved to the
                                     // nearest ones that fit it

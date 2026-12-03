@@ -247,14 +247,38 @@ Foam::regularWave::regularWave
             const scalar scale = sqr(0.25*Hs)/max(m0, VSMALL);
             Random rng(seed);
 
+            // single: every component has its own frequency (the bin of
+            // a frequency is shared by the directions), so that no two
+            // components are phase-locked and the wave height is the same
+            // everywhere; double: all directions at every frequency
+            const word summation
+            (
+                dict.getOrDefault<word>("summation", "single")
+            );
+            if (summation != "single" && summation != "double")
+            {
+                FatalIOErrorInFunction(dict)
+                    << "summation " << summation
+                    << " is not single or double" << exit(FatalIOError);
+            }
+            const bool single = (summation == "single" && nD > 1);
+
             forAll(S, i)
             {
                 forAll(angles, j)
                 {
+                    const scalar f =
+                        single
+                      ? fMin + (i + (j + 0.5)/nD)*df
+                      : fMin + (i + 0.5)*df;
+
+                    const scalar Sf =
+                        single ? jonswapShape(f, Tp, gamma) : S[i];
+
                     addComponent
                     (
-                        Foam::sqrt(2*scale*S[i]*df*D[j]),
-                        twoPi*(fMin + (i + 0.5)*df),
+                        Foam::sqrt(2*scale*Sf*df*D[j]),
+                        twoPi*f,
                         angles[j],
                         twoPi*rng.sample01<scalar>()
                     );

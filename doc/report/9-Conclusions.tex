@@ -269,8 +269,9 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         is uniform over the depth, so waves with $kh > 1.5$ are reflected
         by 9--13\%. The wavemaker takes the velocity at the face centres
         unless \code{layerAverage} is set, which costs 2--5\% of the wave
-        height with one or two layers. Short-crested waves have been run
-        in SWASH's tutorial only, where nothing measures them.
+        height with one or two layers. Short-crested waves have been tested
+        on a flat bottom against their target and behind a shoal without
+        measurements.
         With the TVD convection scheme and two layers irregular waves lose
         9\% of the height of their peak band in eight wavelengths
         (Section~\ref{sec:loss}). The blended convection scheme brings
@@ -317,8 +318,8 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         duration of the test, and an onset that needs less resolution; the
         kinematic onset ($B_k \approx 0.7$--0.8) on more beaches and on the
         longshore current, also on the grid of \citet{ma2012};
-  \item a directional-spreading test in a basin, also for the bound long
-        waves of crossing components, the layer-averaged wavemaker as the
+  \item the directional spectra of \citet{vincent1989} behind their shoal
+        against the measured transects, the layer-averaged wavemaker as the
         default, the blended convection scheme of Section~\ref{sec:loss}
         in the breaking tests, in 3D and on unstructured meshes, and a
         time scheme that damps short waves less;

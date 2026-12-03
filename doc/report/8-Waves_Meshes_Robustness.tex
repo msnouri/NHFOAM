@@ -1957,6 +1957,82 @@ waves.}
 \label{fig:blocking}
 \end{figure}
 
+\paragraph{Short-crested waves in a basin.} Three tests were run in a basin, all
+written by one script, \code{directional.py}. In the first, a JONSWAP spectrum
+($H_{m0} = 2.54$ cm, $T_p = 1.3$ s, depth 0.4572 m) with the directional
+distribution $\cos^{2s}(\theta/2)$ entered a flat basin with periodic
+sides, 15 m wide, on columns of 7.5 by 15 cm with two layers. Every one of
+the 198 components had its own frequency, a multiple of 1/200 Hz, so a
+transform of the surface along lines across the basin in time and along
+$y$ gave the amplitude of every component, and a fit over six lines
+separated the incident from the reflected part. The directional spread in
+the basin was $10.37^\circ$ for a target of $10.34^\circ$ and
+$27.52^\circ$ for $27.67^\circ$ (Figure~\ref{fig:dir-spread}). The
+amplitude did not depend on the direction up to $60^\circ$ (0.94 to 0.98
+of the target), $H_{m0}$ was 3.4\% low at 2 m and 5.5\% low at 7 m, with
+the loss in the components above 1 Hz, and 99.8\% of the variance was at
+the target components. The reflected waves had 4.0 and 6.6\% of the
+incident height. With all directions at every frequency the components of
+one frequency are phase-locked, and $H_{m0}$ varied between 0.55 and 1.38
+of the target across the basin; with one frequency per component
+\citep{miles1989} it varied by 0.9\%, and this summation was made the
+default (\code{summation single}).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{directional_spread.pdf}
+\caption{Directional spreading in a periodic basin. Top: frequency spectrum
+and directional distribution of the incident waves against the target.
+Bottom left: incident over target amplitude of every component. Bottom
+right: $H_{m0}$ across the basin with one frequency per component and with
+all directions at every frequency.}
+\label{fig:dir-spread}
+\end{figure}
+
+In the second test the two waves of Section~\ref{sec:second-order}
+crossed at an angle between periodic sides. The bound long wave of
+\citet{hasselmann1962}, checked against the difference kernel of
+\citet{sharma1981}, falls from 2.12 mm for collinear waves to 0.31 mm at
+$27^\circ$ and 0.10 mm at $56^\circ$. With second-order generation the
+long wave of the model was within 5\% of the theory for the amplitudes
+that its two waves had in the basin, at $0^\circ$, $6^\circ$, $27^\circ$
+and $56^\circ$ (Figure~\ref{fig:dir-cross}). A free wave of the difference
+frequency travels only if the transverse wave number of the pair is below
+its own wave number, here up to a crossing angle of $9^\circ$ to
+$10^\circ$. At $27^\circ$ linear and second-order generation gave the same
+long wave, within 0.3\% of the bound wave. At $6^\circ$ the linear
+wavemaker sent out a free long wave and the amplitude beat between 0.9 and
+2.8 mm, against 1.15 to 1.41 mm with second-order generation.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{directional_cross.pdf}
+\caption{Amplitude at $f_1 - f_2$ of two crossing waves along the basin for
+crossing angles of $6^\circ$ and $27^\circ$, and its mean over 5 to 35 m
+against the crossing angle (bars: smallest and largest value).}
+\label{fig:dir-cross}
+\end{figure}
+
+The third test was the elliptical shoal of \citet{vincent1989}, with the
+nine wave heights measured 6.1 m behind its centre for the regular
+non-breaking wave of 1.3 s. The focus of the model was 8\% higher than
+measured (1.83 against 1.70 of the incident height) and the two minima
+beside it had the measured place and height (0.43 and 0.44 against 0.43
+and 0.40). Outside the minima the model was too high, 0.93 to 1.05 against
+0.69 to 0.80, and the rms difference over the nine points was 0.22
+(Figure~\ref{fig:dir-shoal}). Under the narrow spectrum the largest height
+along the section fell to 1.35 and under the broad one the height stayed
+between 0.97 and 1.09. The measured transects of the spectral cases were
+not at hand, so these two runs have no measured counterpart here.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{directional_shoal.pdf}
+\caption{Wave height behind the shoal of \citet{vincent1989} along section
+4, over the height at the wavemaker.}
+\label{fig:dir-shoal}
+\end{figure}
+
 \paragraph{A steady current past a submerged island.} A current of 0.115
 m/s in 5.4 cm of water passes a conical island that leaves 5 mm over its
 top (\citealp{lloyd1997}, case SB4\_02; NTHMP current benchmark 1 of
@@ -2109,13 +2185,13 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-three short
+\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-four short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets and with the blended convection scheme, the
-$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
+$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and
