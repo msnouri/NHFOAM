@@ -261,6 +261,14 @@ python3 wave_current.py island ${WC:-/home/claude/runs_wc}/island \
 python3 sediment.py check ${SED:-/home/claude/runs_sed} $OUT/sediment_tests.png
 # waves blocked by a current (README 6.25): digitize_chawla2002.py <pdf> <dir>, wave_blocking.py build <dir>
 python3 wave_blocking.py check ${CK:-/home/claude/runs_ck} $OUT/wave_blocking.png
+# trailing waves of the landslide (README 6.29): slide_theory.py build
+# <dir>; $SL/eg holds enet_grilli_case(L=7, sponge=2, nLayers=3|5|10) as
+# n3, brk, n10; the lab file is d61g1234.txt of the NTHMP benchmark
+SL=${SL:-/home/claude/runs_sl}
+python3 slide_theory.py plot $OUT/slide_theory.png $SL/flat $SL/nw
+python3 landslide_tail.py ${EG07:-/home/claude/ext/nthmp/nthmp-benchmark-problems/BP03-StephanG-Saucer_landslide}/d61g1234.txt \
+    $OUT/landslide_tail.png $SL/eg/n3:"NHFOAM, 3 layers" $SL/eg/brk:"NHFOAM, 5 layers" \
+    $SL/eg/n10:"NHFOAM, 10 layers" $CMP/nw_eg:"NHWAVE, 3 layers" $SL/nw3d/K5:"NHWAVE, 5 layers"
 # two scalars (README 5.16, 6.28): two_scalars.py build <dir>; the last
 # argument is the salinity-only run of stratified.py
 python3 two_scalars.py check ${TS:-/home/claude/runs_ts} $OUT/two_scalars.png

@@ -38,7 +38,9 @@ Foam::bottomMotion::bottomMotion(const dictionary& nhDict)
     w_(0),
     eps_(0.717),
     ut_(1),
-    a0_(1)
+    a0_(1),
+    stopDistance_(GREAT),
+    stopLength_(0.1)
 {
     if (!nhDict.found("bottomMotion"))
     {
@@ -95,6 +97,8 @@ Foam::bottomMotion::bottomMotion(const dictionary& nhDict)
         eps_ = dict.getOrDefault<scalar>("epsilon", 0.717);
         ut_ = dict.get<scalar>("terminalVelocity");
         a0_ = dict.get<scalar>("initialAcceleration");
+        stopDistance_ = dict.getOrDefault<scalar>("stopDistance", GREAT);
+        stopLength_ = dict.getOrDefault<scalar>("stopLength", 0.1);
 
         Info<< "Bottom motion: solid slide T = " << T_ << " m, b = " << b_
             << " m, w = " << w_ << " m, slope " << dict.get<scalar>("slopeAngle")
@@ -186,7 +190,16 @@ Foam::scalar Foam::bottomMotion::slideDistance(const scalar t) const
     const scalar s0 = sqr(ut_)/a0_;
     const scalar t0 = ut_/a0_;
 
-    return s0*Foam::log(Foam::cosh(t/t0));
+    const scalar s = s0*Foam::log(Foam::cosh(t/t0));
+
+    // The slide is brought to rest at stopDistance, over stopLength
+    const scalar s1 = stopDistance_ - stopLength_;
+    if (s <= s1)
+    {
+        return s;
+    }
+
+    return stopDistance_ - stopLength_*Foam::exp(-(s - s1)/stopLength_);
 }
 
 

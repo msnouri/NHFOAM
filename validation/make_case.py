@@ -813,7 +813,7 @@ gauges
 {{
 {gtxt}
 }}
-{wd}
+{wd}{extra}
 bottomMotion
 {{
     type        slide;
@@ -907,7 +907,7 @@ forcingZones
 
 def enet_grilli_case(case, d=61, dx=0.025, nLayers=5, dt=0.005, endTime=4.0,
                      xWall=0.2, L=10.0, Ly=1.8, ygrade=1.0, sponge=3.0, conv=None,
-                     zgrade=1.0, film=0.005):
+                     zgrade=1.0, film=0.005, ut=None, a0=None, stop=None, extra=""):
     """NTHMP landslide benchmark 2: 3D rigid slide of Enet & Grilli (2007) on
     a 15 deg slope, half tank with a symmetry wall on the axis (y = 0).
     x is measured from the still-water shoreline; the domain starts at
@@ -918,8 +918,13 @@ def enet_grilli_case(case, d=61, dx=0.025, nLayers=5, dt=0.005, endTime=4.0,
     (minDepth film)."""
     # Initial position of the slide centre and fitted law of motion
     # (Enet & Grilli 2007; values as in the NHWAVE benchmark input)
-    slides = {61: dict(x0=0.551, ut=1.70, a0=1.12)}
-    s = slides[d]
+    # Table 1 of the paper; ut and a0 can be overridden (README 6.29)
+    slides = {61: dict(x0=0.551, ut=1.70, a0=1.12), 120: dict(x0=0.763, ut=2.03, a0=1.17)}
+    s = dict(slides[d])
+    if ut is not None:
+        s["ut"] = ut
+    if a0 is not None:
+        s["a0"] = a0
     tanb = math.tan(math.radians(15.0))
     h0 = 1.5
     xs = [xWall, h0 / tanb, L]
@@ -935,6 +940,8 @@ wettingDrying
 }}
 """
     Ny = int(round(Ly / dx))
+    # g4 is at x = 1.929 m in Table 2 of the benchmark; the NHWAVE example
+    # and the runs of the report's sections 4 and 5 have 1.919 m
     gauges = {"g1": (s["x0"], 0.0), "g2": (1.469, 0.35), "g3": (1.929, 0.0),
               "g4": (1.919, 0.5)}
     gtxt = "\n".join(f"    {n}    ({x:g} {y:g} 0);" for n, (x, y) in gauges.items())
@@ -943,7 +950,7 @@ gauges
 {{
 {gtxt}
 }}
-{wd}
+{wd}{extra}
 bottomMotion
 {{
     type        slide;
@@ -955,7 +962,7 @@ bottomMotion
     width       0.680;
     epsilon     0.717;
     terminalVelocity     {s['ut']:g};
-    initialAcceleration  {s['a0']:g};
+    initialAcceleration  {s['a0']:g};{'' if stop is None else chr(10) + f'    stopDistance         {stop:g};'}
 }}
 
 forcingZones

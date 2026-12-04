@@ -398,9 +398,56 @@ and 12.7, 11.6 and 10.7 mm at g4 (12.8, 10.3, 11.1). The wall is therefore
 not the cause of the excess. The trailing waves ($kh = 3$--5) follow the
 convection scheme instead: they were smaller with the more dissipative TVD
 scheme before the fixes, and NHWAVE's shock-capturing scheme damps them
-most. Whether the measured decay of the trailing waves is physical damping
-that an inviscid model lacks, or comes from details of the slide motion,
-remains open.
+most.
+
+\paragraph{What the trailing waves depend on.} A body with the section of
+the slide, 5 mm thick, was moved over a flat bed in 0.3 m of water with
+the law of motion of the benchmark. Its lee waves are the trailing waves
+of the benchmark, and linear potential theory gives them exactly. With
+five layers the model was within 1\% of the range of the records at four
+gauges and within 5\% in the rms of the tail
+(Figure~\ref{fig:slide-theory}); NHWAVE on the same test was within 4\%
+with 0.73 to 0.97 of the tail. The model therefore makes the right
+trailing waves for a given bed motion.
+
+The benchmark was then rerun against the records of the benchmark files,
+which include both replicates and the gauge above the slide
+(Figure~\ref{fig:landslide-tail}). The replicates agreed within 0.5 mm at
+every crest. Bringing the slide to rest after 2.1 m changed the crests by
+0.6 mm or less, so the trailing waves at the gauges came from the first
+second of the motion. No column met the breaking onset. The trough above
+the slide was 20\% deeper than measured with 3, 5 and 10 layers ($-15.5$
+to $-15.8$ mm against $-12.9$ mm), and the second crest at g2 grew with
+the resolution (10.9, 13.7 and 17.1 mm; measured 9.0 mm). The agreement
+of a run with three layers was therefore partly a matter of resolution.
+NHWAVE kept a small third crest with five layers as well (1.7 mm at g2)
+and had a trough above the slide that was 25\% smaller than that of
+\NHFOAM{}, so the two models differed in the first half second, in 6 cm
+of water. For the deeper slide ($d = 120$ mm) the leading trough and
+crest were 17 to 30\% too high. The initial acceleration of the NHWAVE
+example, 1.12 m/s$^2$, differs from the 1.197 m/s$^2$ of the kinematics
+file of the benchmark; with the latter the leading waves were 5 to 6\%
+larger. The excess of the trailing waves was not removed. What remains
+are the motion of the real slide in its first second, the water that
+passes through the 4 mm gap under it, and losses in the flow around the
+body, none of which is in the model.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{slide_theory.pdf}
+\caption{Waves of a thin body that slides over a flat bed with the law of
+motion of the landslide benchmark, against linear potential theory.}
+\label{fig:slide-theory}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{landslide_tail.pdf}
+\caption{Landslide benchmark, $d = 61$ mm: the records of the benchmark
+(grey: the two replicates) and runs with 3, 5 and 10 layers, with NHWAVE
+for comparison.}
+\label{fig:landslide-tail}
+\end{figure}
 
 \begin{figure}[!htbp]
 \centering

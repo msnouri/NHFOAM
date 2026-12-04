@@ -704,6 +704,9 @@ bottomMotion                 // rigid slide on a plane slope
     epsilon     0.717;       // shape parameter of the sech^2 profile
     terminalVelocity     1.70;   // u_t: s(t) = (u_t^2/a_0) ln cosh(a_0 t/u_t)
     initialAcceleration  1.12;   // a_0
+    // stopDistance      2.1;    // the slide is brought to rest at this
+    // stopLength        0.1;    //   distance along the slope, over
+    //                           //   stopLength (default: it never stops)
 }
 ```
 
@@ -2030,6 +2033,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | suspended load over a loose bed and the migration of three trenches, with van Rijn's closures | van Rijn (1986, 1987), points digitized for ANUGA | 6.24 |
 | monochromatic waves on an opposing current in a narrowing channel, up to blocking | Chawla & Kirby (2002), Fig. 8 read from the vector graphics | 6.25 |
 | the same channel with a second scalar, a river 10 K warmer than the sea (no measurements) | Zhou et al. (2017) for the set-up | 6.28 |
+| the trailing waves of a sliding body against linear theory, and the landslide benchmark with 3 to 10 layers, two depths and a stopped slide | linear potential theory; Enet & Grilli (2007), the files of the NTHMP benchmark | 6.29 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
@@ -4446,6 +4450,120 @@ Not done: a case with measured temperature, a case where the two scalars
 have different sources or diffusivities that matter (double diffusion),
 and heat exchange with the air.
 
+### 6.29 The trailing waves of the landslide: what they depend on
+
+The waves behind the leading wave of Enet & Grilli's slide are up to
+three times the measured ones (5.5, 6.5). This section looks for the
+cause. The excess is not removed. It is narrowed to the first second of
+the motion, where the inviscid solution for the slide motion of the
+benchmark is larger than the measurement from the first gauge on.
+
+**The generation of trailing waves against linear theory**
+(`validation/slide_theory.py`). A body with the section of the slide, 5 mm
+thick, moves over a flat bed in 0.3 m of water with the law of motion of
+the benchmark. The waves behind it are the lee waves of a moving body,
+with c(k) equal to its speed, which is what the trailing waves of the
+benchmark are. Linear potential theory gives them exactly: for a bed
+motion ζ(x, t) every cosine mode follows η″ + ω²η = ζ″/cosh kh.
+
+![a sliding body on a flat bed](doc/figures/slide_theory.png)
+
+| | rms difference at 4, 5, 6, 7 m (of the range) | rms of the tail over theory |
+|---|---|---|
+| NHFOAM, 3 layers, Δx = 2.5 cm | 0.020, 0.012, 0.009, 0.008 | 0.94, 0.92, 0.97, 0.95 |
+| NHFOAM, 5 layers | 0.009, 0.007, 0.007, 0.007 | 1.00, 1.00, 1.01, 0.96 |
+| NHFOAM, 10 layers | 0.010, 0.008, 0.007, 0.006 | 1.05, 1.03, 1.02, 0.96 |
+| NHFOAM, 5 layers, Δx = 1.25 cm | 0.006, 0.005, 0.006, 0.006 | 1.01, 1.01, 1.02, 0.98 |
+| NHWAVE, 3 layers | 0.042, 0.027, 0.015, 0.010 | 0.93, 0.73, 0.92, 0.94 |
+| NHWAVE, 5 layers | 0.030, 0.021, 0.011, 0.008 | 0.94, 0.82, 0.97, 0.96 |
+
+The model makes the right trailing waves for a given bed motion, within
+1% of the range of the record and 5% in the tail with five layers.
+NHWAVE, run on the same test, is within 4% and has 0.73 to 0.97 of the
+tail.
+
+**The benchmark again** (`validation/landslide_tail.py`; domain of 7 m
+with the wall at 0.2 m, Δx = 2.5 cm, `limitedLinearV`, the default of
+`make_case` today; the runs of 5.5 and 6.5 had `filteredLinear2V`). The
+lab records are now the files of the benchmark itself, which have both
+replicates and the gauge above the slide (g1) that 5.5 lacked. The two
+replicates agree within 0.5 mm at every crest, so the measured decay is
+not scatter.
+
+![trailing waves of the landslide](doc/figures/landslide_tail.png)
+
+Trough at g1, and the first three crests at g2 and g3 [mm]:
+
+| | g1 | g2 | g3 |
+|---|---|---|---|
+| measured | −12.9 | 14.9, 9.0, 3.2 | 22.0, 11.2, 3.3 |
+| NHFOAM, 3 layers | −15.5 | 16.0, 10.9, 5.7 | 20.2, 13.2, 7.6 |
+| NHFOAM, 5 layers | −15.7 | 17.5, 13.7, 7.6 | 23.3, 15.5, 8.8 |
+| NHFOAM, 10 layers | −15.8 | 18.6, 17.1, 9.5 | 25.1, 18.0, 10.5 |
+| NHFOAM, 5 layers, `filteredLinear2V` | −15.5 | 17.9, 15.8, 10.5 | 24.1, 17.5, 11.8 |
+| NHFOAM, 5 layers, a₀ = 1.197 m/s² | −16.6 | 18.6, 14.8, 7.8 | 24.4, 16.2, 8.9 |
+| the same, slide stopped at 2.1 m | −16.6 | 18.6, 15.1, 8.3 | 25.0, 15.7, 9.0 |
+| NHWAVE, 3 layers (5.5) | −11.5 | 16.3, 8.3, 1.1 | 20.5, 12.9, 2.5 |
+| NHWAVE, 5 layers | −11.7 | 17.2, 9.3, 1.7 | 23.8, 14.1, 2.2 |
+
+What this shows:
+
+- *Not the late motion of the slide.* With the slide brought to rest
+  after 2.1 m (new option `stopDistance` of `bottomMotion`), the crests
+  change by 0.6 mm or less. The trailing waves at the gauges come from
+  the first second.
+- *Not breaking.* With the breaking model switched on, no column meets
+  the onset in 4 s.
+- *Not the domain.* 7 m and 10 m, wall and beach give the same crests for
+  the same scheme (15.8 and 10.5 mm here against 15.7 and 10.7 mm in 6.5
+  at g2).
+- *The excess is there from the start.* The trough above the slide is
+  20% deeper than measured with any number of layers (−15.5 to
+  −15.8 mm against −12.9 mm). Enet & Grilli (2007) give 15.5 mm as the
+  prediction of their relation for this amplitude and 13.0 mm as the
+  measured value, and name d = 61 mm as the case where the two differ
+  most.
+- *More resolution moves the model away from the measurement.* The
+  second crest at g2 is 10.9, 13.7 and 17.1 mm with 3, 5 and 10 layers,
+  and it is larger with the less diffusive convection scheme. The
+  trailing waves are 0.45 to 0.6 m long in water of 0.4 to 1.5 m, so few
+  uniform layers and a bounded scheme damp them. The agreement of a
+  three-layer run is therefore partly a matter of resolution: NHFOAM
+  with three layers is about as close to the measurement as NHWAVE at
+  the first two crests.
+- *NHWAVE keeps a small third crest with five layers too* (1.7 and
+  2.2 mm), and its trough at g1 is 25% smaller than NHFOAM's. The two
+  models differ in the first half second above the slide, in 6 cm of
+  water, although both follow the linear theory on a flat bed.
+- *The law of motion of the benchmark is not certain.* The NHWAVE example
+  and all runs before this section have a₀ = 1.12 m/s² with
+  u_t = 1.70 m/s. The kinematics file of the benchmark has
+  a₀ = 1.197 m/s² (t₀ = 1.42 s, as in Table 1 of the paper). With it the
+  leading waves are 5 to 6% larger and the trailing ones hardly change.
+  The paper states that the fitted law is reliable up to 0.5 t₀.
+
+**A deeper slide** (d = 120 mm, a₀ = 1.17 m/s², u_t = 2.03 m/s, five
+layers; no gauge 3 in this test):
+
+| | g1 trough | g2: trough, crests | g4: trough, crests |
+|---|---|---|---|
+| measured | −5.0 | −9.2; 6.6, 3.1, 0.8 | −6.6; 6.8, 4.1, 3.0 |
+| NHFOAM | −6.5 | −10.8; 8.6, 5.0, 1.2 | −8.3; 8.4, 5.3, 3.0 |
+
+Here the leading trough and crest are 17 to 30% too high as well. The
+second crest is 60% (g2) and 29% (g4) too high and the third within
+0.4 mm.
+
+Where this leaves the test: for the slide motion of the benchmark the
+model gives waves that are 20 to 30% larger than measured above the
+slide at both depths, and it makes the right waves for a given bed
+motion on a flat bed. What remains are the motion of the real slide in
+its first second, the water that passes through the 4 mm gap under it
+(0.82 litres, 11% of the volume of the slide), and losses in the flow
+around a body in 6 cm of water. None of the three is in the model. No
+setting is offered that brings the trailing waves down, since fewer
+layers and a more diffusive scheme do so for the wrong reason.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -4560,7 +4678,9 @@ and heat exchange with the air.
   plane only. OpenFOAM's function objects (probes) fail in the build used
   here, so the tests read written fields.
 - **Trailing waves of the landslide** are up to three times the measured
-  ones (5.5, 6.5); the beach is not the cause.
+  ones (5.5, 6.5). The beach, the late motion of the slide, breaking and
+  the vertical resolution are not the cause; the waves are 20 to 30% too
+  high above the slide from the start, also for a deeper slide (6.29).
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
   have the waves behind the bar up to 0.08 s early (6.3), and with 10 layers
   all three models are 0.1–0.18 s early in case C (5.7).
@@ -4647,7 +4767,9 @@ Next:
 7. Overtopping and run-up against measurements (Van Gent's Petten tests,
    Saville's regular waves, the EurOtop data), and forces of bores on
    walls against flume tests.
-8. The trailing waves of the landslide (slide motion, dissipation).
+8. The landslide: the measured motion of the slide in its first second in
+   place of the fitted law, the gap under the slide, and the difference
+   from NHWAVE above the slide in the first half second (6.29).
 9. A build and the regression suite with a current OpenFOAM release.
 10. Depth-integrated granular slides on a finite-area mesh for landslide
    tsunamis (NTHMP benchmarks 4–5).

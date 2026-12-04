@@ -305,8 +305,10 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         times the measured one, and a trench filled about twice as fast as
         measured.
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
-        (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach is
-        not the cause.
+        (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach,
+        the late motion of the slide, breaking and the vertical
+        resolution are not the cause, and the waves are 20 to 30\% too
+        high above the slide from the start.
   \item \textbf{OpenFOAM version.} The code was compiled and run with
         v1912 only; its API calls were checked against the v2512 headers.
 \end{itemize}
@@ -331,7 +333,9 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         \citet{ma2014};
   \item overtopping and run-up against measurements, and forces of bores
         on walls against flume tests;
-  \item the trailing waves of the landslide (slide motion, dissipation);
+  \item the landslide: the measured motion of the slide in its first
+        second, the gap under it, and the difference from NHWAVE above the
+        slide;
   \item a build and the regression suite with a current OpenFOAM release;
   \item depth-integrated granular slides for landslide tsunamis;
   \item coupling to \code{interFoam} and \code{sedInterFoam} through relaxation

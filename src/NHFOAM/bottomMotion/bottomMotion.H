@@ -58,6 +58,9 @@ Description
         epsilon     0.717;              // optional
         terminalVelocity     1.70;      // ut [m/s]
         initialAcceleration  1.21;      // a0 [m/s2]
+        // stopDistance      2.1;       // the slide is brought to rest at
+        // stopLength        0.1;       //   this distance along the slope,
+        //                              //   over stopLength (default: never)
     }
     \endverbatim
 
@@ -113,6 +116,8 @@ private:
         scalar eps_;
         scalar ut_;
         scalar a0_;
+        scalar stopDistance_;
+        scalar stopLength_;
 
 
     // Private Member Functions
