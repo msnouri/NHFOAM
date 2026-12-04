@@ -100,7 +100,8 @@ breaking
 {
     model       hybrid;       // HFA | eddyViscosity | hybrid | none
     onset       etaT;         // etaT | kinematic (u_s.n > Bkin C)
-    alpha       0.6;          // 0.4 by default with a single layer
+    alpha       0.5;          // 0.45 with two layers, 0.35 with one
+    newWave     yes;          // a new wave has to meet the onset itself
     beta 0.3;  Bkin 0.85;  crestSlope 0.01;
     persistence wave;         // through the whole wave (default), or
                               // crest (until the crest has passed),

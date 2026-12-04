@@ -1399,6 +1399,91 @@ set. The scripts of the earlier sections write \code{persistence threshold;
 viscosity kennedy;} so that they still build the cases of those sections,
 and the regression suite keeps one case of each set.
 
+\subsection{Where the breaking region starts}
+\label{sec:edge}
+
+With the default set and three or more layers the spilling breakers of
+\citet{ting1994} lost height half a metre before the measured breaking
+point (12.8 to 13.3 cm at 6.40 m, measured 16.2 cm). The onset was not met
+there: the fronts rose at 0.38 to 0.44 $\sqrt{gD}$ between 5.5 and 6 m.
+The seaward edge of the breaking columns had moved there, one column with
+every wave (Figure~\ref{fig:edge}). Where a wave ran from non-hydrostatic
+into hydrostatic columns the surface had a step, with the last
+non-hydrostatic column up to 1 cm low under the foot of the front and up
+to 2 cm high under the crest. The low column passed the test of a column
+ahead of a steep front and joined the breaking region. With that test
+made on the mean surface of a column and its neighbours, the same column
+met the onset when the crest piled up on it. With the onset next to a
+breaking column also tested on a mean, the edge stayed where the first
+waves of the run had put it, since a breaking column was kept for every
+later wave whose front rose faster than $\beta\sqrt{gD}$, which the
+unbroken waves did from 4.5 m on.
+
+The rules were therefore changed (\code{newWave yes}, the default). A wave
+that arrives at breaking columns from columns that are not breaking is
+treated as a new wave: the breaking columns are released when its trough
+passes, and the wave runs on in non-hydrostatic columns until its own
+front meets the onset. Shorewards of that point the rules are as before.
+The edge then sat where the front of the wave itself reached $\alpha$. At
+the measured breaking point the fronts of the model rose at 0.44 (two
+layers), 0.48 (three) and 0.50 $\sqrt{gD}$ (five and ten layers), and with
+$\alpha = 0.6$ and three layers the waves broke at 7.2 m, 0.8 m late. The
+defaults of \code{alpha} with \code{persistence wave} were set to 0.5 with
+three or more layers, 0.45 with two and 0.35 with one.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{breaking_edge.pdf}
+\caption{Spilling breakers of \citet{ting1994}. Left: the seaward edge of
+the breaking columns in every wave period with three layers. Middle: wave
+height. Right: the largest $\partial\eta/\partial t/\sqrt{gD}$ of a
+period.}
+\label{fig:edge}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Spilling breakers of \citet{ting1994} with the rules before and
+the present ones (measured: 16.2 cm at 6.40 m, 12.6 cm at 6.99 m; rms over
+the 21 stations; last column: mean error of $H$ after 7 m).}
+\label{tab:edge}
+\small
+\begin{tabular}{lccccc}
+\toprule
+layers & largest $H$ at & $H$ at 6.40 m & $H$ at 6.99 m & $H$, rms & mean after 7 m \\
+\midrule
+3, rules before & 15.8 cm, 5.50 m & 13.2 cm & 12.0 cm & 1.11 cm & $+0.65$ cm \\
+10, rules before & 16.5 cm, 5.80 m & 12.8 cm & 11.7 cm & 1.25 cm & $+0.43$ cm \\
+2 & 15.8 cm, 5.90 m & 15.7 cm & 12.9 cm & 0.90 cm & $+1.09$ cm \\
+3 & 16.0 cm, 5.80 m & 15.8 cm & 12.9 cm & 0.87 cm & $+0.98$ cm \\
+5 & 16.7 cm, 6.10 m & 16.7 cm & 12.8 cm & 0.83 cm & $+1.01$ cm \\
+10 & 16.8 cm, 6.20 m & 16.1 cm & 13.1 cm & 1.01 cm & $+1.30$ cm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The height at 6.40 m was within 0.5 cm of the measured one with every
+number of layers, and the first drop was reproduced
+(Table~\ref{tab:edge}). Two results became worse, both through a fault
+that the early breaking had hidden: after the first drop the bores lost
+height too slowly (11.5 to 12.0 cm at 7.49 m, measured 9.8 cm). The mean
+error after 7 m rose to $+1.0$ to $+1.3$ cm, and the strongest undertow
+with ten layers to 1.90 times the measured one (1.53 before), with 0.063
+$\sqrt{gh}$ rms below the trough (0.041 before). A viscosity four times
+as strong brought the error after 7 m from $+0.98$ to $+0.81$ cm only.
+
+In the flumes of Section~\ref{sec:flumes} the rms errors of $H_{m0}$ with
+the present rules and defaults were 1.03, 0.51 and 0.49 cm with one layer
+(runs 15 and 13 of \citet{battjes1978} and case 1B of \citet{boers1996};
+before 1.09, 0.49 and 0.59 cm) and 1.03, 0.49 and 0.39 cm with two layers
+(before 1.15, 0.55 and 0.55 cm), with 30 to 50\% fewer breaking columns.
+On the beach of \citet{hansen1979} the lower onset was a step back at the
+breaking point: the waves reached 9.9 cm at 7.1 m (measured 10.4 cm at
+8.2 m; 10.1 cm at 7.4 m with $\alpha = 0.6$), and the rms error after
+8.3 m was 1.29 cm (1.04 cm with $\alpha = 0.6$, 1.54 cm with the earlier
+set). The Petten tests, the longshore current, the basins and tutorial 4
+were not rerun with the present rules.
+
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
 

@@ -386,8 +386,10 @@ const scalar volume0 =
 //         onset       etaT;   // etaT | kinematic | slope (front steeper
 //                             //   than slopeOn 0.3: steepness-limited
 //                             //   breaking in deep water or on a current)
-//         alpha       0.6;    // onset: d(eta)/dt > alpha sqrt(g D); default
-//                             //   0.6, with a single layer 0.4
+//         alpha       0.5;    // onset: d(eta)/dt > alpha sqrt(g D); default
+//                             //   with persistence wave 0.5, 0.45 with
+//                             //   two layers, 0.35 with one; otherwise
+//                             //   0.6, 0.4 with one layer
 //         Bkin        0.85;   // kinematic onset: u_s.n > Bkin C, crest
 //         crestSlope  0.01;   //   speed C from the front faces steeper
 //                             //   than crestSlope (updateBreaking.H)
@@ -483,8 +485,12 @@ if
 const bool kinematicOnset(breakingOnset == "kinematic");
 const bool slopeOnset(breakingOnset == "slope");
 const scalar brkSlopeOn(breakingDict.getOrDefault<scalar>("slopeOn", 0.3));
-// Onset: 0.6 (Smit et al. 2013); with a single layer the fronts steepen
-// later and 0.4 is the default (README 6.17)
+// Onset: 0.6 (Smit et al. 2013) with persistence threshold or crest, 0.4
+// with a single layer (README 6.17).  With persistence wave a wave starts
+// breaking where its own front meets the onset (newWave), and the fronts
+// of the model rise at 0.43 to 0.50 sqrt(g D) at the measured breaking
+// point of Ting & Kirby's spilling breakers: 0.5 with three or more
+// layers, 0.45 with two and 0.35 with one (README 6.27)
 label brkLayers = 0;
 forAll(columns.columnCells(), coli)
 {
@@ -493,7 +499,16 @@ forAll(columns.columnCells(), coli)
 reduce(brkLayers, maxOp<label>());
 const scalar hfaAlpha
 (
-    breakingDict.getOrDefault<scalar>("alpha", brkLayers == 1 ? 0.4 : 0.6)
+    breakingDict.getOrDefault<scalar>
+    (
+        "alpha",
+        (
+            breakingDict.getOrDefault<word>("persistence", "wave") == "wave"
+         && breakingDict.getOrDefault<bool>("newWave", true)
+        )
+      ? (brkLayers == 1 ? 0.35 : brkLayers == 2 ? 0.45 : 0.5)
+      : (brkLayers == 1 ? 0.4 : 0.6)
+    )
 );
 const scalar brkBkin(breakingDict.getOrDefault<scalar>("Bkin", 0.85));
 const bool brkCurrentFrame
@@ -527,6 +542,11 @@ const bool brkToCrest(brkPersistence == "crest");
 // at the crest of a wave whose front stayed below beta sqrt(g D)
 const bool brkWholeWave(brkPersistence == "wave");
 const scalar brkRise(breakingDict.getOrDefault<scalar>("riseFraction", 0.5));
+// newWave: a wave that arrives at breaking columns from columns that are
+// not breaking has to meet the onset itself (updateBreaking.H); no: the
+// rules before README 6.27, with which the seaward edge of a breaking
+// region moved one column seawards with every wave
+const bool brkNewWave(breakingDict.getOrDefault<bool>("newWave", true));
 const bool brkAgeing(breakingDict.found("betaFinal"));
 const scalar brkBetaFinal
 (
@@ -660,6 +680,9 @@ boolList colBreaking(columns.nColumns(), false);
 // steep front, 2 rising with one, 3 behind the crest; written as the value
 // of the field breaking
 labelList colPhase(columns.nColumns(), 0);
+// Non-breaking columns that rise ahead of a breaking front (newWave; in the
+// field breaking they have the value 0.25)
+boolList colAhead(columns.nColumns(), false);
 scalarField colAge(columns.nColumns(), 0);
 scalarField colNuB(columns.nColumns(), 0);
 
@@ -729,6 +752,7 @@ if (breakingOn && restartState)
         {
             colBreaking[coli] = (bCol[coli] > 0.5);
             colPhase[coli] = (colBreaking[coli] ? label(bCol[coli] + 0.5) : 0);
+            colAhead[coli] = (!colBreaking[coli] && bCol[coli] > 0.1);
         }
         breaking.primitiveFieldRef() = b.primitiveField();
         breaking.correctBoundaryConditions();

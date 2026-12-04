@@ -261,6 +261,14 @@ python3 wave_current.py island ${WC:-/home/claude/runs_wc}/island \
 python3 sediment.py check ${SED:-/home/claude/runs_sed} $OUT/sediment_tests.png
 # waves blocked by a current (README 6.25): digitize_chawla2002.py <pdf> <dir>, wave_blocking.py build <dir>
 python3 wave_blocking.py check ${CK:-/home/claude/runs_ck} $OUT/wave_blocking.png
+# where the breaking region starts (README 6.27): $BE holds runs of
+# wetdry.tingkirby(nz=n, brk_model="hybrid", brk_defaults=True) as m_L<n>
+# (alpha and beta removed from the dictionary) and with
+# brk_extra="\n    newWave     no;" as old_L3 and o_L10, with their logs
+BE=${BE:-/home/claude/runs_b1}
+python3 breaking_edge.py $TK94 $OUT/breaking_edge.png $BE/old_L3 $BE/m_L3 \
+    $BE/old_L3:"3 layers, rules before" $BE/o_L10:"10 layers, rules before" \
+    $BE/m_L2:"2 layers" $BE/m_L3:"3 layers" $BE/m_L5:"5 layers" $BE/m_L10:"10 layers"
 # short-crested waves in a basin (README 6.26): directional.py build <dir>, then every <dir>/*/Allrun
 for t in spread cross shoal; do python3 directional.py plot $OUT/directional_$t.png ${DIR:-/home/claude/runs_dir} $t; done
 # van Rijn's flume experiments (README 6.24): van_rijn.py build <dir>

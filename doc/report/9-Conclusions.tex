@@ -176,7 +176,7 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         reflecting dike and those of the steep-wave test an open end, as
         in SWASH's set-up.
   \item \textbf{The default breaking set.} The whole-wave set, with
-        SWASH's cap on its viscosity and the onset 0.4 for a single layer,
+        SWASH's cap on its viscosity and onsets of 0.5, 0.45 and 0.35 for three, two and one layers (Section~\ref{sec:edge}),
         is the default. With it the undertow of \citet{ting1994}, the
         longshore current of Visser's case 4 and SWASH's tutorial 4 in 3D
         were rerun: wave heights improve everywhere (longshore test 0.79
@@ -243,11 +243,12 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         zone (Section~\ref{sec:swash}). The default set (the whole wave
         hydrostatic, the capped mixing length of the depth;
         Sections~\ref{sec:flumes} and \ref{sec:default}) removes most of
-        this, but with three or more layers the waves lose height about
-        half a metre before the measured breaking point, the undertow is
-        50\% too strong around the breaking point, the onset
-        $\alpha = 0.4$ for one layer is a calibration on three flume
-        tests, and without the cap runs at prototype scale stop at the
+        this, but after the first drop the bores lose height too slowly,
+        so the surf zone of \citet{ting1994} is 1.0 to 1.3 cm too high and
+        the undertow 90\% too strong (Section~\ref{sec:edge}), the onset
+        thresholds are calibrations on that beach and three flume tests
+        with which the waves of \citet{hansen1979} break a metre early,
+        and without the cap runs at prototype scale stop at the
         front of the largest bores for a reason that is removed, not
         explained. SWASH was not run beside it. The kinematic onset with
         $B_k \approx 0.7$--0.8 is promising but has been tested on the two
@@ -310,9 +311,10 @@ on the same set-ups, from the simplest upwards, and they changed the code:
 
 \paragraph{Plans.} In order of priority:
 \begin{enumerate}[nosep]
-  \item breaking: the early loss of height with three or more layers
-        and the undertow around the breaking point with the default set,
-        and what makes alternating breaking columns grow without the cap
+  \item breaking: the slow loss of height just after the breaking point
+        and the undertow that goes with it (Section~\ref{sec:edge}), the
+        reruns of the Petten tests, the longshore current and the basins
+        with the present rules, and what makes alternating breaking columns grow without the cap
         (Section~\ref{sec:default}); the rip
         channels of Section~\ref{sec:haller} on SWASH's grid for the
         duration of the test, and an onset that needs less resolution; the

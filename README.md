@@ -175,8 +175,8 @@ contains the volume pushed up by the bottom. Two motions are built in:
 **Breaking.** The default set (`breaking { model hybrid; }`, 6.17) keeps
 the whole broken wave hydrostatic (`persistence wave`) and adds an eddy
 viscosity with the depth as mixing length (`viscosity depth`), capped as
-in SWASH (`nuLimit 1`), with the onset α = 0.6, or 0.4 with a single
-layer, and β = 0.3. The set before it (the front alone with the eddy
+in SWASH (`nuLimit 1`), with the onset α = 0.5 (0.45 with two layers, 0.35
+with one; 6.27) and β = 0.3. The set before it (the front alone with the eddy
 viscosity of Kennedy et al. 2000; 6.7) is `persistence threshold;
 viscosity kennedy; betaFinal 0.15; Tstar 5; delta 1.2;`. The parts are
 described in turn.
@@ -491,8 +491,15 @@ breaking
     model       hybrid;      // HFA | eddyViscosity | hybrid (both) | none
                              // the entries below are the defaults
     onset       etaT;        // etaT | kinematic
-    alpha       0.6;         // onset:       d(eta)/dt > alpha sqrt(g D);
-                             //   default 0.6, with a single layer 0.4
+    alpha       0.5;         // onset:       d(eta)/dt > alpha sqrt(g D);
+                             //   default with persistence wave 0.5, 0.45
+                             //   with two layers, 0.35 with one (6.27);
+                             //   otherwise 0.6, 0.4 with one layer
+    newWave     yes;         // with persistence wave: a wave that arrives
+                             //   from non-breaking columns has to meet
+                             //   the onset itself (6.27); no: the rules
+                             //   before, where the breaking region moved
+                             //   seawards with every wave
     Bkin        0.85;        // kinematic onset: u_s.n > Bkin C, crest speed
     crestSlope  0.01;        //   C from the front faces steeper than this
     beta        0.3;         // persistence: d(eta)/dt > beta  sqrt(g D)
@@ -1973,6 +1980,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
 | suspended load over a loose bed and the migration of three trenches, with van Rijn's closures | van Rijn (1986, 1987), points digitized for ANUGA | 6.24 |
 | monochromatic waves on an opposing current in a narrowing channel, up to blocking | Chawla & Kirby (2002), Fig. 8 read from the vector graphics | 6.25 |
+| where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
 Three of the tests changed the code and its defaults: the standing waves
@@ -3459,7 +3467,7 @@ set. The tutorials `breakingSlope` and `longshoreCurrent` use the default.
 without the cap), Petten and Haller's basin with one layer and α = 0.4
 (Haller ran with 0.6), the conical island, the Monai valley and the
 composite beach, which keep the earlier set. The early loss of height
-with three or more layers and the stronger undertow are open.
+with three or more layers is explained and removed in 6.27.
 
 ### 6.18 The loss of irregular waves on the way: the TVD limiter and the time scheme
 
@@ -4216,6 +4224,132 @@ A directional sea over a bathymetry against measurements is still open.
 The data for it are the transects of the spectral cases of Vincent &
 Briggs (1989), which are in the paper and in the report of the experiment.
 
+### 6.27 Where the breaking region starts: the early loss of height with three or more layers
+
+With the default set of 6.17 and three or more layers, Ting & Kirby's
+spilling breakers lost height about half a metre before the measured
+breaking point (12.8 to 13.3 cm at 6.40 m, measured 16.2 cm). The onset
+was not met there. The fronts rose at 0.38 to 0.44 √(gD) between 5.5 and
+6 m, below α = 0.6. Two faults of the rules of `persistence wave` moved
+the seaward edge of the breaking region there, one column with every
+wave.
+
+**What happened.** Where a wave runs from non-hydrostatic into hydrostatic
+columns, the surface has a step. The last non-hydrostatic column is up to
+1 cm low under the foot of the front and up to 2 cm high under the crest,
+since the pressure gradient across that face is the whole non-hydrostatic
+pressure of one side.
+
+1. A column joins a breaking neighbour ahead of a steep front, and "ahead"
+   was tested as a lower surface. The low column behind the edge passed the
+   test and joined.
+2. With that closed, the same column rose faster than the wave when the
+   crest piled up on it, met the onset, and the edge still moved one
+   column per wave.
+3. Without both, the edge stayed where the first waves of the run had
+   put it. A breaking column was kept for every later wave whose front
+   rose faster than β√(gD) = 0.3 √(gD), and the fronts of unbroken waves
+   do that from x = 4.5 m on. The place of breaking was a memory of the
+   start of the run.
+
+A run of 60 s had not reached the end of this: with two layers the edge
+was still moving at 6.51 m after 30 waves (which happened to be near the
+measured 6.4 m), with three it had stopped at 6.24 m.
+
+**The rules now** (`newWave yes`, the default with `persistence wave`;
+`newWave no` gives the rules before):
+
+- Which of two columns lies ahead is decided on the mean surface of a
+  column and its neighbours. Next to a breaking column the onset is tested
+  on the mean rise of the column and its neighbours.
+- A wave that arrives at breaking columns from columns that are not
+  breaking is a new wave. The breaking columns are released when its
+  trough passes, so the wave runs on in non-hydrostatic columns until its
+  own front meets the onset. From there the columns ahead of it are kept,
+  and everything shorewards is as before: hydrostatic through the whole
+  wave, released when a front stays below β.
+
+The seaward edge then sits where the front of the wave itself reaches α,
+whatever came before. On the same beach the fronts of the model rise at
+0.44 (two layers), 0.48 (three) and 0.50 √(gD) (five and ten layers) at
+the measured breaking point, so α = 0.6 is too high for this model: with
+three layers and 0.6 the waves break at 7.2 m, 0.8 m late. The defaults of `alpha`
+with `persistence wave` are therefore 0.5 with three or more layers, 0.45
+with two and 0.35 with one. These are calibrations on this beach and the
+three flumes below.
+
+![The seaward edge of the breaking region](doc/figures/breaking_edge.png)
+
+*Left: the seaward edge of the breaking columns in every wave period with
+three layers. Middle: wave height. Right: the largest ∂η/∂t/√(gD) of a
+period, the quantity that the onset tests.*
+
+**Ting & Kirby's spilling breakers** (`validation/breaking_edge.py`; lab:
+16.5 cm at 5.99 m, 16.2 cm at 6.40 m, 12.6 cm at 6.99 m, breaking at
+6.4 m; rms over the 21 stations of the experiment):
+
+| layers | largest H at | H at 6.40 m | H at 6.99 m | H, rms | H, mean error after 7 m | mean level, rms |
+|---|---|---|---|---|---|---|
+| 3, rules before | 15.8 cm, 5.50 m | 13.2 cm | 12.0 cm | 1.11 cm | +0.65 cm | 0.37 cm |
+| 10, rules before | 16.5 cm, 5.80 m | 12.8 cm | 11.7 cm | 1.25 cm | +0.43 cm | 0.39 cm |
+| 2 | 15.8 cm, 5.90 m | 15.7 cm | 12.9 cm | 0.90 cm | +1.09 cm | 0.40 cm |
+| 3 | 16.0 cm, 5.80 m | 15.8 cm | 12.9 cm | 0.87 cm | +0.98 cm | 0.39 cm |
+| 5 | 16.7 cm, 6.10 m | 16.7 cm | 12.8 cm | 0.83 cm | +1.01 cm | 0.42 cm |
+| 10 | 16.8 cm, 6.20 m | 16.1 cm | 13.1 cm | 1.01 cm | +1.30 cm | 0.49 cm |
+
+The early loss is gone: the height at 6.40 m is within 0.5 cm of the
+measured 16.2 cm with every number of layers (3.0 to 3.4 cm low before),
+and the first drop is right (12.8 to 13.1 cm at 6.99 m, measured 12.6 cm).
+The edge is between 6.4 and 6.9 m in the last ten waves with two, three
+and five layers and between 6.2 and 7.1 m with ten.
+
+**What the early breaking had hidden.** Two results are worse than before,
+and both come from one known fault: after the first drop the bores of the
+model lose height too slowly (11.5 to 12.0 cm at 7.49 m, measured 9.8 cm).
+With the rules before, the waves had lost that height in advance.
+
+- The mean error of H after 7 m is +1.0 to +1.3 cm (before +0.4 to
+  +0.7 cm).
+- The undertow with ten layers is 1.90 times the measured one at its
+  strongest and 0.063 √(gh) rms below the trough (before 1.53 and 0.041).
+  The surf-zone waves are 10 to 15% higher than measured, and their mass
+  flux goes with the square of that.
+- A stronger eddy viscosity does not help: with `nufac 4` the mean error
+  after 7 m falls from +0.98 to +0.81 cm with three layers, with the cap
+  reached in 81% of the steps.
+
+**Irregular waves in the three flumes of 6.14** (H_m0, rms and mean error
+in cm; defaults before: α = 0.4 and 0.6):
+
+| | one layer, before | one layer, now (α = 0.35) | two layers, before | two layers, now (α = 0.45) |
+|---|---|---|---|---|
+| Battjes & Janssen, run 15 | 1.09 (+0.56) | 1.03 (+0.38) | 1.15 (+0.67) | 1.03 (+0.30) |
+| Battjes & Janssen, run 13 | 0.49 (−0.15) | 0.51 (−0.29) | 0.55 (+0.06) | 0.49 (−0.21) |
+| Boers 1B | 0.59 (+0.34) | 0.49 (+0.04) | 0.55 (+0.23) | 0.39 (−0.29) |
+| breaking columns on average, run 15 | 113 | 71 | 98 | 68 |
+
+Five of the six errors are smaller and one is 0.02 cm larger, with 30 to
+50% fewer breaking columns: the columns that the rules before held
+seawards of the breaking waves are gone. The lower α does the work that
+those columns did.
+
+**Hansen & Svendsen's spilling breakers** (5.6, ten layers; the largest
+measured height is 10.4 cm at 8.2 m). Here the lower onset is a step
+back at the breaking point. The waves reach 9.9 cm at 7.1 m with the
+default (α = 0.5) and 10.1 cm at 7.4 m with α = 0.6 (the earlier set:
+10.1 cm at 7.6 m), so they break 1.1 m early where they broke 0.6 m
+early. The rms error of H after 8.3 m is 1.29 cm with the default and
+1.04 cm with α = 0.6, against 1.54 cm with the earlier set, now with
+heights that are too low (−0.9 cm on average) where they were too high
+(+0.9 cm). One threshold does not put the breaking point right on both
+beaches.
+
+**Not rerun with the present rules:** the Petten foreshore and dike (6.15,
+6.19), Haller's basin and the rip channels (6.16), the longshore current
+and tutorial 4 of 6.17, and the composite beach, conical island and Monai
+valley, which use the earlier set and are not affected. The numbers of
+6.14 to 6.19 for `persistence wave` are those of the rules before.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -4236,10 +4370,12 @@ Briggs (1989), which are in the paper and in the report of the experiment.
   heights of Ting & Kirby to 0.4–1.0 cm with 2 to 10 layers, the three
   flume tests with irregular waves to 0.5–1.2 cm rms with one or two
   layers, and the short waves over the Petten foreshore to 0.2–0.4 m. Open
-  with it: with three or more layers the waves lose height about half a
-  metre before the measured breaking point; the undertow is 50% too
-  strong around the breaking point (30% with the earlier set); α = 0.4 for
-  one layer is a calibration on three flume tests; the onset needs
+  with it: after the first drop the bores lose height too slowly, so the
+  surf zone of Ting & Kirby's beach is 1.0 to 1.3 cm too high and the
+  undertow 90% too strong (6.27); the onset thresholds (0.5, 0.45 with two
+  layers, 0.35 with one) are calibrations on that beach and three flume
+  tests, and Hansen & Svendsen's waves break about a metre early with
+  them; the onset needs
   Δx = 5 cm and Δt = 0.01 s for 1 s waves over a 6 cm deep bar (6.16); and
   without the cap runs at prototype scale stop at the front of the largest
   bores, for a reason that is removed, not explained (6.17). The front
@@ -4379,8 +4515,10 @@ and that breaking set as the default, with the onset for one layer (6.17).
 
 Next:
 
-1. Breaking: the early loss of height with three or more layers and the
-   undertow around the breaking point with the default set (6.17); what
+1. Breaking: the slow loss of height just after the breaking point and
+   the undertow that goes with it (6.27); the reruns of the Petten tests,
+   the longshore current and the basins with the rules of 6.27; an onset
+   that holds on Hansen & Svendsen's beach as well; what
    makes alternating breaking columns at a large bore front grow without
    the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an
    onset that does not need 5 cm and 0.01 s for 1 s waves; the rip

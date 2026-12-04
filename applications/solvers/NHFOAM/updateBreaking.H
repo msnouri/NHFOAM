@@ -14,6 +14,12 @@
 //                   crest passes whose front never rose faster than
 //                   beta sqrt(g D); a column next to a breaking column
 //                   joins above beta sqrt(g D)
+//                   With newWave (default) a wave that arrives from
+//                   columns that are not breaking has to meet the onset
+//                   itself: the breaking column is released when the
+//                   trough of that wave passes, and next to a breaking
+//                   column the onset and the question which column lies
+//                   ahead are decided on means over the neighbours
 //                     eta_t* = beta sqrt(g D)                   (default)
 //                     eta_t* = [beta + (betaFinal - beta) min(age/T*, 1)]
 //                              sqrt(g D),  T* = Tstar sqrt(D/g)
@@ -67,6 +73,56 @@
             const scalar s = (Ts > VSMALL ? min(a/Ts, scalar(1)) : scalar(1));
 
             return (hfaBeta + (brkBetaFinal - hfaBeta)*s)*cc[coli];
+        };
+
+        // Sum of a column quantity over the neighbouring columns, one
+        // term for every shared face, also across processor boundaries
+        auto nbSum = [&]
+        (
+            const scalarField& f,
+            scalarField& sumNb,
+            scalarField& nNb
+        )
+        {
+            const labelList& cellCol = columns.cellColumn();
+            const labelUList& own = mesh.owner();
+            const labelUList& nei = mesh.neighbour();
+            sumNb = 0;
+            nNb = 0;
+
+            forAll(nei, facei)
+            {
+                const label a = cellCol[own[facei]];
+                const label b = cellCol[nei[facei]];
+                if (a != b)
+                {
+                    sumNb[a] += f[b];
+                    nNb[a] += 1;
+                    sumNb[b] += f[a];
+                    nNb[b] += 1;
+                }
+            }
+
+            columns.setCellValues(f, brkExchange.primitiveFieldRef());
+            brkExchange.correctBoundaryConditions();
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& fvp = mesh.boundary()[patchi];
+                if (!fvp.coupled())
+                {
+                    continue;
+                }
+                const scalarField nb
+                (
+                    brkExchange.boundaryField()[patchi].patchNeighbourField()
+                );
+                const labelUList& fc = fvp.faceCells();
+                forAll(fc, i)
+                {
+                    sumNb[cellCol[fc[i]]] += nb[i];
+                    nNb[cellCol[fc[i]]] += 1;
+                }
+            }
         };
 
         // Onset
@@ -183,6 +239,140 @@
             {
                 onset[coli] = (etaT[coli] > hfaAlpha*cc[coli]);
             }
+
+            if (brkWholeWave && brkNewWave)
+            {
+                // Where a wave runs from non-hydrostatic into hydrostatic
+                // columns, its crest piles up on the last non-hydrostatic
+                // column, which then rises faster than the wave itself
+                // and would start breaking: the region would move one
+                // column seawards with every wave.  Next to a breaking
+                // column the onset is therefore tested on the mean rise
+                // of the column and its neighbours.
+                scalarField brk(nCol, 0);
+                forAll(brk, coli)
+                {
+                    brk[coli] = (wasBreaking[coli] ? 1 : 0);
+                }
+                scalarField nBrk(nCol), sumT(nCol), nNb(nCol);
+                nbSum(brk, nBrk, nNb);
+                nbSum(etaT, sumT, nNb);
+
+                forAll(onset, coli)
+                {
+                    if
+                    (
+                        onset[coli] && !wasBreaking[coli]
+                     && nBrk[coli] > 0 && nNb[coli] > 0
+                    )
+                    {
+                        onset[coli] =
+                            (etaT[coli] + 2*sumT[coli]/nNb[coli])/3
+                          > hfaAlpha*cc[coli];
+                    }
+                }
+            }
+        }
+
+        // The surface that decides which of two columns lies ahead is
+        // the mean over the column and its neighbours (weighted by the
+        // number of shared faces, also across processor boundaries).  The
+        // last non-breaking column next to a hydrostatic one sits up to a
+        // centimetre low; with the surface of the column itself it looked
+        // like a column ahead of the front and joined, and the breaking
+        // region moved one column seawards with every wave.
+        scalarField etaS(etaN);
+        if (brkWholeWave && brkNewWave)
+        {
+            scalarField sumNb(nCol), nNb(nCol);
+            nbSum(etaN, sumNb, nNb);
+
+            forAll(etaS, coli)
+            {
+                // the column counts as much as the mean of its neighbours
+                // counts for two: a three-point mean in a flume
+                if (nNb[coli] > 0)
+                {
+                    etaS[coli] =
+                        (etaN[coli] + 2*sumNb[coli]/nNb[coli])/3;
+                }
+            }
+        }
+
+        // The highest (averaged) surface among the neighbours with a
+        // property, also across processor boundaries
+        auto nbMax = [&](const boolList& has, scalarField& out)
+        {
+            scalarField f(nCol, -GREAT);
+            forAll(f, coli)
+            {
+                if (has[coli])
+                {
+                    f[coli] = etaS[coli];
+                }
+            }
+            out = -GREAT;
+
+            const labelList& cellCol = columns.cellColumn();
+            const labelUList& own = mesh.owner();
+            const labelUList& nei = mesh.neighbour();
+            forAll(nei, facei)
+            {
+                const label a = cellCol[own[facei]];
+                const label b = cellCol[nei[facei]];
+                if (a != b)
+                {
+                    out[a] = max(out[a], f[b]);
+                    out[b] = max(out[b], f[a]);
+                }
+            }
+
+            columns.setCellValues(f, brkExchange.primitiveFieldRef());
+            brkExchange.correctBoundaryConditions();
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& fvp = mesh.boundary()[patchi];
+                if (!fvp.coupled())
+                {
+                    continue;
+                }
+                const scalarField nb
+                (
+                    brkExchange.boundaryField()[patchi].patchNeighbourField()
+                );
+                const labelUList& fc = fvp.faceCells();
+                forAll(fc, i)
+                {
+                    const label c = cellCol[fc[i]];
+                    out[c] = max(out[c], nb[i]);
+                }
+            }
+        };
+
+        // upBrk: a breaking neighbour lies behind a rising column, i.e.
+        // the wave arrives at the column as a breaking wave.
+        // colAhead: the column rises ahead of a breaking front.  The
+        // mark starts at the columns with a steep breaking front and
+        // moves one column per time step down the front to the trough.
+        scalarField upBrk(nCol, -GREAT);
+        if (brkWholeWave && brkNewWave)
+        {
+            nbMax(wasBreaking, upBrk);
+
+            boolList src(nCol, false);
+            forAll(src, coli)
+            {
+                src[coli] =
+                    colAhead[coli]
+                 || (wasBreaking[coli] && wasPhase[coli] == 2);
+            }
+            scalarField upFront(nCol);
+            nbMax(src, upFront);
+            forAll(colAhead, coli)
+            {
+                colAhead[coli] =
+                    etaT[coli] > 0 && upFront[coli] > etaS[coli];
+            }
         }
 
         // Breaking columns and their age
@@ -208,6 +398,27 @@
                     // steep front; 3 behind the crest.
                     const bool steep = etaT[coli] > hfaBeta*cc[coli];
 
+                    // A wave that arrives from columns that are not
+                    // breaking is a new wave and has to meet the onset
+                    // itself: the column is released as soon as its
+                    // surface rises again and no breaking neighbour has a
+                    // higher surface, i.e. when the trough of that wave
+                    // passes, unless a breaking front follows (colAhead).
+                    // Without this the seaward edge of a breaking
+                    // region would hold for every later wave whose front
+                    // rises faster than beta sqrt(g D).
+                    if
+                    (
+                        brkNewWave
+                     && wasPhase[coli] != 2
+                     && etaT[coli] > 0
+                     && !(upBrk[coli] > etaS[coli])
+                     && !colAhead[coli]
+                    )
+                    {
+                        keep = false;
+                    }
+                    else
                     // behind the crest, a rise slower than brkRise times
                     // the joining threshold is not a new front
                     if
@@ -290,7 +501,7 @@
                         etaT[coli] > threshold(coli, 0)
                      && (
                             !brkWholeWave
-                         || (frontNb && etaN[coli] < etaNb)
+                         || (frontNb && etaS[coli] < etaNb)
                         )
                     )
                 )
@@ -329,7 +540,7 @@
                         if
                         (
                             colBreaking[cn]
-                         && join(coli, colAge[cn], colPhase[cn] == 2, etaN[cn])
+                         && join(coli, colAge[cn], colPhase[cn] == 2, etaS[cn])
                         )
                         {
                             changed = true;
@@ -351,7 +562,7 @@
             for (label iter = 0; iter < 1000; ++iter)
             {
                 // the surface of the neighbours, then the phase and the age
-                scalarField colA(etaN);
+                scalarField colA(etaS);
                 columns.setCellValues(colA, brkExchange.primitiveFieldRef());
                 brkExchange.correctBoundaryConditions();
                 PtrList<scalarField> nbEta(mesh.boundary().size());
@@ -591,6 +802,10 @@
         if (colBreaking[coli])
         {
             colB[coli] = (brkWholeWave ? max(colPhase[coli], 1) : 1);
+        }
+        else if (colAhead[coli])
+        {
+            colB[coli] = 0.25;
         }
     }
     columns.setCellValues(colB, breaking.primitiveFieldRef());
