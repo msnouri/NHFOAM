@@ -1982,6 +1982,58 @@ velocity at 250 m, averaged over 48 m; dotted: the shear layer.}
 \label{fig:zhou}
 \end{figure}
 
+\paragraph{A second scalar.} The \code{stratification} dictionary takes
+any number of scalars, each with its own transport equation, molecular
+diffusivity and turbulent Prandtl number, and the density is the sum of
+their linear and optional quadratic contributions,
+\begin{equation}
+  \frac{\rho}{\rho_0} = 1 + \sum_i \left[\beta_i\,(s_i - s_{i0}) +
+  \beta_{2,i}\,(s_i - s_{i0})^2\right].
+\end{equation}
+Four tests with exact answers were run with salinity and temperature
+(Figure~\ref{fig:two-scalars}; the script is \code{two\_scalars.py}). In a
+tank at rest with diffusivities of $10^{-5}$ m$^2$/s for $T$ and
+$10^{-6}$ m$^2$/s for $S$, the rms differences from the exact profiles
+after 40 s were $8\times10^{-5}$ and $3\times10^{-4}$ of the difference
+between the layers. In a lock exchange where salinity and temperature
+cancelled in the density the largest velocity was $10^{-13}$ m/s. With
+half the density difference from each scalar the density field was equal
+to that of the run with salinity alone to $3\times10^{-9}$ of the
+difference, the fronts travelled at 0.507 and 0.494 $\sqrt{g'H}$
+(\citet{benjamin1968}: 0.5), and the temperature stayed on the mixing line
+with the salinity to $1.2\times10^{-6}$ K of 2.5 K.
+
+The channel of \citet{zhou2017} was then repeated with a river of
+20~$^\circ$C and a sea of 10~$^\circ$C, which adds 10\% to the density
+difference. The paper has no temperature, so the run was compared with
+the run with salinity alone. The temperature stayed on the mixing line
+with the salinity to $2\times10^{-4}$ K of 10 K, the front was 2.5\%
+faster (397 m against 387 m at 350 s), and $g'\delta/\Delta U^2$ of the
+shear layer at 250 m was 0.48 against 0.49, with a layer of 4.14 m
+against 3.61 m and a velocity difference of 1.35 against 1.18 m/s
+(Figure~\ref{fig:two-scalars-channel}). No case with measured
+temperature has been run.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.9\textwidth]{two_scalars.pdf}
+\caption{Two scalars. Left: salinity and temperature in a tank at rest
+after 40 s (dotted: at the start). Right: the fronts of a lock exchange
+with the density difference from salinity alone and from salinity and
+temperature in equal parts.}
+\label{fig:two-scalars}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{two_scalars_channel.pdf}
+\caption{The channel of \citet{zhou2017} with a river 10 K warmer than the
+sea. Top: temperature at 350 s with the line $S = 13$ psu. Bottom:
+temperature against salinity, mean profiles at 250 m, and the front with
+and without temperature.}
+\label{fig:two-scalars-channel}
+\end{figure}
+
 \subsection{Currents, nesting and sediment transport}
 \label{sec:current-sediment}
 
@@ -2270,7 +2322,7 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-four short
+\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-five short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the

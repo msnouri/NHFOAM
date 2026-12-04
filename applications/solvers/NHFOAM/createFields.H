@@ -1156,11 +1156,11 @@ volScalarField::Internal botDrag
     dimensionedScalar("zero", dimless/dimTime, 0)
 );
 
-// Density stratification (Boussinesq): a transported scalar S (salinity,
-// temperature, sediment concentration) with the density
-//     rho = rho0 (1 + beta (S - S0)),
+// Density stratification (Boussinesq): transported scalars (salinity,
+// temperature, a dye) with the density
+//     rho = rho0 (1 + sum_i [beta_i (s_i - ref_i) + beta2_i (s_i - ref_i)^2]),
 // the buoyancy (rho/rho0 - 1) g in the momentum equation and the transport
-//     dS/dt + div(u S) = div((kappa + nu_t/Prt) grad S)
+//     ds_i/dt + div(u s_i) = div((kappa_i + nu_t/Prt_i) grad s_i)
 // after the pressure step (SEqn.H).  p_rgh keeps the reference density, so
 // the free-surface condition does not change and the pressure equation
 // finds the baroclinic pressure.  With an LES model of
@@ -1169,36 +1169,99 @@ volScalarField::Internal botDrag
 //
 //     stratification
 //     {
-//         field   S;          // name of the scalar (file 0/S)
-//         beta    7.6e-4;     // (1/rho0) d(rho)/dS
-//         S0      0;          // S of the reference density
-//         kappa   1e-9;       // molecular diffusivity [m2/s]
-//         Prt     1;          // turbulent Prandtl (Schmidt) number
+//         scalars
+//         {
+//             S                       // name of the scalar (file 0/S)
+//             {
+//                 beta        7.6e-4; // (1/rho0) d(rho)/ds at the reference
+//                 reference   0;      // s of the reference density
+//                 kappa       1e-9;   // molecular diffusivity [m2/s]
+//                 Prt         1;      // turbulent Prandtl (Schmidt) number
+//             }
+//             T
+//             {
+//                 beta        -2.1e-4;    // thermal expansion, negative
+//                 beta2       0;          // quadratic term [1/s^2]
+//                 reference   20;
+//                 kappa       1.4e-7;
+//             }
+//             dye { beta 0; }         // a passive tracer
+//         }
 //     }
+//
+// One scalar can also be given as before:
+//     stratification { field S; beta 7.6e-4; S0 0; kappa 1e-9; Prt 1; }
 const bool stratified(nhProperties.found("stratification"));
 const dictionary stratDict(nhProperties.subOrEmptyDict("stratification"));
-const word stratName(stratDict.getOrDefault<word>("field", "S"));
-const scalar stratBeta(stratDict.getOrDefault<scalar>("beta", 7.6e-4));
-const scalar stratS0(stratDict.getOrDefault<scalar>("S0", 0));
-const dimensionedScalar stratKappa
-(
-    "kappa",
-    dimViscosity,
-    stratDict.getOrDefault<scalar>("kappa", 1e-9)
-);
-const scalar stratPrt(stratDict.getOrDefault<scalar>("Prt", 1));
 
-autoPtr<volScalarField> SPtr;
+DynamicList<word> stratNames;
+DynamicList<scalar> stratBeta, stratBeta2, stratRef, stratKappa, stratPrt;
 
 if (stratified)
 {
-    SPtr.reset
+    if (stratDict.found("scalars"))
+    {
+        if (stratDict.found("field") || stratDict.found("beta"))
+        {
+            FatalIOErrorInFunction(stratDict)
+                << "stratification has either scalars or the entries of "
+                << "one scalar (field, beta, S0, kappa, Prt)"
+                << exit(FatalIOError);
+        }
+
+        for (const entry& e : stratDict.subDict("scalars"))
+        {
+            if (!e.isDict())
+            {
+                FatalIOErrorInFunction(stratDict)
+                    << "scalars: " << e.keyword() << " is not a dictionary"
+                    << exit(FatalIOError);
+            }
+            const dictionary& d = e.dict();
+            stratNames.append(e.keyword());
+            stratBeta.append(d.get<scalar>("beta"));
+            stratBeta2.append(d.getOrDefault<scalar>("beta2", 0));
+            stratRef.append(d.getOrDefault<scalar>("reference", 0));
+            stratKappa.append(d.getOrDefault<scalar>("kappa", 1e-9));
+            stratPrt.append(d.getOrDefault<scalar>("Prt", 1));
+        }
+
+        if (stratNames.empty())
+        {
+            FatalIOErrorInFunction(stratDict)
+                << "scalars is empty" << exit(FatalIOError);
+        }
+    }
+    else
+    {
+        stratNames.append(stratDict.getOrDefault<word>("field", "S"));
+        stratBeta.append(stratDict.getOrDefault<scalar>("beta", 7.6e-4));
+        stratBeta2.append(0);
+        stratRef.append(stratDict.getOrDefault<scalar>("S0", 0));
+        stratKappa.append(stratDict.getOrDefault<scalar>("kappa", 1e-9));
+        stratPrt.append(stratDict.getOrDefault<scalar>("Prt", 1));
+    }
+}
+
+PtrList<volScalarField> stratFields(stratNames.size());
+
+forAll(stratNames, i)
+{
+    if (stratKappa[i] < 0 || stratPrt[i] <= 0)
+    {
+        FatalIOErrorInFunction(stratDict)
+            << stratNames[i] << ": kappa must not be negative and Prt "
+            << "must be positive" << exit(FatalIOError);
+    }
+
+    stratFields.set
     (
+        i,
         new volScalarField
         (
             IOobject
             (
-                stratName,
+                stratNames[i],
                 runTime.timeName(),
                 mesh,
                 IOobject::MUST_READ,
@@ -1208,9 +1271,20 @@ if (stratified)
         )
     );
 
-    Info<< "Stratification: rho/rho0 = 1 + " << stratBeta << " ("
-        << stratName << " - " << stratS0 << "), kappa = "
-        << stratKappa.value() << " m2/s, Prt = " << stratPrt << nl << endl;
+    Info<< (i == 0 ? "Stratification: rho/rho0 = 1" : "               ")
+        << " + " << stratBeta[i] << " (" << stratNames[i] << " - "
+        << stratRef[i] << ")";
+    if (stratBeta2[i] != 0)
+    {
+        Info<< " + " << stratBeta2[i] << " (" << stratNames[i] << " - "
+            << stratRef[i] << ")^2";
+    }
+    Info<< ", kappa = " << stratKappa[i] << " m2/s, Prt = " << stratPrt[i]
+        << nl;
+}
+if (stratified)
+{
+    Info<< endl;
 }
 
 // Relative density difference rho/rho0 - 1
@@ -1229,12 +1303,7 @@ volScalarField rhoPrime
     zeroGradientFvPatchScalarField::typeName
 );
 
-if (stratified)
-{
-    rhoPrime.primitiveFieldRef() =
-        stratBeta*(SPtr().primitiveField() - stratS0);
-    rhoPrime.correctBoundaryConditions();
-}
+#include "updateDensity.H"
 
 // Vegetation and porous structures: resistance in the momentum equation
 // (updateResistance.H).  In the cells of a region

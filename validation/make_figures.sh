@@ -261,6 +261,11 @@ python3 wave_current.py island ${WC:-/home/claude/runs_wc}/island \
 python3 sediment.py check ${SED:-/home/claude/runs_sed} $OUT/sediment_tests.png
 # waves blocked by a current (README 6.25): digitize_chawla2002.py <pdf> <dir>, wave_blocking.py build <dir>
 python3 wave_blocking.py check ${CK:-/home/claude/runs_ck} $OUT/wave_blocking.png
+# two scalars (README 5.16, 6.28): two_scalars.py build <dir>; the last
+# argument is the salinity-only run of stratified.py
+python3 two_scalars.py check ${TS:-/home/claude/runs_ts} $OUT/two_scalars.png
+python3 two_scalars.py channel $OUT/two_scalars_channel.png ${TS:-/home/claude/runs_ts}/channel 350 \
+    ${STRAT:-/home/claude/runs_strat}/channel
 # where the breaking region starts (README 6.27): $BE holds runs of
 # wetdry.tingkirby(nz=n, brk_model="hybrid", brk_defaults=True) as m_L<n>
 # (alpha and beta removed from the dictionary) and with

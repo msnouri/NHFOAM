@@ -258,14 +258,16 @@ Smagorinsky model with `delta cubeRootVol` is the model NHWAVE uses for the
 longshore current (Ma et al. 2012): ν_t = (C_s Δ)²√(2S:S) with
 Δ = (Δx Δy Δσ D)^(1/3) and C_s = 0.168 for the default constants.
 
-**Stratified flows.** With a `stratification` dictionary (section 3) a
-scalar S (salinity, temperature, sediment concentration) is transported
-and sets the density ρ = ρ₀(1 + β(S − S₀)). The buoyancy (ρ/ρ₀ − 1)g
+**Stratified flows.** With a `stratification` dictionary (section 3) one
+or more scalars sᵢ (salinity, temperature, a dye) are transported and set
+the density ρ = ρ₀(1 + Σ βᵢ(sᵢ − sᵢ₀)), with an optional quadratic term
+for each. The buoyancy (ρ/ρ₀ − 1)g
 enters the momentum equation (Boussinesq), and the pressure equation finds
 the baroclinic pressure with it, so nothing is assumed hydrostatic. The
-subgrid diffusivity of S is ν_t/Pr_t. With the Smagorinsky model this is
-the large-eddy simulation of stratified shear flows that Zhou et al.
-(2017) run with NHWAVE (5.13, 6.21).
+subgrid diffusivity of a scalar is ν_t/Pr_t, with its own Pr_t and
+molecular diffusivity. With the Smagorinsky model this is the large-eddy
+simulation of stratified shear flows that Zhou et al. (2017) run with
+NHWAVE (5.13, 5.16, 6.21, 6.28).
 
 The wave front then travels as a bore. The conservative momentum equation
 with a TVD convection scheme dissipates its energy.
@@ -353,11 +355,11 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs twenty-four short cases (about
+*Tests.* `validation/regression.py <workDir>` runs twenty-five short cases (about
 5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, the k–ω model, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -563,13 +565,29 @@ forces                       // pressure force on patches [N] and its moment
     }
 }
 
-stratification               // density from a transported scalar
+stratification               // density from transported scalars
 {
-    field   S;               // its name (file 0/S with boundary conditions)
-    beta    7.6e-4;          // (1/rho0) d(rho)/dS
-    S0      0;               // S of the reference density
-    kappa   1e-9;            // molecular diffusivity [m2/s]
-    Prt     1;               // turbulent Prandtl (Schmidt) number
+    scalars
+    {
+        S                    // name (file 0/S with boundary conditions)
+        {
+            beta        7.6e-4;  // (1/rho0) d(rho)/dS at the reference
+            reference   0;       // S of the reference density
+            kappa       1e-9;    // molecular diffusivity [m2/s]
+            Prt         1;       // turbulent Prandtl (Schmidt) number
+        }
+        T                    // a second scalar, here temperature
+        {
+            beta        -2.1e-4; // thermal expansion: negative
+            beta2       0;       // quadratic term, rho/rho0 - 1 =
+                                 //   beta (T - ref) + beta2 (T - ref)^2
+            reference   20;
+            kappa       1.4e-7;
+        }
+        // dye { beta 0; }   // a passive tracer
+    }
+    // one scalar can also be written as before:
+    // field S;  beta 7.6e-4;  S0 0;  kappa 1e-9;  Prt 1;
 }
 
 sediment                     // suspended load, bedload and bed change
@@ -689,12 +707,13 @@ bottomMotion                 // rigid slide on a plane slope
 }
 ```
 
-*Stratification.* The scalar needs `div(phi,S)` in `fvSchemes` (a bounded
-scheme such as `Gauss limitedLinear 1`) and a solver for `S` in
-`fvSolution`. `rhoPrime` (ρ/ρ₀ − 1) is written with the fields. For an LES
+*Stratification.* Every scalar needs its `div(phi,S)` in `fvSchemes` (a
+bounded scheme such as `Gauss limitedLinear 1`) and a solver in
+`fvSolution` (`"(S|T|SFinal|TFinal)"`). `rhoPrime` (ρ/ρ₀ − 1) is written with the fields. For an LES
 `constant/turbulenceProperties` selects `LESModel Smagorinsky` with `delta
 cubeRootVol`; C_s = 0.2 is `Ck 0.1188` with `Ce 1.048`
-(C_s² = C_k √(C_k/C_e)). `validation/stratified.py` writes complete cases.
+(C_s² = C_k √(C_k/C_e)). `validation/stratified.py` and
+`validation/two_scalars.py` write complete cases.
 
 *Sediment.* The volume concentration C is carried by the flow, settles at
 w_s and mixes with ν/Sc + ν_t/Sc_t:
@@ -1574,7 +1593,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): twenty-four
+- **Regression suite** (`validation/regression.py`, section 2): twenty-five
   short cases against stored references; the parallel runs of its three
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme) match the serial ones to 2·10⁻⁷ m, the restarted runs
@@ -1947,6 +1966,36 @@ therefore fixed in the columns at such boundaries.
 On two processors the bed change of the hump equals that of the serial
 run to 2·10⁻⁹ m (26 mm of change).
 
+### 5.16 Two stratifying scalars: salinity and temperature
+
+`stratification` takes any number of scalars (section 3). Each has its
+own transport equation, molecular diffusivity and turbulent Prandtl
+number, and the density is the sum of their contributions, linear or with
+a quadratic term. A scalar with `beta 0` is a passive tracer. The
+schemes need a `div(phi,<name>)` and the solvers an entry for every
+scalar. Four tests with known answers (`validation/two_scalars.py`):
+
+![two scalars](doc/figures/two_scalars.png)
+
+*Left: salinity and temperature in a tank at rest after 40 s (dotted: at
+the start). Right: the fronts of a lock exchange with the density
+difference from salinity alone and from salinity and temperature in equal
+parts.*
+
+| test | result |
+|---|---|
+| A tank at rest, 0.2 m deep, 80 layers: warm fresh water over cold salt water, κ = 10⁻⁵ m²/s for T and 10⁻⁶ m²/s for S, 40 s | rms difference from the exact profiles 8·10⁻⁵ (T) and 3·10⁻⁴ (S) of the difference between the layers; the interfaces grow from 14 mm to 72.1 mm (exact 72.2) and 26.4 mm (exact 26.5) |
+| the density that the solver writes, with a quadratic term for T | equal to β_S S + β_T (T − T₀) + β₂ (T − T₀)² to 2·10⁻¹² |
+| lock exchange where salinity (+1) and temperature (+5 K) of the left half cancel in the density | largest velocity 10⁻¹³ m/s in 8 s (√(g′H) of the salinity alone: 0.17 m/s) |
+| lock exchange with half the density difference from salinity and half from temperature, against the run with salinity alone | density fields equal to 3·10⁻⁹ of the difference, fronts identical; front speeds 0.507 (bed) and 0.494 (surface) √(g′H), Benjamin (1968) 0.5 |
+| temperature against the mixing line with salinity in that run | within 1.2·10⁻⁶ K of 2.5 K |
+
+Two scalars with the same diffusivities and boundary conditions of the
+same kind stay on one mixing line, since the bounded convection scheme
+limits both in the same way. The run with one scalar in the earlier
+notation gives the same numbers as before (the regression case `lock`).
+A river that is warmer than the sea is in 6.28.
+
 ## 6. Validation against NHWAVE: the tests of Ma et al. (2012)
 
 Ma, Shi & Kirby (2012) introduced NHWAVE with seven tests. They were run here
@@ -1980,6 +2029,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
 | suspended load over a loose bed and the migration of three trenches, with van Rijn's closures | van Rijn (1986, 1987), points digitized for ANUGA | 6.24 |
 | monochromatic waves on an opposing current in a narrowing channel, up to blocking | Chawla & Kirby (2002), Fig. 8 read from the vector graphics | 6.25 |
+| the same channel with a second scalar, a river 10 K warmer than the sea (no measurements) | Zhou et al. (2017) for the set-up | 6.28 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
@@ -4350,6 +4400,52 @@ and tutorial 4 of 6.17, and the composite beach, conical island and Monai
 valley, which use the earlier set and are not affected. The numbers of
 6.14 to 6.19 for `persistence wave` are those of the rules before.
 
+### 6.28 A river that is warmer than the sea: the channel of Zhou et al. (2017) with temperature
+
+The paper of Zhou et al. (2017) has salinity as its only scalar. Here
+the run of 6.21 (the same vertical plane, grid and closure) is repeated
+with a second scalar: the river is fresh and 20 °C, the sea has 26 psu
+and 10 °C. With β_T = −2·10⁻⁴ per K the temperature adds 0.0020 to the
+density difference of 0.0195 from the salinity, so g′ is 10% larger. The
+molecular diffusivities are 1.4·10⁻⁷ (T) and 1.4·10⁻⁹ m²/s (S), and
+Pr_t = 1 for both (`validation/two_scalars.py`, `channel`; 66 min on one
+core). Nothing measured or published stands beside this run. It is
+compared with the run of 6.21 and with what two scalars of one origin
+must do.
+
+![channel with temperature](doc/figures/two_scalars_channel.png)
+
+*Top: temperature at 350 s, with the line S = 13 psu. Bottom: temperature
+against salinity in 6000 cells, the mean profiles at 250 m, and the front
+of the two runs.*
+
+| | salinity and temperature | salinity alone (6.21) |
+|---|---|---|
+| density difference | 0.0215 | 0.0195 |
+| front at 350 s | 397 m | 387 m |
+| front speed from 200 s | 1.253 m/s, 0.863 √(g′H) | 1.223 m/s, 0.884 √(g′H) |
+| shear layer at 250 m: thickness, velocity difference | 4.14 m, 1.35 m/s | 3.61 m, 1.18 m/s |
+| g′δ/ΔU² | 0.48 | 0.49 |
+| billows between 100 and 350 m | 11, spacing 22.7 m | 15, spacing 16.7 m |
+| T against the mixing line with S | within 2.3·10⁻⁴ K, rms 2.8·10⁻⁵ K, of 10 K | |
+
+- The temperature stays on the mixing line with the salinity,
+  T = 20 − 10 S/26, to 2·10⁻⁴ K everywhere. The two scalars enter with
+  the same water and mix with the same subgrid diffusivity, and their
+  molecular diffusivities, which differ by a factor of 100, are far
+  below it. Both stay within their bounds (10 to 20 °C, 0 to 26 psu).
+- The front is 2.5% faster than with salinity alone, where √g′ is 5.0%
+  larger. With the same discharge sent in, the front speed does not
+  follow √g′ alone.
+- The bulk Richardson number of the shear layer is the same in the two
+  runs (0.48 and 0.49), with a layer that is 15% thicker and a velocity
+  difference that is 14% larger. The number of billows differs between
+  the two snapshots (11 and 15).
+
+Not done: a case with measured temperature, a case where the two scalars
+have different sources or diffusivities that matter (double diffusion),
+and heat exchange with the air.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -4541,7 +4637,10 @@ Next:
    with the sideband instability, and the random-wave tests of that paper.
    A nested case from a SWAN computation.
 5. Stratified flows: a 3D LES of a stratified shear layer on a cluster
-   (Zhou et al. 2017) and a second scalar (temperature).
+   (Zhou et al. 2017); an equation of state for sea water in place of the
+   linear and quadratic terms, heat exchange through the surface, and a
+   measured case with temperature (5.16 and 6.28 have exact answers and a
+   comparison of two runs only).
 6. Vegetation and porous structures: a canopy turbulence closure, the 3D
    porous block of Lara et al. (2012), and breaking over a submerged
    breakwater.

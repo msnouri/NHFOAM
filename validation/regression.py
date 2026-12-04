@@ -109,6 +109,12 @@ def c_lock(case):
     stratified.lock(case, dict(stratified.LOCK, L=1.5, Nx=100, Nz=20, endTime=4.0), les=True)
 
 
+def c_twoscal(case):
+    # lock exchange driven by salinity and temperature together (README 5.16)
+    import two_scalars
+    two_scalars.small(case)
+
+
 def c_current(case):
     # waves on an opposing current over a slope (README 5.14), shortened
     import wave_current
@@ -191,6 +197,7 @@ CASES = {
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "lock": (c_lock, 1e-6),
+    "twoscal": (c_twoscal, 1e-6),
     "current": (c_current, 1e-6),
     "spread": (c_spread, 1e-6),
     "nest": (c_nest, 1e-6),

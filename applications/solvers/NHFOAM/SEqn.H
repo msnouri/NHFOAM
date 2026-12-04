@@ -1,28 +1,31 @@
-// Transport of the stratifying scalar and the density difference
+// Transport of the stratifying scalars and the density difference
 // (createFields.H).  phi is the flux relative to the moving mesh.
 {
-    volScalarField& S = SPtr();
+    forAll(stratFields, i)
+    {
+        volScalarField& S = stratFields[i];
 
-    const volScalarField kappaEff
-    (
-        "kappaEff",
-        stratKappa + turbulence->nut()/stratPrt
-    );
+        const volScalarField kappaEff
+        (
+            "kappaEff",
+            dimensionedScalar("kappa", dimViscosity, stratKappa[i])
+          + turbulence->nut()/stratPrt[i]
+        );
 
-    fvScalarMatrix SEqn
-    (
-        fvm::ddt(S)
-      + fvm::div(phi, S)
-      - fvm::laplacian(kappaEff, S)
-     ==
-        fvOptions(S)
-    );
+        fvScalarMatrix SEqn
+        (
+            fvm::ddt(S)
+          + fvm::div(phi, S)
+          - fvm::laplacian(kappaEff, S)
+         ==
+            fvOptions(S)
+        );
 
-    SEqn.relax();
-    fvOptions.constrain(SEqn);
-    SEqn.solve();
-    fvOptions.correct(S);
+        SEqn.relax();
+        fvOptions.constrain(SEqn);
+        SEqn.solve();
+        fvOptions.correct(S);
+    }
 
-    rhoPrime.primitiveFieldRef() = stratBeta*(S.primitiveField() - stratS0);
-    rhoPrime.correctBoundaryConditions();
+    #include "updateDensity.H"
 }
