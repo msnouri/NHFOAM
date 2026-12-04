@@ -106,6 +106,33 @@ const scalar sedPickupHeight
     sedDict.getOrDefault<scalar>("pickupHeight", 0)
 );
 const scalar sedCaMax(sedDict.getOrDefault<scalar>("maxReference", 0.05));
+
+// Pick-up at high Shields numbers (van Rijn, Bisschop & van Rhee 2019): the
+// pick-up function of van Rijn (1984) times f_D = 1/theta for theta > 1
+const bool sedPickupDamping
+(
+    sedDict.getOrDefault<bool>("pickupDamping", false)
+);
+
+// Hindered settling (Richardson & Zaki 1954): w_s (1 - C)^n. The exponent
+// follows from the particle Reynolds number unless hinderedExponent is given
+const bool sedHindered(sedDict.getOrDefault<bool>("hinderedSettling", false));
+const scalar sedHinderedExp
+(
+    sedDict.getOrDefault<scalar>
+    (
+        "hinderedExponent",
+        [&]()
+        {
+            const scalar Rep = sedWs*sedD50/sedNu;
+            return
+                Rep < 0.2 ? 4.65
+              : Rep < 1 ? 4.4*Foam::pow(Rep, -0.03)
+              : Rep < 500 ? 4.4*Foam::pow(Rep, -0.1)
+              : 2.4;
+        }()
+    )
+);
 const scalar sedErosionRate(sedDict.getOrDefault<scalar>("erosionRate", 0));
 const scalar sedTauCe(sedDict.getOrDefault<scalar>("tauCe", 0.1));
 const scalar sedTauCd(sedDict.getOrDefault<scalar>("tauCd", 0));

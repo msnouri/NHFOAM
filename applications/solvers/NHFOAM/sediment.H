@@ -187,7 +187,41 @@
                 }
             }
 
+            if (sedPickupDamping && sedPickup == "vanRijn" && theta[i] > 1)
+            {
+                E[i] /= theta[i];
+            }
+
             E[i] *= avail[i]*sedPickupFactor;
+        }
+
+        // Hindered settling: w_s (1 - C)^n with the concentration of the
+        // last step, in the cells and for the deposition
+        tmp<surfaceScalarField> thindFace;
+        if (sedHindered)
+        {
+            volScalarField hind
+            (
+                IOobject("hind", runTime.timeName(), mesh),
+                mesh,
+                dimensionedScalar("one", dimless, scalar(1)),
+                zeroGradientFvPatchScalarField::typeName
+            );
+            forAll(hind, celli)
+            {
+                hind[celli] =
+                    Foam::pow
+                    (
+                        max(1 - max(C[celli], scalar(0)), scalar(0)),
+                        sedHinderedExp
+                    );
+            }
+            hind.correctBoundaryConditions();
+            forAll(fc, i)
+            {
+                depFactor[i] *= hind[fc[i]];
+            }
+            thindFace = fvc::interpolate(hind);
         }
 
         // Flux of the flow and the settling; nothing through the surface
@@ -196,6 +230,15 @@
             "phiC",
             phi
           - (mesh.Sf() & dimensionedVector("ws", dimVelocity, vector(0, 0, sedWs)))
+           *(sedHindered ? thindFace() : tmp<surfaceScalarField>
+            (
+                new surfaceScalarField
+                (
+                    IOobject("one", runTime.timeName(), mesh),
+                    mesh,
+                    dimensionedScalar("one", dimless, scalar(1))
+                )
+            )())
         );
         phiC.boundaryFieldRef()[columns.surfacePatchID()] = 0;
         phiC.boundaryFieldRef()[bottomID] = sedWs*planA*depFactor;

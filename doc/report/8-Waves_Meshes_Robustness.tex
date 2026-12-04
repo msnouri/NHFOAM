@@ -2275,6 +2275,63 @@ measured one, so the rms difference was 28 to 41 mm for depths of 80 to
 measured feed the depression reached two thirds of the measured depth. The
 model fills the trench too fast, and the cause has not been identified.
 
+\paragraph{A tsunami over a dune on a sand bed.} Benchmark problem 3 of
+the NTHMP workshop on tsunami sediment transport is a set of experiments
+in the 205 m long flume of CRIEPI \citep{yoshii2017,yoshii2018}. A slope of
+1/50 rose to the shoreline at $x = 40$ m, a dune 0.2 m high stood
+landward of it, and the land had a slope of 1/50 (C2, C3), 1/100 (C7, C8)
+or none (C11, C13). A bore or a peaked wave overtopped the dune. The
+elevation and the velocity were measured over a fixed bed and the bed
+levels over sand of 0.21 to 0.26 mm in a parallel channel. Malone, Kirby
+and Shi ran the cases with FUNWAVE-TVD, and their Brier skill scores (BSS)
+are quoted. The model was 2DV with $\Delta x = 4$ cm and three layers, the
+measured bed, and the velocity measured at $x = 0.5$ m as the inflow,
+without absorption. Over the fixed bed of C2 the rms difference of the
+elevation at 43 stations up to 60 s was 2.3 cm for elevations up to
+0.45 m (Figure~\ref{fig:yoshii-hydro}). After 60 s the short waves near
+the inflow were two to four times the measured ones, since a prescribed
+velocity reflects them.
+
+With the pick-up function of van Rijn as it stands the overflow dug a hole
+of more than 25 cm behind the dune in four seconds, and the BSS of the
+dune of C2 was $-0.22$. The Shields number reached 3, where that function
+gives erosion rates of centimetres per second. Two changes were needed.
+The damping factor $1/\theta$ for $\theta > 1$ of \citet{vanrijn2019} was
+added (\texttt{pickupDamping}), and the pick-up was placed at the bed
+level $2 d_{50}$ and carried to the centre of the bottom cell through a
+Rouse profile (\texttt{pickupHeight}), since a bottom cell of a third of
+the depth otherwise took the equilibrium concentration of the bed.
+Hindered settling after \citet{richardson1954} was added as well and
+changed little. With one set of options for all cases the BSS of the dune
+(39 to 43 m) was 0.86, 0.90, 0.87 and 0.89 for C2, C3, C7 and C8 (FUNWAVE
+with its best set per case: 0.89, 0.83, 0.88, 0.92) and that of the whole
+profile 0.86, 0.82, 0.83 and 0.85 (0.83, 0.51, 0.76, 0.53), with rms
+differences of 2.2 to 2.6 cm over the dune (Figure~\ref{fig:yoshii-bed}).
+Five layers gave 0.88 and 0.87 for C2. On the flat land of C13 the dune
+stayed, 12.9 cm high against 14.6 cm measured, with scores of 0.47 and
+0.43 (0.92, 0.11). C11 stopped at 48.7 s with the time step of the other
+cases, in the thin flow over the land, and was run with a Courant number
+of 0.3. Its dune stayed 18.0 cm high (18.9 cm measured), with scores of
+0.86 and 0.80 ($0.76$, $-0.41$). The scour hole at the lee foot of the dune
+was 0.5 to 0.7 of the measured depth in every case (2.5 to 5.5 cm against
+4.9 to 8.6 cm).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{yoshii_hydro.pdf}
+\caption{Case C2 of Yoshii et al.\ over the fixed bed: elevation and
+depth-averaged velocity.}
+\label{fig:yoshii-hydro}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\textwidth]{yoshii_bed.pdf}
+\caption{Bed around the dune before and after the run (left) and bed
+change along the flume (right).}
+\label{fig:yoshii-bed}
+\end{figure}
+
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{sediment_van_rijn.pdf}

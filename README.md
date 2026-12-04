@@ -610,11 +610,18 @@ sediment                     // suspended load, bedload and bed change
     morStart    0;           // bed change from this time [s]
     // reposeAngle 32;       // avalanching above this slope [deg]
     // erodibleRange (5 1e9); thickness 0.1;   loose bed in a range of x
+    // fast flows over sand (6.30):
+    // pickupDamping yes;    // van Rijn et al. (2019): pick-up/theta for
+    //                       //   Shields numbers theta > 1
+    // hinderedSettling yes; // w_s (1 - C)^n, n from the particle Reynolds
+    //                       //   number, or hinderedExponent 4;
     // densityCoupling yes;  // the suspension drives the flow
     // van Rijn's method (6.24):
     // skinFriction depthAveraged;  u*' = sqrt(g) u/C', C' = 18 log(12 D/ks)
     // referenceHeight 0.0125;      level a of the reference concentration
     // pickupHeight 4.6e-4;         bed level of the pick-up function
+    //                              (2 d50; Rouse profile up to the centre
+    //                              of the bottom cell)
     // beta vanRijn; betaMax 1.5;   factor on the channel mixing
     // pickupFactor 1; bedloadFactor 1;   calibration factors
 }
@@ -2034,6 +2041,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | monochromatic waves on an opposing current in a narrowing channel, up to blocking | Chawla & Kirby (2002), Fig. 8 read from the vector graphics | 6.25 |
 | the same channel with a second scalar, a river 10 K warmer than the sea (no measurements) | Zhou et al. (2017) for the set-up | 6.28 |
 | the trailing waves of a sliding body against linear theory, and the landslide benchmark with 3 to 10 layers, two depths and a stopped slide | linear potential theory; Enet & Grilli (2007), the files of the NTHMP benchmark | 6.29 |
+| a tsunami bore over a dune on a sand bed, six cases: elevation and velocity over the fixed bed, bed change over the sand bed | Yoshii et al. (2017, 2018), NTHMP sediment benchmark 3; FUNWAVE-TVD (Malone, Kirby & Shi) | 6.30 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
@@ -4564,6 +4572,130 @@ around a body in 6 cm of water. None of the three is in the model. No
 setting is offered that brings the trailing waves down, since fewer
 layers and a more diffusive scheme do so for the wrong reason.
 
+### 6.30 A tsunami over a dune on a sand bed (Yoshii et al. 2017, 2018)
+
+Benchmark problem 3 of the NTHMP workshop on tsunami sediment transport
+(2023) is a set of experiments in the 205 m long flume of CRIEPI. A
+slope of 1/50 rises to the still water shoreline at x = 40 m, a dune
+0.2 m high stands just landward of it, and the land has a slope of 1/50
+(C2, C3), 1/100 (C7, C8) or none (C11, C13). A bore or a peaked wave
+overtops the dune, floods the land and, where the land slopes, runs
+back. Two channels 0.6 m wide lie side by side. The elevation and the
+velocity were measured over a fixed bed, the bed levels before and after
+the run over a bed of sand of 0.21 to 0.26 mm. Malone, Kirby and Shi
+ran the six cases with FUNWAVE-TVD and its sediment module, and their
+Brier skill scores are the reference here.
+
+`validation/yoshii_flume.py` builds the cases from the files of the
+benchmark (`C*.mat`, read from a local folder and not distributed). The
+model is 2DV with Δx = 4 cm, as in FUNWAVE, and three layers. The bed is
+the measured bed before the run. The inflow at x = 0.5 m takes the
+measured velocity there, uniform over the depth and without absorption
+(`theory timeSeries` with the integral of the velocity as the `paddle`
+record), since that record holds the incident and the reflected waves
+and the closing of the gate behind the wave. Film 5 mm, log-law friction
+and skin roughness 2.5 d₅₀, the breaking model with its defaults, time
+step from a Courant number of 0.6 up to 8 ms (C11: 0.3 and 4 ms, see
+below).
+
+![fixed bed](doc/figures/yoshii_hydro.png)
+
+*C2 over the fixed bed: elevation and depth-averaged velocity at eight
+stations.*
+
+**Fixed bed.** For C2 the rms difference of the elevation over 43
+stations up to 60 s was 2.3 cm (largest measured elevation 0.45 m). The
+arrival of the bore, the overflow of the dune (2.2 m/s for 15 s at
+x = 42 m), the return flow and the pond that stays behind the dune were
+reproduced. After 60 s the short waves that travel between the beach and
+the inflow were twice as high as measured at 10 and 20 m and four times
+at the inflow, where the prescribed velocity reflects them fully.
+
+**Sand bed.** Sediment settings that are the same in all cases: the
+pick-up function of van Rijn (1984) with the critical Shields number
+0.05 of Malone et al., bedload after Meyer-Peter and Müller, settling
+velocity after Soulsby, the porosity of each case, and three options
+that this test needed (below).
+
+![bed](doc/figures/yoshii_bed.png)
+
+*Left: bed around the dune before and after the run. Right: bed change
+along the flume.*
+
+| case | wave, land | rmse dune / profile [cm] | BSS dune (FUNWAVE) | BSS profile (FUNWAVE) | deepest erosion, lab [cm] |
+|---|---|---|---|---|---|
+| C2 | bore, 1/50 | 2.6 / 0.7 | 0.86 (0.89) | 0.86 (0.83) | −15.9, −19.1 |
+| C3 | peaked, 1/50 | 2.2 / 0.7 | 0.90 (0.83) | 0.82 (0.51) | −21.7, −19.7 |
+| C7 | bore, 1/100 | 2.4 / 0.6 | 0.87 (0.88) | 0.83 (0.76) | −23.4, −20.0 |
+| C8 | peaked, 1/100 | 2.2 / 0.6 | 0.89 (0.92) | 0.85 (0.53) | −22.2, −19.6 |
+| C11 | bore, flat | 1.2 / 0.3 | 0.86 (0.76) | 0.80 (−0.41) | −8.7, −12.8 |
+| C13 | peaked, flat | 2.9 / 0.7 | 0.47 (0.92) | 0.43 (0.11) | −9.8, −8.9 |
+
+The dune is the range from 39 to 43 m and the profile the whole bed
+from 1.5 m on, as in Malone et al. The measured change was smoothed over
+4 cm. FUNWAVE's numbers are their best set for each case, found by
+varying its parameters case by case. NHFOAM's are one set for all.
+
+On the sloping land the dune was removed as measured, and the skill was
+within 0.03 of FUNWAVE's for the dune in three cases, 0.07 higher in the
+fourth, and 0.03 to 0.32 higher for the profile. On the flat
+land the dune stayed, as measured: 18.0 cm high after the run of C11
+(18.9 cm measured) and 12.9 cm after C13 (14.6 cm). In every case the
+scour hole at the lee foot of the dune was too shallow, 2.5 to 5.5 cm
+against 4.9 to 8.6 cm measured, which holds the dune score of C13 at
+0.47. In C2 a remnant of the dune 7 cm high was left where the measured
+bed is 4 cm high.
+
+**What the result depends on** (C2, Brier skill for the dune and the
+profile):
+
+| pick-up | dune | profile |
+|---|---|---|
+| van Rijn (1984) as it is, into the bottom cell | −0.22 | −1.60 |
+| the same, placed at the bed (`pickupHeight` 2 d₅₀) | 0.04 | 0.02 |
+| with the damping at high Shields numbers | 0.87 | 0.79 |
+| damping and hindered settling | 0.76 | 0.41 |
+| damping, hindered settling, placed at the bed | 0.86 | 0.86 |
+| the last with five layers | 0.88 | 0.87 |
+
+Three points came out of this test.
+
+1. *Pick-up at high Shields numbers.* The Shields number reached 3 on
+   the dune. There the pick-up function of 1984 gives erosion rates of
+   centimetres per second, and the overflow dug a hole of more than
+   25 cm behind the dune in four seconds. van Rijn, Bisschop and van
+   Rhee (2019) fitted erosion tests at 2 to 6 m/s with a damping factor
+   1/θ for θ > 1. `pickupDamping yes` applies it.
+2. *The level of the pick-up.* The pick-up is a flux at the bed. Put
+   into a bottom cell that is a third of the depth, it filled that cell
+   to its equilibrium concentration at the bed, and the load of the thin
+   flows over the land came out several times too high: the land of C8
+   lost 3 cm and bed waves 5 to 8 cm high grew in the return flow, and
+   the dune of C13 was removed. `pickupHeight` (already there for the
+   tests of 6.24) carries the flux through a Rouse profile from the bed
+   level, here 2 d₅₀, to the centre of the cell. With it the profile
+   score of the four sloping cases rose from between −21.6 and 0.41 to
+   between 0.82 and 0.86, and the result no longer depends on the number
+   of layers.
+3. *Hindered settling* (`hinderedSettling yes`, Richardson and Zaki,
+   w_s (1 − C)ⁿ with n from the particle Reynolds number, 3.7 here) is
+   new. On its own it made the result worse, with the pick-up at the bed
+   it changed little.
+
+Two things did not work at first and say something about the limits. A
+run stopped when the time step of a film column collapsed (C3 at the
+wall at the end of the land, a flat case in a long slope added behind
+the land). `minDeltaT` in `controlDict` now bounds the adaptive step,
+and the land was made long enough that the flow does not reach the
+wall. C11 stopped at 48.7 s with a velocity that grew without bound in
+the thin flow over the land, and ran through with a Courant number of
+0.3 and steps up to 4 ms. Its numbers in the table are from that run.
+Thin fast flows over a film remain the weak point of the model.
+
+Not compared: the concentrations measured at x = 36 and 44 m, the
+grading of the deposits, and the return flow over the sand bed, for
+which there are no records. One grain size, no sheet-flow layer.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -4660,6 +4792,11 @@ layers and a more diffusive scheme do so for the wrong reason.
   but fills about twice as fast. The bed exchange depends on the height of
   the bottom cell (16% in the load between 12 and 20 layers).
   The avalanching and the cohesive pick-up have not been tested at all.
+  The erosion of a dune by a tsunami bore (6.30) has a Brier skill of
+  0.86 to 0.90 on sloping land with one set of options, but the scour
+  behind the dune is 0.5 to 0.7 of the measured depth, and the result
+  rests on the damping of the pick-up at high Shields numbers and on
+  its level at the bed. Hindered settling is an option.
 - **Vegetation and porous structures** (5.12, 6.20). Stems are rigid,
   there is no turbulence production by stems or stones, the convective
   term in rubble is not divided by n², and the drag coefficient has to
@@ -4751,7 +4888,9 @@ Next:
    flow, a bed exchange that does not depend on the layers, the measured
    concentration profiles of the pick-up flume from the papers; then a dam
    break over a mobile bed, a beach profile under waves, graded sediment
-   and a slope effect on the threshold.
+   and a slope effect on the threshold. For the dune of 6.30: the scour
+   at the lee foot, the measured concentrations, a sheet-flow layer, and
+   thin fast flows that stop a run.
 4. Breaking limited by steepness (deep water, opposing currents): a
    dissipation that fits the steep tests of 6.25, the full flume length
    with the sideband instability, and the random-wave tests of that paper.
@@ -4887,6 +5026,19 @@ Next:
 - van Rijn, L.C. (1984). Sediment transport, part I: bed load transport;
   part II: suspended load transport. *J. Hydraul. Eng.* 110, 1431–1456,
   1613–1641. Sediment pick-up functions. *J. Hydraul. Eng.* 110, 1494–1502.
+- van Rijn, L.C., Bisschop, R., van Rhee, C. (2019). Modified sediment
+  pick-up function. *J. Hydraul. Eng.* 145(1), 06018017.
+- Richardson, J.F., Zaki, W.N. (1954). Sedimentation and fluidisation:
+  part I. *Trans. Inst. Chem. Eng.* 32, 35–53.
+- Yoshii, T., Tanaka, S., Matsuyama, M. (2017). Tsunami deposits in a
+  super-large wave flume. *Marine Geology* 391, 98–107.
+- Yoshii, T., Tanaka, S., Matsuyama, M. (2018). Tsunami inundation,
+  sediment transport, and deposition process of tsunami deposits on
+  coastal lowland inferred from the Tsunami Sand Transport Laboratory
+  Experiment (TSTLE). *Marine Geology* 400, 107–118.
+- Malone, C.J., Kirby, J.T., Shi, F. Simulation of tsunami-induced
+  sediment transport and coastal morphology change (presentation,
+  University of Delaware; FUNWAVE-TVD on the cases of Yoshii et al.).
 - van Rijn, L.C. (1986). Mathematical modeling of suspended sediment in
   nonuniform flows. *J. Hydraul. Eng.* 112, 433–455. Applications of sediment
   pick-up function. *J. Hydraul. Eng.* 112, 867–874.

@@ -113,6 +113,23 @@ int main(int argc, char *argv[])
         #include "surfaceCourantNo.H"
         #include "setDeltaT.H"
 
+        // Lower bound of the adaptive time step (minDeltaT in controlDict):
+        // a thin film that exceeds the Courant number in one column does
+        // not stop the run
+        if (adjustTimeStep)
+        {
+            const scalar minDeltaT
+            (
+                runTime.controlDict().getOrDefault<scalar>("minDeltaT", 0)
+            );
+            if (runTime.deltaTValue() < minDeltaT)
+            {
+                runTime.setDeltaT(minDeltaT, false);
+                Info<< "deltaT = " << runTime.deltaTValue()
+                    << " (minDeltaT)" << endl;
+            }
+        }
+
         ++runTime;
 
         Info<< "Time = " << runTime.timeName() << nl << endl;

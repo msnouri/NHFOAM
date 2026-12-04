@@ -284,6 +284,12 @@ python3 breaking_edge.py $TK94 $OUT/breaking_edge.png $BE/old_L3 $BE/m_L3 \
     $BE/m_L2:"2 layers" $BE/m_L3:"3 layers" $BE/m_L5:"5 layers" $BE/m_L10:"10 layers"
 # short-crested waves in a basin (README 6.26): directional.py build <dir>, then every <dir>/*/Allrun
 for t in spread cross shoal; do python3 directional.py plot $OUT/directional_$t.png ${DIR:-/home/claude/runs_dir} $t; done
+# tsunami over a dune on a sand bed (README 6.30): yoshii_flume.py build
+# <dir>/<case>_p <case> movable damping=yes hindered=yes pickupHeight=2
+# dt=0.008 maxCo=0.6, and <dir>/C2_fixA C2 fixed dt=0.008 maxCo=0.6
+YO=${YO:-/home/claude/runs_yo}; YOCASES=${YOCASES:-"C2 C3 C7 C8 C11 C13"}
+python3 yoshii_flume.py plot $OUT/yoshii_bed.png $(for c in $YOCASES; do echo $YO/${c}_p:NHFOAM; done)
+python3 yoshii_flume.py hydro $OUT/yoshii_hydro.png $YO/C2_fixA
 # van Rijn's flume experiments (README 6.24): van_rijn.py build <dir>
 python3 van_rijn.py check ${VR:-/home/claude/runs_vr} $OUT/sediment_van_rijn.png
 # nesting in FUNWAVE-TVD (README 6.23): nesting.py mk <dir>, nesting.py hilo <dir>/hilo
