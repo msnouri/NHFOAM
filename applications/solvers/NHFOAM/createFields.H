@@ -427,7 +427,19 @@ const scalar volume0 =
 //                             // breaking columns, nu_v = M D sqrt(g D)
 //                             // with M this value (surf-zone turbulence;
 //                             // 0.01 in models of the undertow,
-//                             // Svendsen & Putrevu 1990)
+//                             // Svendsen & Putrevu 1990), grown over the
+//                             // age of the breaking front (below)
+//         rollerStress 0;     // R: the momentum a breaking front loses is
+//                             // given to the water above the trough (the
+//                             // roller) and taken from the column,
+//                             // tau/rho = R 3/4 g a^2 d(eta)/dt/(D c)
+//                             // during the rise, a the rise since the
+//                             // trough (R = 1 the bore's loss
+//                             // g H^3/(4 D c); README 6.32)
+// verticalViscosity and rollerStress grow with the age a_f of the breaking
+// front, the time since the wave over the column started to break, as
+// min(a_f/T*, 1) with T* = Tstar sqrt(D/g): the turbulence that breaking
+// leaves below the trough builds up over the transition region
 //         hydrostaticFactor 1000;
 //     }
 // A column starts breaking at the onset criterion and keeps breaking while
@@ -632,6 +644,29 @@ if (brkVertM < 0)
     FatalIOErrorInFunction(breakingDict)
         << "verticalViscosity must not be negative" << exit(FatalIOError);
 }
+// rollerStress: in a breaking front the momentum the wave loses goes to
+// the water above the trough, the roller of the undertow models (Svendsen
+// 1984; its shear stress D_b/c, Deigaard & Fredsoe 1989), and is taken
+// from the column as a whole, which leaves the depth-integrated momentum
+// as it was.  During the rise of a breaking front
+//     tau/rho = R 3/4 g a^2 d(eta)/dt/(D c),  c = sqrt(g D),
+// a the rise of the surface since the last trough: over the passage of a
+// bore of height H this adds up to g H^3/(4 D c), the momentum flux the
+// bore dissipates (R = 1; README 6.32)
+const scalar brkRoller
+(
+    breakingDict.getOrDefault<scalar>("rollerStress", 0)
+);
+if (brkRoller < 0)
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "rollerStress must not be negative" << exit(FatalIOError);
+}
+// Both grow with the age of the breaking front (updateBreaking.H)
+const bool brkFrontAgeOn
+(
+    breakingOn && (brkRoller > 0 || (breakingVisc && brkVertM > 0))
+);
 const scalar hfaFactor
 (
     breakingDict.getOrDefault<scalar>("hydrostaticFactor", 1000)
@@ -684,7 +719,8 @@ if (breakingOn)
         Info<< ")";
         if (brkVertM > 0)
         {
-            Info<< ", between the layers " << brkVertM << " D sqrt(g D)";
+            Info<< ", between the layers " << brkVertM << " D sqrt(g D)"
+                << " grown over " << brkTstar << " sqrt(D/g)";
         }
         if (brkNuLimit > 0)
         {
@@ -694,6 +730,11 @@ if (breakingOn)
         {
             Info<< ", capped at " << brkNuMax << " m2/s";
         }
+    }
+    if (brkRoller > 0)
+    {
+        Info<< ", roller stress " << brkRoller << " x the bore's loss grown over "
+            << brkTstar << " sqrt(D/g)";
     }
     Info<< nl << endl;
 }
@@ -782,6 +823,89 @@ if (breakingOn && restartState)
         breaking.correctBoundaryConditions();
     }
 }
+
+// Age of the breaking front and surface at the last trough of each column
+// (verticalViscosity, rollerStress; updateBreaking.H), and the roller force
+// in the cells, per unit mass
+scalarField colFrontAge(columns.nColumns(), 0);
+scalarField colEtaTrough(etaN);
+
+volScalarField breakingFrontAge
+(
+    IOobject
+    (
+        "breakingFrontAge",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        brkFrontAgeOn ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimTime, 0),
+    zeroGradientFvPatchScalarField::typeName
+);
+
+volScalarField etaTrough
+(
+    IOobject
+    (
+        "etaTrough",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        brkRoller > 0 ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimLength, 0),
+    zeroGradientFvPatchScalarField::typeName
+);
+
+if (brkFrontAgeOn && restartState)
+{
+    IOobject fHeader
+    (
+        "breakingFrontAge",
+        runTime.timeName(),
+        mesh,
+        IOobject::MUST_READ,
+        IOobject::NO_WRITE,
+        false
+    );
+    if (fHeader.typeHeaderOk<volScalarField>(true))
+    {
+        const volScalarField f(fHeader, mesh);
+        colFrontAge = columns.columnValues(f.primitiveField());
+    }
+
+    IOobject tHeader
+    (
+        "etaTrough",
+        runTime.timeName(),
+        mesh,
+        IOobject::MUST_READ,
+        IOobject::NO_WRITE,
+        false
+    );
+    if (tHeader.typeHeaderOk<volScalarField>(true))
+    {
+        const volScalarField f(tHeader, mesh);
+        colEtaTrough = columns.columnValues(f.primitiveField());
+    }
+}
+
+volVectorField rollerForce
+(
+    IOobject
+    (
+        "rollerForce",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedVector("zero", dimAcceleration, Zero)
+);
 
 // Breaking ages exchanged across processor boundaries (updateBreaking.H)
 volScalarField brkExchange

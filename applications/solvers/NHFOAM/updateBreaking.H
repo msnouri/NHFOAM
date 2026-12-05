@@ -27,6 +27,15 @@
 //                   threshold, beta = alpha).  A column next to an older
 //                   breaker takes over its age, so the age is that of the
 //                   breaking event and travels with the wave.
+//   front age       a_f, the time since the wave over a column started
+//                   to break: carried by the steep front (persistence
+//                   wave: phase 2; otherwise the breaking age), kept behind
+//                   the crest until the next front; verticalViscosity and
+//                   rollerStress grow with it as min(a_f/T*, 1)
+//   roller stress   tau/rho = R 3/4 g a^2 d(eta)/dt/(D c) on the cells above
+//                   the trough of a rising breaking front (the roller),
+//                   -tau/(rho D) on the whole column (a the rise since the
+//                   trough)
 //   eddy viscosity  nu_b = B delta^2 D d(eta)/dt,
 //                   B = min(max(d(eta)/dt/eta_t* - 1, 0), 1)   (kennedy)
 //                   nu_b = nufac D^2 |S_h| in the breaking columns, S_h the
@@ -45,6 +54,10 @@
     colAge = 0;
     colNuB = 0;
     colNuV = 0;
+    if (brkRoller > 0)
+    {
+        rollerForce.primitiveFieldRef() = Zero;
+    }
 
     if (nEtaLevels >= 2)
     {
@@ -312,6 +325,49 @@
                     f[coli] = etaS[coli];
                 }
             }
+            out = -GREAT;
+
+            const labelList& cellCol = columns.cellColumn();
+            const labelUList& own = mesh.owner();
+            const labelUList& nei = mesh.neighbour();
+            forAll(nei, facei)
+            {
+                const label a = cellCol[own[facei]];
+                const label b = cellCol[nei[facei]];
+                if (a != b)
+                {
+                    out[a] = max(out[a], f[b]);
+                    out[b] = max(out[b], f[a]);
+                }
+            }
+
+            columns.setCellValues(f, brkExchange.primitiveFieldRef());
+            brkExchange.correctBoundaryConditions();
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& fvp = mesh.boundary()[patchi];
+                if (!fvp.coupled())
+                {
+                    continue;
+                }
+                const scalarField nb
+                (
+                    brkExchange.boundaryField()[patchi].patchNeighbourField()
+                );
+                const labelUList& fc = fvp.faceCells();
+                forAll(fc, i)
+                {
+                    const label c = cellCol[fc[i]];
+                    out[c] = max(out[c], nb[i]);
+                }
+            }
+        };
+
+        // The largest value of f among the neighbouring columns (sharing a
+        // face, also across processor boundaries); -GREAT without
+        // neighbours
+        auto nbMaxOf = [&](const scalarField& f, scalarField& out)
+        {
             out = -GREAT;
 
             const labelList& cellCol = columns.cellColumn();
@@ -716,15 +772,172 @@
             }
         }
 
+        // Age of the breaking front (verticalViscosity, rollerStress).  With
+        // persistence wave the breaking columns outlast the front, and the
+        // breaking age of a column next to an older breaking region is that
+        // of the region; the age of the front instead travels with the
+        // steep front (phase 2): a column of the front takes the oldest age
+        // of itself and of its neighbours that were on the front the step
+        // before, a new front starts at zero, and behind the crest a column
+        // keeps the age of the last front until the next one arrives.
+        // Otherwise the breaking columns are the front and the breaking age
+        // is its age.
+        if (brkFrontAgeOn)
+        {
+            if (brkWholeWave)
+            {
+                scalarField fa(nCol, -1);
+                forAll(fa, coli)
+                {
+                    if (wasBreaking[coli] && wasPhase[coli] == 2)
+                    {
+                        fa[coli] = colFrontAge[coli] + dt0;
+                    }
+                }
+                scalarField faNb(nCol);
+                nbMaxOf(fa, faNb);
+
+                forAll(colFrontAge, coli)
+                {
+                    if (!colBreaking[coli])
+                    {
+                        colFrontAge[coli] = 0;
+                    }
+                    else if (colPhase[coli] == 2)
+                    {
+                        colFrontAge[coli] =
+                            max(max(fa[coli], faNb[coli]), scalar(0));
+                    }
+                }
+            }
+            else
+            {
+                forAll(colFrontAge, coli)
+                {
+                    colFrontAge[coli] = (colBreaking[coli] ? colAge[coli] : 0);
+                }
+            }
+        }
+
+        // Growth of the breaking turbulence with the age of the front
+        auto frontGrowth = [&](const label coli)
+        {
+            const scalar Ts = brkTstar*Foam::sqrt(Dc[coli]/gMag);
+            return
+            (
+                Ts > VSMALL
+              ? min(colFrontAge[coli]/Ts, scalar(1))
+              : scalar(1)
+            );
+        };
+
         // Eddy viscosity between the layers of the breaking columns
-        // (verticalViscosity), M D sqrt(g D)
+        // (verticalViscosity), M D sqrt(g D), grown with the front age
         if (breakingVisc && brkVertM > 0)
         {
             forAll(colNuV, coli)
             {
                 if (colBreaking[coli])
                 {
-                    colNuV[coli] = brkVertM*Dc[coli]*cc[coli];
+                    colNuV[coli] =
+                        frontGrowth(coli)*brkVertM*Dc[coli]*cc[coli];
+                }
+            }
+        }
+
+        // Roller stress (rollerStress): in a rising breaking front
+        // tau/rho = R 3/4 g a^2 d(eta)/dt/(D c), a the rise since the last
+        // trough, in the direction of the front, -grad(eta).  It goes to
+        // the roller, the cells above the trough level (at least the
+        // surface cell) that move slower than the crest, sqrt(g D), along
+        // the front, as a force per unit mass tau/h_r over their height h_r,
+        // and the same momentum is taken from the column as a whole.  The
+        // velocity it gives the roller in one step is held below a tenth
+        // of sqrt(g D).
+        if (brkRoller > 0)
+        {
+            const volVectorField gradEta(fvc::grad(eta));
+            const scalarField gx
+            (
+                columns.columnValues(gradEta.primitiveField().component(0))
+            );
+            const scalarField gy
+            (
+                columns.columnValues(gradEta.primitiveField().component(1))
+            );
+            const labelListList& colCells = columns.columnCells();
+            const scalarField& colA = columns.columnArea();
+            const scalarField& Vc = mesh.V();
+            const vectorField& Cc = mesh.C();
+            const scalar dt = runTime.deltaTValue();
+
+            forAll(colEtaTrough, coli)
+            {
+                if (etaT[coli] <= 0)
+                {
+                    colEtaTrough[coli] = etaN[coli];
+                }
+
+                if
+                (
+                    !colBreaking[coli]
+                 || etaT[coli] <= 0
+                 || (brkWholeWave && colPhase[coli] != 2)
+                 || Dc[coli] <= minDepth
+                )
+                {
+                    continue;
+                }
+
+                vector n(-gx[coli], -gy[coli], 0);
+                const scalar magN = mag(n);
+                if (magN < VSMALL)
+                {
+                    continue;
+                }
+                n /= magN;
+
+                const scalar a = max(etaN[coli] - colEtaTrough[coli], scalar(0));
+                const labelList& cl = colCells[coli];
+                scalar hr = 0;
+                forAll(cl, k)
+                {
+                    const label celli = cl[k];
+                    if (k > 0 && Cc[celli].z() <= colEtaTrough[coli])
+                    {
+                        break;
+                    }
+                    if ((U[celli] & n) < cc[coli])
+                    {
+                        hr += Vc[celli]/colA[coli];
+                    }
+                }
+                if (hr <= VSMALL)
+                {
+                    continue;
+                }
+                const scalar tau = min
+                (
+                    frontGrowth(coli)*brkRoller*0.75*gMag*sqr(a)*etaT[coli]
+                   /(Dc[coli]*cc[coli]),
+                    0.1*cc[coli]*hr/dt
+                );
+
+                for (const label celli : cl)
+                {
+                    rollerForce[celli] = -tau/Dc[coli]*n;
+                }
+                forAll(cl, k)
+                {
+                    const label celli = cl[k];
+                    if (k > 0 && Cc[celli].z() <= colEtaTrough[coli])
+                    {
+                        break;
+                    }
+                    if ((U[celli] & n) < cc[coli])
+                    {
+                        rollerForce[celli] += tau/hr*n;
+                    }
                 }
             }
         }

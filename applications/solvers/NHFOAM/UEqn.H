@@ -67,6 +67,12 @@ tmp<fvVectorMatrix> tUEqn
 );
 fvVectorMatrix& UEqn = tUEqn.ref();
 
+// Roller stress of the breaking fronts (rollerStress; updateBreaking.H)
+if (brkRoller > 0)
+{
+    UEqn -= rollerForce();
+}
+
 // Buoyancy of the density stratification (Boussinesq)
 if (stratified || (sedimentOn && sedDensityCoupling))
 {

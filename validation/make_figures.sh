@@ -306,6 +306,25 @@ python3 plot_undertow.py $TK5 $OUT/tk_undertow_bed.png $BD/n_L10_a6:"default, 10
     $BD/n_L10_kw:"default with \$k\$--\$\\omega\$, 10 layers" \
     $BD/n_L5_kw:"default with \$k\$--\$\\omega\$, 5 layers" \
     $BD/n_L10_f003:"\\texttt{verticalMixing 0.03}, 10 layers"
+# the undertow with the grown vertical viscosity and the roller stress
+# (README 6.32): runs of diag.build(case, nz, alpha=0.6 (0.5 with two
+# layers), brk_extra="\n    verticalViscosity 0.01;\n    rollerStress 1;")
+# with averaging { timeStart 40; fields (nuBreakingV); }: p_L<nz>_M01R1;
+# p_L5_M01 without the roller; n_L10_kw as above
+python3 tk_roller.py $TK94 $TK7 $OUT/tk_roller.png \
+    "H:$BD/n_L10_a6:default, 10 layers" \
+    "H:$BD/n_L10_kw:\$k\$--\$\\omega\$, 10 layers" \
+    "H:$BD/p_L10_M01R1:mixing and roller, 10 layers" \
+    "H:$BD/p_L3_M01R1:mixing and roller, 3 layers" \
+    "k:$BD/n_L10_kw:\$k\$--\$\\omega\$, 10 layers" \
+    "nu:$BD/n_L10_kw:nutMean:\$k\$--\$\\omega\$, 10 layers" \
+    "nu:$BD/p_L10_M01R1:nuBreakingVMean:mixing and roller, 10 layers" \
+    "nu:$BD/p_L3_M01R1:nuBreakingVMean:mixing and roller, 3 layers"
+python3 plot_undertow.py $TK5 $OUT/tk_undertow_roller.png \
+    "$BD/n_L10_a6:default, 10 layers" \
+    "$BD/p_L5_M01:vertical viscosity alone, 5 layers" \
+    "$BD/p_L3_M01R1:mixing and roller, 3 layers" \
+    "$BD/p_L10_M01R1:mixing and roller, 10 layers"
 # tsunami over a dune on a sand bed (README 6.30): yoshii_flume.py build
 # <dir>/<case>_p <case> movable damping=yes hindered=yes pickupHeight=2
 # dt=0.008 maxCo=0.6, and <dir>/C2_fixA C2 fixed dt=0.008 maxCo=0.6

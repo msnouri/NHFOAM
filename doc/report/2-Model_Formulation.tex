@@ -314,6 +314,25 @@ the breaking columns, alone or together (\code{model HFA},
         is implicit and needs no cap for its own stability, but without
         one runs at prototype scale stopped at the front of the largest
         bores (Section~\ref{sec:default}).
+  \item \textbf{Turbulence and roller of the breaking fronts}, for the
+        undertow (optional, Section~\ref{sec:roller}). \code{verticalViscosity}
+        puts $\nu_v = M D\sqrt{gD}$ on the layer faces of the breaking
+        columns. \code{rollerStress} gives the momentum that a rising
+        breaking front loses to the water above the trough, the roller of
+        the undertow models \citep{svendsen1984,deigaard1989},
+        \begin{equation}
+        \frac{\tau}{\rho} = R\,\frac{3}{4}\,\frac{g\,a^2}{D\sqrt{gD}}\,
+        \frac{\partial\eta}{\partial t},
+        \label{eq:roller}
+        \end{equation}
+        with $a$ the rise of the surface since the last trough, and takes
+        the same momentum from the whole column, so the depth-integrated
+        momentum is unchanged. Over the passage of a bore of height $H$ the
+        stress adds up to $gH^3/(4D\sqrt{gD})$, the momentum flux that the
+        bore dissipates ($R = 1$). Both grow with the age $a_f$ of the
+        breaking front, the time since the wave over the column started to
+        break, as $\min(a_f/T^*, 1)$ with $T^* = 5\sqrt{D/g}$
+        (\code{Tstar}, the breaking age of \citealt{kennedy2000}).
 \end{itemize}
 The default set, \code{breaking \{ model hybrid; \}}, is therefore the
 whole broken wave hydrostatic with the capped mixing length of the depth,

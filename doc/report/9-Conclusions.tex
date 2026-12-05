@@ -256,9 +256,15 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         regular waves break 1 to 2 m early. With five and ten
         layers the waves grow higher than measured before breaking and
         break 0.1 to 0.8 m early, the crest falls at once at the breaking
-        point, and the undertow is twice the measured one; vertical mixing
-        corrects the undertow but moves the breaking point seawards and
-        lowers the surf zone by 0.6 cm. Without the cap runs at prototype
+        point, and the default undertow is twice the measured one. An
+        eddy viscosity between the layers that grows after breaking and
+        the roller stress (Section~\ref{sec:roller}) give the undertow to
+        0.035--0.038\,$\sqrt{gh}$ rms and keep the breaking point and the
+        heights with two and three layers; with five and ten layers they
+        move the breaking point 0.1 to 0.3 m seawards and lower the surf
+        zone by 0.3 to 0.5 cm, and from 8.5 m on the undertow is half the
+        measured one, since the roller's mass flux is missing. Without the
+        cap runs at prototype
         scale stop at the front of the largest bores for a reason that is
         removed, not explained. SWASH was not run beside it. The kinematic onset with
         $B_k \approx 0.7$--0.8 is promising but has been tested on the two
@@ -266,9 +272,10 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         processor boundaries.
   \item \textbf{Turbulence closure.} The stabilised $k$--$\omega$ model
         gives the undertow its measured strength (0.93 to 1.02 of it on
-        the measured bed) but a quarter to a half of the measured
-        turbulent kinetic energy, does not replace the breaking eddy
-        viscosity, and with it the waves break 0.5 m early.
+        the measured bed) but puts its turbulent kinetic energy at the
+        breaking point, where the measured one grows into the inner surf
+        zone, does not replace the breaking eddy viscosity, and with it
+        the waves break 0.3 to 0.5 m early.
   \item \textbf{Wave generation} is linear unless \code{secondOrder}
         adds the bound long waves of irregular waves; the bound
         superharmonics are not added, crossing components have not been
@@ -330,9 +337,10 @@ on the same set-ups, from the simplest upwards, and they changed the code:
 
 \paragraph{Plans.} In order of priority:
 \begin{enumerate}[nosep]
-  \item breaking: the undertow together with the measured heights, the
-        early breaking with five and ten layers and the quick fall of the
-        crest at the breaking point (Section~\ref{sec:bed}), the
+  \item breaking: the roller's mass flux for the undertow of the inner
+        surf zone (Section~\ref{sec:roller}), the early breaking with five
+        and ten layers and the quick fall of the crest at the breaking
+        point (Section~\ref{sec:bed}), the
         reruns of the Petten tests, the longshore current and the basins
         with the present rules, and what makes alternating breaking columns grow without the cap
         (Section~\ref{sec:default}); the rip

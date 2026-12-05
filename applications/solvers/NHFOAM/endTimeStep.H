@@ -55,6 +55,18 @@
             breakingAge.correctBoundaryConditions();
         }
 
+        if (brkFrontAgeOn)
+        {
+            columns.setCellValues
+            (
+                colFrontAge,
+                breakingFrontAge.primitiveFieldRef()
+            );
+            breakingFrontAge.correctBoundaryConditions();
+            columns.setCellValues(colEtaTrough, etaTrough.primitiveFieldRef());
+            etaTrough.correctBoundaryConditions();
+        }
+
         if (interfaceP)
         {
             columns.setCellValues(psCol, pSurf.primitiveFieldRef());

@@ -1596,8 +1596,9 @@ $0.01\,D\sqrt{gD}$ between the layers of the breaking columns
 circulation, \citealp{svendsen1990}) and fractions of the breaking
 viscosity made the undertow too weak and too uniform. Every kind of
 vertical mixing also moved the breaking point 0.3 to 0.5 m seawards and
-took 0.6 cm from the heights after 7 m, for a reason that was not found.
-No setting gave the measured undertow and the measured heights together.
+took 0.6 cm from the heights after 7 m, for a reason found in
+Section~\ref{sec:roller}. No setting gave the measured undertow and the
+measured heights together.
 
 \begin{figure}[!htbp]
 \centering
@@ -1613,7 +1614,8 @@ breaking viscosity between the layers.}
 \caption{Undertow on the measured bed: strongest offshore velocity below
 the trough relative to the measured one ($x > 6.5$ m), rms difference of
 the profiles below the trough, edge of the breaking columns, and the
-mean error of $H$ after 7 m.}
+mean error of $H$ after 7 m. The last row has \code{verticalViscosity}
+as it was before Section~\ref{sec:roller}.}
 \label{tab:undertow}
 \small
 \begin{tabular}{lcccc}
@@ -1631,6 +1633,159 @@ HFA alone with $k$--$\omega$, 10 layers & 1.03 & 0.037 & 5.52--5.77 & $+1.76$ \\
 \bottomrule
 \end{tabular}
 \end{table}
+
+\subsection{The undertow: turbulence that grows after breaking, and the roller}
+\label{sec:roller}
+
+Two options of the breaking model brought the undertow of
+\citet{ting1994} below the trough to 0.035--0.038\,$\sqrt{gh}$ rms with
+2 to 10 layers (0.074\,$\sqrt{gh}$ with the default set and five or ten
+layers) and, with two and three layers, left the breaking point and the
+surf-zone heights of Section~\ref{sec:bed} as they were: an eddy
+viscosity between the layers that grows with the age of the breaking
+front (\code{verticalViscosity}), and the roller stress
+(\code{rollerStress}, Eq.~\ref{eq:roller}), which gives the momentum that
+a breaking front loses to the water above the trough. With five and ten
+layers the breaking point still moved 0.14 and 0.29 m seawards and the
+heights after 7 m fell by 0.3 and 0.5 cm, while on the beach of
+\citet{hansen1979} the waves broke closer to the measured point and kept
+more of their height. From 8.5 m on the undertow was about half the
+measured one. Both options are off by default; \code{verticalViscosity
+0.01; rollerStress 1;} takes the values of the undertow models and of the
+bore, not values fitted to these tests.
+
+\paragraph{Why vertical mixing moved the breaking point.} With the
+$k$--$\omega$ closure of Section~\ref{sec:bed} the crests of five and ten
+layers travelled 1 to 7\% faster between 4.6 and 5.6 m than in the default
+set (1.12 against 1.07\,$\sqrt{gh}$ at 5.4 m with five layers, crest speed
+between gauges 0.2 m apart over ten periods). Their front slopes were
+within 4\% of the default set's, so $\partial\eta/\partial t$ on the front
+rose with the crest speed and met the onset on average 0.36 m (five
+layers) and 0.26 m (ten layers) earlier. Without vertical mixing the layers
+slide over each other, and at 5.5 m the mean flow of the surface layer was
+offshore at 0.05\,$\sqrt{gh}$ (five layers) and 0.07\,$\sqrt{gh}$ (ten),
+against the crests. With mixing the circulation of the surf zone reached
+the breaking point and the surface flow there was close to zero. The onset
+criterion measures the rise of the surface in a fixed frame and follows the
+current under the crest. In a test build of the solver, mixing only
+beyond $x = 6.8$ m kept the edge, and mixing of the wave-averaged flow
+alone moved it as far as mixing of the instantaneous flow, so the mixing
+acted on the waves through the mean flow at the breaking point.
+
+\paragraph{The turbulence grows after breaking.} The measured turbulence
+below the trough grew from $(k/gh)^{1/2} = 0.038$ at 7.28 m to 0.057--0.065
+from 7.89 m on, while the $k$--$\omega$ closure put its largest value at
+the breaking point (0.058 at 6.0 m) and had lost two thirds of it at 9 m
+(Fig.~\ref{fig:tkroller}b). \code{verticalViscosity} now grows with the
+age $a_f$ of the breaking front, the time since the wave over the column
+started to break, as $\min(a_f/T^*, 1)$ with $T^* = 5\sqrt{D/g}$
+\citep{kennedy2000}, 0.7 s or about 1 m of travel at the breaking depth
+(Fig.~\ref{fig:tkroller}c). The age travels with the steep front: a column
+of the front takes the oldest age of itself and of its neighbours on the
+front, a new front starts at zero, and behind the crest a column keeps the
+age of the last front.
+
+\paragraph{The roller.} With the grown viscosity alone ($M = 0.01$) the
+edge of five layers moved by 0.13 m only, but the undertow was nearly
+uniform and half the measured one. Below the trough the measured undertow
+carried 0.046--0.049\,$h\sqrt{gh}$ between 7.3 and 9.1 m, and the model's
+waves 0.022--0.035\,$h\sqrt{gh}$ onshore. In the undertow models the rest
+is the mass flux of the roller, and the roller's shear stress drives the
+onshore flow at the trough level \citep{svendsen1984,deigaard1989}. A
+hydrostatic front has no roller: the momentum it loses is taken from the
+whole depth, and without vertical mixing the upper layers carried an
+onshore flow of 0.15--0.21\,$\sqrt{gh}$ that stood in for the roller. The
+roller stress acts on the cells above the trough that move slower than
+$\sqrt{gD}$ along the front, takes the same momentum from the whole column
+and grows with the age of the front as the viscosity does. On the surface
+layer alone it made the ten-layer run of \citet{hansen1979} oscillate near
+the shoreline, where that layer is thin.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{tk_roller.pdf}
+\caption{Beach of \citet{ting1994}: (a) wave height, (b) turbulent kinetic
+energy below the trough (measured) and over the depth ($k$--$\omega$), (c)
+vertical eddy viscosity; time and depth means, $h$ the mean depth. Mixing
+and roller: \code{verticalViscosity 0.01; rollerStress 1;}.}
+\label{fig:tkroller}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Undertow and heights on the beach of \citet{ting1994} with the
+two options (both: \code{verticalViscosity 0.01; rollerStress 1;}; two
+layers with $\alpha = 0.5$, the others with 0.6). Undertow and rms as in
+Table~\ref{tab:undertow}; rms and mean error of $H$ after 7 m.}
+\label{tab:roller}
+\small
+\begin{tabular}{lcccc}
+\toprule
+run & undertow & rms [$\sqrt{gh}$] & edge [m] & $H$ after 7 m [cm] \\
+\midrule
+default, 2 layers & 0.94 & 0.038 & 6.15--6.40 & 0.33 ($+0.01$) \\
+default, 3 layers & 1.37 & 0.049 & 6.30--6.37 & 0.37 ($+0.01$) \\
+default, 5 layers & 1.82 & 0.074 & 6.00--6.32 & 0.29 ($-0.07$) \\
+default, 10 layers & 2.11 & 0.074 & 5.62--6.42 & 0.31 ($-0.08$) \\
+$k$--$\omega$, 3 layers & 1.09 & 0.039 & 5.85--5.97 & 0.58 ($-0.49$) \\
+$k$--$\omega$, 10 layers & 0.93 & 0.037 & 5.70--5.85 & 0.70 ($-0.60$) \\
+\code{verticalViscosity 0.01}, 5 layers & 0.54 & 0.043 & 5.97--6.07 & 0.54 ($-0.45$) \\
+both, 2 layers & 0.81 & 0.035 & 6.15--6.37 & 0.32 ($-0.03$) \\
+both, 3 layers & 0.96 & 0.037 & 6.32--6.37 & 0.36 ($-0.04$) \\
+both, 5 layers & 0.84 & 0.038 & 5.82--6.10 & 0.50 ($-0.40$) \\
+both, 10 layers & 0.76 & 0.038 & 5.45--5.90 & 0.68 ($-0.59$) \\
+$M = 0.005$, $R = 1$, 5 layers & 1.27 & 0.045 & 5.82--6.12 & 0.42 ($-0.31$) \\
+$M = 0.005$, $R = 1$, 10 layers & 1.13 & 0.042 & 5.42--5.92 & 0.63 ($-0.55$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{tk_undertow_roller.pdf}
+\caption{Undertow on the beach of \citet{ting1994}: the default set, the
+grown vertical viscosity alone, and the vertical viscosity with the roller
+stress.}
+\label{fig:tkundertowroller}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Beach of \citet{hansen1979} (test 061071) without and with the two
+options: edge of the breaking columns, and rms and mean error of $H$ after
+8.3 m. Measured breaking point 8.22 m, largest $H$ 10.4 cm.}
+\label{tab:rollerhs}
+\small
+\begin{tabular}{lcccc}
+\toprule
+layers & edge [m] & $H$ after 8.3 m [cm] & edge, both [m] & $H$ after 8.3 m, both [cm] \\
+\midrule
+2 ($\alpha = 0.5$) & 8.11--8.15 & 0.77 ($-0.23$) & 8.11--8.13 & 0.79 ($-0.26$) \\
+3 & 8.21--8.23 & 0.62 ($-0.13$) & 8.21--8.23 & 0.62 ($-0.10$) \\
+5 & 8.05--8.13 & 0.72 ($-0.37$) & 8.09--8.11 & 0.66 ($-0.30$) \\
+10 & 7.85--8.07 & 0.83 ($-0.48$) & 8.03--8.07 & 0.72 ($-0.38$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With both options the largest offshore velocity lay at the bed, as
+measured, and the factor of two of the default set with five and ten
+layers was gone (Table~\ref{tab:roller}, Fig.~\ref{fig:tkundertowroller}).
+The strength changed along the beach: 1.5 to 2.1 times the measured one at
+6.67 m, 0.98 to 1.13 at 7.28 m, 0.70 to 0.86 at 7.89 m, and 0.38 to 0.62
+from 8.49 m on, where the measured undertow keeps its strength and the
+model's waves carried 0.021--0.026\,$h\sqrt{gh}$ against the
+0.049\,$h\sqrt{gh}$ returned in the flume at 9.1 m; the roller's own mass
+flux is missing. With five and ten layers the waves were 0.8 to 1.0 cm
+higher than measured before they broke and met the onset between 5.4 and
+6.1 m once the opposing surface flow of the unmixed layers was gone. On
+the beach of \citet{hansen1979} nothing changed with two and three layers,
+and with five and ten the waves broke closer to the measured point and
+the heights after 8.3 m came 0.06 to 0.11 cm closer
+(Table~\ref{tab:rollerhs}). The options are therefore worth it for the
+undertow with two and three layers, where they cost nothing else; with
+five and ten layers they trade the undertow against 0.3 to 0.5 cm of
+surf-zone height on the beach of \citet{ting1994}.
 
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
@@ -2527,12 +2682,13 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-five short
+\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-six short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
-breaking sets and with the blended convection scheme, the
+breaking sets, with the blended convection scheme and with the vertical
+viscosity and roller stress of Section~\ref{sec:roller}, the
 $k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the

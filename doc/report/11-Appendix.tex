@@ -117,7 +117,11 @@ breaking
     delta       1.2;  verticalMixing 0;     // eddy viscosity; fraction of
                                             // nu_b on the layer faces
     verticalViscosity 0;      // M D sqrt(g D) between the layers of the
-                              // breaking columns, M this value
+                              // breaking columns, M this value, grown
+                              // over the age of the breaking front
+    rollerStress 0;           // R: momentum lost by a breaking front to
+                              // the water above the trough (1: the
+                              // bore's loss)
     hydrostaticFactor 1000;
 }
 
