@@ -284,6 +284,9 @@ python3 breaking_edge.py $TK94 $OUT/breaking_edge.png $BE/old_L3 $BE/m_L3 \
     $BE/m_L2:"2 layers" $BE/m_L3:"3 layers" $BE/m_L5:"5 layers" $BE/m_L10:"10 layers"
 # short-crested waves in a basin (README 6.26): directional.py build <dir>, then every <dir>/*/Allrun
 for t in spread cross shoal; do python3 directional.py plot $OUT/directional_$t.png ${DIR:-/home/claude/runs_dir} $t; done
+# the spectral cases N1 and B1 behind the shoal (directional.py build <dir> shoalvb;
+# measured transects in $DATA of directional.py, read from Nwogu & Demirbilek 2001)
+python3 directional.py plot $OUT/directional_shoal_spectra.png ${VB:-/home/claude/runs_vb} shoalvb
 # Ting & Kirby's beach on the measured bed and Hansen & Svendsen's beach
 # (README 6.31).  $BD holds wetdry.tingkirby(case, nz, alpha, brk_model=
 # "hybrid", brk_defaults=True, averaging=40) as n_L<nz>_a<alpha> (n_L10_kw,

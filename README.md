@@ -2115,7 +2115,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the surf zone with five and ten layers on a finer grid, the crests and troughs before breaking, a hydrostatic front that grows after the onset and a roller carried at the wave speed (tests, not kept) | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.33 |
 | the mass flux of the roller and the undertow, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979), Svendsen (1984a, b) | 6.34 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
-| short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
+| short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
 Three of the tests changed the code and its defaults: the standing waves
 showed that the TVD scheme damps steep short waves, the solitary wave that
@@ -4307,7 +4307,7 @@ What it does not have:
 
 Three tests in a basin (`validation/directional.py`). The first two have
 exact answers, the third has the wave heights measured by Vincent & Briggs
-(1989) behind their shoal for a regular wave.
+(1989) behind their shoal for a regular wave and two directional seas.
 
 **Directional spreading between periodic sides.** A flat basin 0.4572 m
 deep, 14 m long with a sponge over the last 4 m, and 15 m wide with
@@ -4413,9 +4413,9 @@ along the waves and 7.92 m across, rises from a flat bottom at 0.4572 m to
 Section 4 of the experiment runs across the basin 6.1 m behind the centre.
 The nine wave heights measured there for the regular non-breaking wave
 (T = 1.3 s) come from the FUNWAVE-TVD benchmark of Choi and Seo. The
-measured data of the directional spectra of the experiment were not at
-hand, so the two spectral runs below are compared with the regular wave
-only.
+two spectral runs below have the height of the regular wave and the
+spreading of the first test; the spectral cases of the experiment
+follow.
 
 Set-up: 19 m long with a sponge over the last 4 m, two layers,
 Δt = 0.02 s. Regular wave: H = 2.54 cm, 20 m wide between walls,
@@ -4451,16 +4451,77 @@ sides, Δx = 10 cm, Δy = 16 cm, 100 s after 30 s.
   experiment. With a spread of 10° the largest height falls from 1.83 to
   1.35 and the minima rise from 0.42 to 0.74. With 28° the height stays
   between 0.97 and 1.09 across the section. These two runs are on a
-  coarser grid than the regular wave and have no measured counterpart
-  here.
+  coarser grid than the regular wave; the measured spectral cases N1 and
+  B1 come next.
+
+**The spectral cases N1 and B1 of the experiment.** The two directional
+seas of Vincent & Briggs (1989) that have been compared most often have
+a TMA spectrum with H_m0 = 7.75 cm, T_p = 1.3 s and γ = 2, and the
+wrapped-normal spreading of the experiment with σ_m = 10° (N1) and 30°
+(B1) (case parameters as listed by Demirbilek & Panchang 1998 and Nwogu &
+Demirbilek 2001). Their measured H_m0/H_m0,0 along section 3 (3.05 m
+behind the centre) and section 4 (6.1 m behind it), nine gauges each,
+were read from Figs. 15–18 of Nwogu & Demirbilek (2001), which plot the
+data of Vincent & Briggs: frames and ticks from the page images, the dots
+as dark blobs, to about ±0.01 (`directional.py shoalvb`, data file
+`vb_spectral_transects.txt`, not distributed). The runs have the TMA
+spectrum and the wrapped normal as explicit components, one frequency per
+component (multiples of 1/100 Hz, 0.415 to 1.30 Hz): 8 frequency bins of
+11 directions within ±35° for N1, 6 of 15 within ±85° for B1 (directional
+spread 10.0° and 29.2°). Basin 20 m wide between periodic sides,
+Δx = 10 cm, Δy = 16 cm, two layers, Δt = 0.02 s, breaking with the
+default set for two layers (up to 77 breaking columns on the shoal in N1,
+25 in B1), H_m0 = 4σ over 100 s after 30 s, over the target height.
+
+![Spectral cases behind the shoal of Vincent & Briggs](doc/figures/directional_shoal_spectra.png)
+
+*H_m0 over the incident target along sections 3 and 4 for N1 (σ_m = 10°)
+and B1 (σ_m = 30°), with the TVD and the blended convection scheme
+(6.18).*
+
+| | N1, section 3 | N1, section 4 | B1, section 3 | B1, section 4 |
+|---|---|---|---|---|
+| largest H/H₀, measured | 1.34 | 1.33 | 1.25 | 1.04 |
+| largest H/H₀, TVD / blended | 1.27 / 1.29 | 1.22 / 1.25 | 1.11 / 1.13 | 0.98 / 1.01 |
+| mean difference over the nine points, TVD / blended | −0.13 / −0.11 | −0.12 / −0.09 | −0.10 / −0.08 | −0.08 / −0.05 |
+| rms difference, TVD / blended | 0.14 / 0.12 | 0.13 / 0.10 | 0.12 / 0.10 | 0.10 / 0.08 |
+| correlation with the measured points (blended) | 0.98 | 0.98 | 0.82 | −0.12 |
+| rms difference with the mean over the section scaled out (blended) | 0.08 | 0.04 | 0.06 | 0.06 |
+
+- *The pattern.* Behind the shoal the narrow spread N1 keeps a focus of
+  1.33 times the incident height where the regular wave had 1.70, and
+  the broad spread B1 leaves the height within 4% of the incident one at
+  section 4. The model has both: the focus of N1 with the measured width
+  (correlation 0.98 at both sections), the weaker focus of B1 at section
+  3 (0.82), and a nearly flat section 4 for B1 (0.86 to 1.01 at the
+  gauges). Its focus is 1.25 at section 4 against 1.33 measured, and with
+  the mean of the section scaled out the profile of N1 is within 0.04 rms
+  of the measured one there (0.08 at section 3).
+- *The level.* The model is 5 to 11% of the incident height low on
+  average with the blended scheme and 8 to 13% with the TVD scheme. Most
+  of it is the loss of the short components on the way, which the
+  periodic basin of the first test showed: the incident H_m0 at
+  x = 1.5 m is 4.6% (N1) and 3.9 to 4.2% (B1) below the target, and the energy
+  flux across the whole width fell by a further 12 to 14% between 1.5 m
+  and section 4 with the TVD scheme and 6 to 7% with the blended scheme.
+  B1, with little breaking, lost as much as N1, so the breaking on the
+  shoal is not the main part. Over the model's own incident height the
+  mean difference is −0.06 to −0.01 with the blended scheme.
+- *B1 at section 4* has a dip of the model to 0.86 at 2 m where the
+  data stay at 1.01 to 1.04, which makes the correlation there
+  meaningless for a section that the data show flat within ±0.04. With
+  one frequency per direction and 90 components, the sea of the model is
+  one sample of the target spectrum; a second sample was not run.
 
 What is validated and what is not: the generation of a directional sea
 (directions, spread, uniform wave height) and the bound long waves of
-crossing components against exact answers, and the refraction and
-diffraction of a regular wave over a shoal against nine measured points.
-A directional sea over a bathymetry against measurements is still open.
-The data for it are the transects of the spectral cases of Vincent &
-Briggs (1989), which are in the paper and in the report of the experiment.
+crossing components against exact answers, the refraction and
+diffraction of a regular wave over a shoal against nine measured points,
+and two directional seas over the same shoal against 36 measured points,
+whose pattern the model has and whose level it puts 5 to 11% low through
+the loss of the short waves on the way. Finer columns or more layers
+for the short components, and more components or a second sample of the
+sea, are not tested.
 
 ### 6.27 Where the breaking region starts: the early loss of height with three or more layers
 
@@ -5523,7 +5584,9 @@ stay off by default.
   face centres unless `layerAverage yes` is set, which costs 2–5% of the
   wave height with one or two layers (6.13); the wave zones always take
   it at the cell centres. Short-crested waves have been tested on a flat bottom
-  against their target and behind a shoal without measurements (6.26). With the TVD scheme irregular waves
+  against their target and behind a shoal against measurements, where
+  the pattern of two directional seas is right and their level 5 to 11%
+  low through the loss of the short components on the way (6.26). With the TVD scheme irregular waves
   lose height on the way (SWASH's tutorial 3, kd = 1.7, 9% of the peak
   band in eight wavelengths with two layers and 6% with five). The
   limiter is the cause, and the blended scheme `localBlended` brings the
@@ -5658,9 +5721,9 @@ Next:
    the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an
    onset that does not need 5 cm and 0.01 s for 1 s waves; the rip
    channels of 6.16 on SWASH's 5 cm grid for the 1638 s of the test.
-2. The directional spectra of Vincent & Briggs (1989) behind their shoal
-   against the measured transects (6.26 has the regular wave only), and
-   the outer lobes of the regular wave, 0.2 to 0.35 H₀ too high;
+2. The level of the directional seas behind the shoal of Vincent & Briggs
+   (1989), 5 to 11% low through the loss of the short components (6.26),
+   and the outer lobes of the regular wave, 0.2 to 0.35 H₀ too high;
    `layerAverage` as the default, also in the wave zones, with new
    references for the regression suite; the blended convection scheme
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
@@ -5809,6 +5872,14 @@ Next:
   breaking waves and coastal inundation. *Ocean Modelling* 43–44, 36–51.
 - Chawla, A., Kirby, J.T. (2002). Monochromatic and random wave breaking at
   blocking points. *J. Geophys. Res.* 107 (C7), 3067.
+- Nwogu, O.G., Demirbilek, Z. (2001). *BOUSS-2D: A Boussinesq wave model
+  for coastal regions and harbors. Report 1, Theoretical background and
+  user's manual.* ERDC/CHL TR-01-25, US Army Engineer Research and
+  Development Center, Vicksburg (Figs. 15–18: the transects of N1 and B1).
+- Demirbilek, Z., Panchang, V. (1998). *CGWAVE: A coastal surface water
+  wave model of the mild slope equation.* Technical Report CHL-98-26, US
+  Army Engineer Waterways Experiment Station, Vicksburg (Table 2: the
+  parameters of N1 and B1).
 - Vincent, C.L., Briggs, M.J. (1989). Refraction–diffraction of irregular
   waves over a mound. *J. Waterway, Port, Coastal, Ocean Eng.* 115 (2),
   269–284.

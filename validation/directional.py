@@ -23,11 +23,15 @@ shoal    The elliptical shoal of Vincent & Briggs (1989): the regular
          non-breaking wave (T = 1.3 s) against the wave heights measured
          along section 4, 6.1 m behind the centre of the shoal (nine points,
          read from the FUNWAVE benchmark of Choi & Seo; path DATA), and the
-         same shoal under the narrow and the broad spectrum (no measured
-         data at hand for these).
+         same shoal under the narrow and the broad spectrum.
+shoalvb  The spectral cases N1 and B1 of the experiment (TMA, Hm0 = 7.75 cm,
+         Tp = 1.3 s, gamma = 2, wrapped-normal spreading 10 and 30 deg)
+         against Hs/Hs0 measured along sections 3 and 4 (DATA/VB_DATA, read
+         from Figs. 15-18 of Nwogu & Demirbilek 2001, which show the data of
+         Vincent & Briggs).
 
-usage: directional.py build <dir> [spread|cross|shoal ...]
-       directional.py plot <out.png> <dir> spread|cross|shoal
+usage: directional.py build <dir> [spread|cross|shoal|shoalvb ...]
+       directional.py plot <out.png> <dir> spread|cross|shoal|shoalvb
 """
 import os
 import re
@@ -585,11 +589,57 @@ def shoal_depth(x, y, W):
 # width, dx, dy; the spectra on a coarser grid between periodic sides
 SHOAL = {"regular": dict(W=20.0, dx=0.075, dy=0.1),
          "narrow": dict(W=16.0, dx=0.1, dy=0.16, s=65.0, maxAngle=30.0),
-         "broad": dict(W=16.0, dx=0.1, dy=0.16, s=6.0, maxAngle=60.0)}
+         "broad": dict(W=16.0, dx=0.1, dy=0.16, s=6.0, maxAngle=60.0),
+         # the spectral cases of the experiment: TMA spectrum, wrapped-normal
+         # spreading (Vincent & Briggs 1989; Panchang et al. 1990)
+         "N1": dict(W=20.0, dx=0.1, dy=0.16, Hs=0.0775, sigma=10.0, maxAngle=35.0, nd=11, nf=8),
+         "B1": dict(W=20.0, dx=0.1, dy=0.16, Hs=0.0775, sigma=30.0, maxAngle=85.0, nd=15, nf=6)}
 SH_T0, SH_CYCLE = 30.0, 100.0       # spectra: 77 peak periods
+SH_SEC3 = 9.15                      # section 3, 3.05 m behind the centre
+SH_INC = 1.5                        # line of the incident waves
+VB_DATA = "vb_spectral_transects.txt"   # in DATA, read from Nwogu & Demirbilek (2001)
 
 
-def shoal_build(case, name, nz=2, dt=0.02, nproc=1):
+def tma(f, Tp, gamma, h):
+    """TMA spectrum: JONSWAP times Kitaigorodskii's depth factor."""
+    wh = 2 * np.pi * f * np.sqrt(h / G)
+    phi = np.where(wh <= 1, 0.5 * wh ** 2, np.where(wh <= 2, 1 - 0.5 * (2 - wh) ** 2, 1.0))
+    return jonswap(f, Tp, gamma) * phi
+
+
+def wrapped_normal(theta, sigma):
+    """Directional distribution of Vincent & Briggs (1989), 20 terms."""
+    j = np.arange(1, 21)[:, None]
+    return 1 / (2 * np.pi) + (1 / np.pi) * (np.exp(-0.5 * (j * sigma) ** 2) * np.cos(j * theta)).sum(0)
+
+
+def shoal_vb_components(p, seed=1):
+    """Explicit components (amplitude, period, direction [deg], phase): one
+    frequency per component, all multiples of 1/SH_CYCLE, as `summation
+    single` of the wave model; TMA x wrapped normal, scaled to Hm0 = Hs."""
+    nd, nf = p["nd"], p["nf"]
+    df = nd / SH_CYCLE
+    f0 = (round(0.55 / SH_T * SH_CYCLE) - 0.5) / SH_CYCLE
+    dth = 2 * p["maxAngle"] / nd
+    ang = -p["maxAngle"] + (np.arange(nd) + 0.5) * dth
+    D = wrapped_normal(np.radians(ang), np.radians(p["sigma"]))
+    D /= D.sum()
+    rng = np.random.default_rng(seed)
+    comps = []
+    for i in range(nf):
+        for j in range(nd):
+            f = f0 + (i + (j + 0.5) / nd) * df
+            comps.append([tma(f, SH_T, GAMMA, DEPTH) * df * D[j], 1 / f, ang[j], 2 * np.pi * rng.random()])
+    comps = np.array(comps)
+    m0 = comps[:, 0].sum()
+    comps[:, 0] = np.sqrt(2 * comps[:, 0] * (0.25 * p["Hs"]) ** 2 / m0)
+    return comps
+
+
+BLENDED = "Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1"
+
+
+def shoal_build(case, name, nz=2, dt=0.02, nproc=1, conv=None):
     p = SHOAL[name]
     W, dx, dy = p["W"], p["dx"], p["dy"]
     if name == "regular":
@@ -600,6 +650,18 @@ def shoal_build(case, name, nz=2, dt=0.02, nproc=1):
         direction   (1 0 0);
         rampTime    {2 * SH_T:g};"""
         end = 16.9 + 28 * SH_T
+    elif "sigma" in p:
+        comps = "\n".join(f"            ({a:.6e} {T:.10g} {th:.6g} {ph:.6f})" for a, T, th, ph in shoal_vb_components(p))
+        wave = f"""theory      irregular;
+        depth       {DEPTH:g};
+        direction   (1 0 0);
+        rampTime    5;
+        periodicWidth {W:g};
+        components
+        (
+{comps}
+        );"""
+        end = SH_T0 + SH_CYCLE
     else:
         nd, nf = 11, 8
         df = nd / SH_CYCLE
@@ -621,11 +683,22 @@ def shoal_build(case, name, nz=2, dt=0.02, nproc=1):
         end = SH_T0 + SH_CYCLE
     ny = int(round(W / dy))
     g = [(f"L0_{j}", SH_SEC, (j + 0.5) * dy) for j in range(ny)]
+    extra = ""
+    if "sigma" in p:
+        # sections 3 and the incident waves; breaking with the default set
+        # for two layers (some of the largest waves break on the shoal)
+        g += [(f"L1_{j}", SH_SEC3, (j + 0.5) * dy) for j in range(ny)]
+        g += [(f"L2_{j}", SH_INC, (j + 0.5) * dy) for j in range(ny)]
+        extra = "\nbreaking\n{\n    model       hybrid;\n    alpha       0.5;\n}\n"
     xc = np.arange(1.0, SH_L + 0.01, 0.25)
     g += [(f"C_{i}", x, 0.5 * W + 0.5 * dy) for i, x in enumerate(xc)]
     L = round((SH_L + SH_SP) / dx) * dx
-    box(case, L, W, DEPTH, dx, dy, nz, wave, g, dt, end, SH_SP,
+    box(case, L, W, DEPTH, dx, dy, nz, wave, g, dt, end, SH_SP, extra=extra,
         depth=lambda x, y: shoal_depth(x, y, W), cyclic=name != "regular", nproc=nproc)
+    if conv:
+        f = os.path.join(case, "system", "fvSchemes")
+        txt = re.sub(r"(div\(phi,U\)\s+)[^;]*;", lambda m: m.group(1) + conv + ";", open(f).read())
+        open(f, "w").write(txt)
 
 
 def shoal_section(case, name):
@@ -674,6 +747,58 @@ def shoal_plot(out, root):
     save(fig, out)
 
 
+def shoal_vb_plot(out, root):
+    """Spectral cases N1 and B1 against the measured Hs/Hs0 along sections
+    3 and 4."""
+    from latex_style import use_latex, save
+    use_latex()
+    import matplotlib.pyplot as plt
+    obs = [l.split() for l in open(os.path.join(DATA, VB_DATA)) if not l.startswith("#")]
+    fig, axs = plt.subplots(2, 2, figsize=(7.2, 5.2), sharex=True)
+    for ic, name in enumerate(("N1", "B1")):
+      for pre, col, ls, lab in (("shoal_", "#c0392b", "--", "NHFOAM, TVD convection"),
+                                ("shoalb_", "#1f5fa8", "-", "NHFOAM, blended convection")):
+        case = os.path.join(root, pre + name)
+        if not os.path.isdir(os.path.join(case, "postProcessing")):
+            continue
+        print(f"{pre}{name}")
+        p = SHOAL[name]
+        t, lines = read_lines(case)
+        s = (t > SH_T0 + 1e-9) & (t <= SH_T0 + SH_CYCLE + 1e-9)
+        hm0 = {i: 4 * lines[i][2][s].std(axis=0) for i in lines}
+        inc = hm0[2].mean()
+        nb = 0
+        for l in open(os.path.join(case, "log.NHFOAM")):
+            if l.startswith("Breaking columns:"):
+                nb = max(nb, int(l.split()[2].rstrip(",")))
+        print(f"{name}: incident Hm0 at x = {SH_INC} m {100 * inc:.2f} cm (target {100 * p['Hs']:.2f} cm, "
+              f"{100 * (inc / p['Hs'] - 1):+.1f}%); largest number of breaking columns {nb}")
+        for ir, (li, sec) in enumerate(((1, 3), (0, 4))):
+            ax = axs[ir, ic]
+            y = lines[li][1] - 0.5 * p["W"]
+            h = hm0[li] / p["Hs"]
+            o = np.array([[float(r[2]), float(r[3])] for r in obs if r[0] == name and int(r[1]) == sec])
+            hm = np.interp(o[:, 0], y, h)
+            print(f"   section {sec}: measured {' '.join(f'{v:.2f}' for v in o[:, 1])}")
+            print(f"              model    {' '.join(f'{v:.2f}' for v in hm)}  (rms {np.sqrt(np.mean((hm - o[:, 1]) ** 2)):.3f},"
+                  f" mean {np.mean(hm - o[:, 1]):+.3f}; largest measured {o[:, 1].max():.2f}, model {hm.max():.2f}; "
+                  f"over the model's incident height: mean {np.mean(hm * p['Hs'] / inc - o[:, 1]):+.3f}; "
+                  f"correlation {np.corrcoef(hm, o[:, 1])[0, 1]:.2f}; mean over the section scaled out: rms "
+                  f"{np.sqrt(np.mean((hm * o[:, 1].mean() / hm.mean() - o[:, 1]) ** 2)):.3f})")
+            if pre == "shoal_":
+                ax.plot(o[:, 0], o[:, 1], "ko", ms=5, mfc="none", label="measured (Vincent \\& Briggs 1989)")
+            ax.plot(y, h, ls, color=col, lw=1.2, label=lab)
+            ax.set_xlim(-4.5, 4.5); ax.set_ylim(0.4, 1.8); ax.grid(alpha=0.3)
+            ax.set_title(f"{name} ($\\sigma_m = {p['sigma']:g}^\\circ$), section {sec}", fontsize=10)
+            if ic == 0:
+                ax.set_ylabel(r"$H_{m0}/H_{m0,0}$")
+            if ir == 1:
+                ax.set_xlabel(r"$y - y_c$ [m]")
+    axs[0, 0].legend(frameon=False, fontsize=8)
+    fig.tight_layout()
+    save(fig, out)
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "build":
         root = sys.argv[2]
@@ -691,5 +816,10 @@ if __name__ == "__main__":
         if "shoal" in which:
             for n in SHOAL:
                 shoal_build("shoal_" + n, n)
+        if "shoalvb" in which:
+            for n in ("N1", "B1"):
+                shoal_build("shoal_" + n, n)
+                shoal_build("shoalb_" + n, n, conv=BLENDED)
     else:
-        {"spread": spread_plot, "cross": cross_plot, "shoal": shoal_plot}[sys.argv[4]](sys.argv[2], sys.argv[3])
+        {"spread": spread_plot, "cross": cross_plot, "shoal": shoal_plot,
+         "shoalvb": shoal_vb_plot}[sys.argv[4]](sys.argv[2], sys.argv[3])
