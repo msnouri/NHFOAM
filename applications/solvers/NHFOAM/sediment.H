@@ -47,6 +47,7 @@
 
     // Skin friction, Shields number and transport stage of the bottom cells
     scalarField theta(fc.size(), 0), Tstage(fc.size(), 0), uStar(fc.size(), 0);
+    scalarField T15(fc.size(), 0), T21(fc.size(), 0);
     scalarField planA(fc.size()), avail(fc.size(), 1);
     scalarField uStarTot(fc.size(), 0), betaMix(fc.size(), 1);
     vectorField uBed(fc.size(), Zero);
@@ -78,6 +79,20 @@
                    /(18*max(Foam::log10(12*D/sedKs), scalar(0.5)));
                 uBed[i] = um;
             }
+            else if (sedSkinEfficiency)
+            {
+                // The bed shear stress of the flow from the log law at the
+                // bottom cell with the total roughness, times van Rijn's
+                // efficiency (C/C')^2 for the depth
+                const scalar z1 = 0.5*Vc[c]/planA[i];
+                const scalar C =
+                    18*max(Foam::log10(12*D/sedKsTotal), scalar(0.5));
+                const scalar Cs =
+                    18*max(Foam::log10(12*D/sedKs), scalar(0.5));
+                uStar[i] =
+                    0.41*mag(uBed[i])
+                   /max(Foam::log(30*z1/sedKsTotal), scalar(1))*C/Cs;
+            }
             else
             {
                 const scalar z1 = 0.5*Vc[c]/planA[i];
@@ -88,12 +103,49 @@
 
         // Friction velocity of the flow and factor of the sediment mixing
         uStarTot[i] = channelMixing ? chUstar[coli] : uStar[i];
-        if (channelMixing && sedBetaVanRijn && uStarTot[i] > SMALL)
+        betaMix[i] = sedBetaConst;
+        if (channelMixing && sedBetaVanRijn)
         {
-            betaMix[i] = min(1 + 2*sqr(sedWs/uStarTot[i]), sedBetaMax);
+            betaMix[i] =
+                uStarTot[i] > SMALL
+              ? min(1 + 2*sqr(sedWs/uStarTot[i]), sedBetaMax)
+              : scalar(1);
+        }
+        else if (sedBetaVanRijn)
+        {
+            betaMix[i] = 1;
         }
         theta[i] = sqr(uStar[i])/sgd;
         Tstage[i] = max(theta[i]/sedThetaCr - 1, scalar(0));
+        T15[i] = Foam::pow(Tstage[i], 1.5);
+        T21[i] = Foam::pow(Tstage[i], 2.1);
+
+        // Fluctuating skin shear stress (van Rijn 1986): T^1.5 and T^2.1
+        // averaged over a Gaussian of the standard deviation
+        // shearStressDeviation about the mean. The pick-up counts the
+        // stress in both directions, the bedload goes with its sign.
+        if (sedSigmaTau > 0)
+        {
+            const scalar m = theta[i]/sedThetaCr;
+            const scalar s = sedSigmaTau/(sedRhoW*sedThetaCr*sgd);
+            const label n = 64;
+            const scalar lo = m - 6*s;
+            const scalar dx = 12*s/n;
+            scalar a15 = 0, a21 = 0;
+            for (label k = 0; k <= n; ++k)
+            {
+                const scalar x = lo + k*dx;
+                const scalar w = (k == 0 || k == n) ? 1 : (k % 2 ? 4 : 2);
+                const scalar pdf =
+                    Foam::exp(-0.5*sqr((x - m)/s))
+                   /(s*Foam::sqrt(constant::mathematical::twoPi));
+                const scalar ex = max(mag(x) - 1, scalar(0));
+                a15 += w*pdf*Foam::pow(ex, 1.5);
+                a21 += w*pdf*sign(x)*Foam::pow(ex, 2.1);
+            }
+            T15[i] = a15*dx/3;
+            T21[i] = max(a21*dx/3, scalar(0));
+        }
 
         // Loose sediment left: the transport fades over ten grains
         if (sedThick[coli] < GREAT)
@@ -109,71 +161,90 @@
     if (sedSuspended)
     {
         volScalarField& C = CPtr();
+        const labelUList& own = mesh.owner();
+        const labelUList& nei = mesh.neighbour();
 
-        // Pick-up [m/s] and the factor on the deposition w_s C_1
+        // Mixing coefficient of the sediment: the molecular diffusivity and
+        // beta phi times the turbulent part, nu_t/Sc_t and the channel
+        // mixing (createSediment.H); fBot: beta phi of the bottom cells
+        scalarField fBot(fc.size(), 1);
+        volScalarField DC
+        (
+            IOobject("DC", runTime.timeName(), mesh),
+            mesh,
+            dimensionedScalar(sqr(dimLength)/dimTime, Zero),
+            zeroGradientFvPatchScalarField::typeName
+        );
+        {
+            scalarField& dc = DC.primitiveFieldRef();
+            dc = turbulence->nut()().primitiveField()/sedSct;
+            if (channelMixing)
+            {
+                dc += nuChannel.primitiveField();
+            }
+            forAll(fc, i)
+            {
+                for (const label ci : columns.columnCells()[cellCol[fc[i]]])
+                {
+                    scalar f = betaMix[i];
+                    if (sedMixDamping)
+                    {
+                        const scalar r = max(C[ci], scalar(0))/0.65;
+                        f *=
+                            max
+                            (
+                                1 + Foam::pow(r, 0.8) - 2*Foam::pow(r, 0.4),
+                                scalar(0.05)
+                            );
+                    }
+                    dc[ci] = sedDiffusivity + f*dc[ci];
+                    if (ci == fc[i])
+                    {
+                        fBot[i] = f;
+                    }
+                }
+            }
+        }
+        DC.correctBoundaryConditions();
+
+        // Pick-up E [m/s] at the level a above the bed and the factor on the
+        // deposition w_s C_1. The concentration at a follows from C_1 with
+        // the equilibrium profile between a and the centre z1 of the bottom
+        // cell, R = c(a)/c(z1), a Rouse profile with the mixing coefficient
+        // of the bottom cell taken parabolic below z1. With z1 above a a
+        // layer of constant flux joins the two levels and the net flux into
+        // the cell is (E - w_s R C_1)/R; with z1 below a it is
+        // E - w_s R C_1. The reference concentration enters as the flux
+        // E = w_s c_a (van Rijn 1986, E_a method).
         scalarField E(fc.size(), 0), depFactor(fc.size(), 1);
+        const scalarField nutBed(turbulence->nut()().boundaryField()[bottomID]);
 
         forAll(fc, i)
         {
             const label c = fc[i];
             const label coli = cellCol[c];
+            const scalar D = max(etaCol[coli] - zbCol[coli], minDepth);
+            const scalar z1 = 0.5*Vc[c]/planA[i];
+            scalar a = 0;
 
             if (sedPickup == "vanRijn")
             {
                 E[i] =
                     0.00033*Foam::sqrt(sgd)*Foam::pow(sedDstar, 0.3)
-                   *Foam::pow(Tstage[i], 1.5);
-
-                // The pick-up is a flux at the bed level pickupHeight.
-                // Through the layer of constant flux between that level
-                // and the centre z1 of the bottom cell (Rouse profile,
-                // ratio R = c(a)/c(z1) at equilibrium) the net flux into
-                // the cell is E/R - w_s C_1
-                const scalar D = max(etaCol[coli] - zbCol[coli], minDepth);
-                const scalar z1 = 0.5*Vc[c]/planA[i];
-                if
-                (
-                    sedPickupHeight > 0 && z1 > sedPickupHeight
-                 && uStarTot[i] > SMALL && z1 < 0.9*D
-                )
-                {
-                    const scalar a = sedPickupHeight;
-                    const scalar Z =
-                        min(sedWs/(betaMix[i]*0.41*uStarTot[i]), scalar(3));
-                    E[i] /= Foam::pow((z1/a)*(D - a)/(D - z1), Z);
-                }
+                   *T15[i];
+                a = sedPickupHeight;
             }
             else if (sedPickup == "reference")
             {
-                // The concentration at the level a is the reference
-                // concentration c_a. Through the layer of constant flux
-                // between a and the centre z1 of the bottom cell (Rouse
-                // profile, ratio R = c(a)/c(z1) at equilibrium) the net
-                // flux into the cell is w_s (c_a - R C_1)/(R - 1), with R - 1
-                // kept above 0.05
-                const scalar D = max(etaCol[coli] - zbCol[coli], minDepth);
-                const scalar a = min(sedRefHeight, 0.2*D);
+                a = min(sedRefHeight, 0.2*D);
                 const scalar ca =
                     min
                     (
-                        0.015*sedD50/a*Foam::pow(Tstage[i], 1.5)
+                        0.015*sedD50/a*T15[i]
                        /Foam::pow(sedDstar, 0.3),
                         sedCaMax
                     );
-
-                const scalar z1 = 0.5*Vc[c]/planA[i];
-                scalar R = 1;
-                if (z1 > a && uStarTot[i] > SMALL && z1 < 0.9*D)
-                {
-                    const scalar Z =
-                        min(sedWs/(betaMix[i]*0.41*uStarTot[i]), scalar(3));
-                    R = min(Foam::pow((z1/a)*(D - a)/(D - z1), Z), scalar(1000));
-                }
-                // A bottom cell with its centre below a lies in the
-                // reference layer itself: plain exchange w_s (c_a - C_1)
-                const scalar k = R > 1 ? 1/max(R - 1, scalar(0.05)) : 1;
-                E[i] = sedWs*ca*k;
-                depFactor[i] = R*k;
+                E[i] = sedWs*ca;
             }
             else if (sedPickup == "cohesive")
             {
@@ -185,6 +256,37 @@
                 {
                     depFactor[i] = max(1 - tau/sedTauCd, scalar(0));
                 }
+            }
+
+            if (a > 0 && z1 < 0.9*D && D > 2*minDepth)
+            {
+                // beta kappa u* of the parabolic profile below the cell
+                // centre: from the mixing coefficient of the bottom cell,
+                // or with a wall function at the bed (k-omega) from its bed
+                // shear stress, (nu + nu_t,w) u_1/z1, since the first cell
+                // of a wall function has less than kappa u* z1
+                scalar K = DC[c]/(z1*(1 - z1/D));
+                if (!channelMixing && nutBed[i] > 0)
+                {
+                    const vector u1(uFlux[c].x(), uFlux[c].y(), 0);
+                    K =
+                        fBot[i]*0.41/sedSct
+                       *Foam::sqrt((sedNu + nutBed[i])*mag(u1)/z1);
+                }
+                const scalar Z = min(sedWs/max(K, VSMALL), scalar(3));
+                const scalar R =
+                    min
+                    (
+                        max
+                        (
+                            Foam::pow((z1/a)*(D - a)/(D - z1), Z),
+                            scalar(1e-3)
+                        ),
+                        scalar(1e3)
+                    );
+                const scalar k = 1/max(R, scalar(1));
+                E[i] *= k;
+                depFactor[i] = R*k;
             }
 
             if (sedPickupDamping && sedPickup == "vanRijn" && theta[i] > 1)
@@ -224,24 +326,74 @@
             thindFace = fvc::interpolate(hind);
         }
 
-        // Flux of the flow and the settling; nothing through the surface
-        surfaceScalarField phiC
+        // Settling flux through the faces; nothing through the surface, the
+        // deposition through the bed
+        surfaceScalarField phiS
         (
-            "phiC",
-            phi
-          - (mesh.Sf() & dimensionedVector("ws", dimVelocity, vector(0, 0, sedWs)))
-           *(sedHindered ? thindFace() : tmp<surfaceScalarField>
-            (
-                new surfaceScalarField
-                (
-                    IOobject("one", runTime.timeName(), mesh),
-                    mesh,
-                    dimensionedScalar("one", dimless, scalar(1))
-                )
-            )())
+            "phiS",
+            -(mesh.Sf() & dimensionedVector("ws", dimVelocity, vector(0, 0, sedWs)))
         );
-        phiC.boundaryFieldRef()[columns.surfacePatchID()] = 0;
-        phiC.boundaryFieldRef()[bottomID] = sedWs*planA*depFactor;
+        if (sedHindered)
+        {
+            phiS *= thindFace();
+        }
+        phiS.boundaryFieldRef()[columns.surfacePatchID()] = 0;
+        phiS.boundaryFieldRef()[bottomID] = sedWs*planA*depFactor;
+
+        // Mixing coefficient on the faces. With the exponential fitting the
+        // settling flux takes the mean of the two cells and the faces it
+        // crosses get the mixing coefficient D_m (P/2) coth(P/2), with D_m
+        // the logarithmic mean of the two cells and P = w_s delta/D_m: the
+        // flux of the exact steady profile between the two cell centres
+        // (Allen & Southwell 1955), whatever the layer thickness
+        surfaceScalarField DCf("DCf", fvc::interpolate(DC));
+        if (sedExpSettling)
+        {
+            const surfaceScalarField& ndc = mesh.nonOrthDeltaCoeffs();
+            const surfaceScalarField& magSf = mesh.magSf();
+
+            auto fitted = [](const scalar dP, const scalar dN, const scalar ws, const scalar delta)
+            {
+                const scalar lo = max(min(dP, dN), VSMALL);
+                const scalar hi = max(max(dP, dN), VSMALL);
+                const scalar Dm =
+                    (hi - lo > 1e-6*hi) ? (hi - lo)/Foam::log(hi/lo) : 0.5*(hi + lo);
+                const scalar P = ws*delta/Dm;
+                return P > 1e-6 ? Dm*0.5*P/Foam::tanh(0.5*P) : Dm;
+            };
+
+            forAll(nei, facei)
+            {
+                const scalar wsn = mag(phiS[facei])/magSf[facei];
+                if (wsn > 1e-6*sedWs)
+                {
+                    DCf[facei] =
+                        fitted(DC[own[facei]], DC[nei[facei]], wsn, 1/ndc[facei]);
+                }
+            }
+            forAll(mesh.boundary(), patchi)
+            {
+                const fvPatch& p = mesh.boundary()[patchi];
+                if (!p.coupled())
+                {
+                    continue;
+                }
+                const scalarField dP(DC.boundaryField()[patchi].patchInternalField());
+                const scalarField dN(DC.boundaryField()[patchi].patchNeighbourField());
+                const scalarField& pphi = phiS.boundaryField()[patchi];
+                const scalarField& pmag = magSf.boundaryField()[patchi];
+                const scalarField& pndc = ndc.boundaryField()[patchi];
+                scalarField& pD = DCf.boundaryFieldRef()[patchi];
+                forAll(pD, j)
+                {
+                    const scalar wsn = mag(pphi[j])/pmag[j];
+                    if (wsn > 1e-6*sedWs)
+                    {
+                        pD[j] = fitted(dP[j], dN[j], wsn, 1/pndc[j]);
+                    }
+                }
+            }
+        }
 
         volScalarField::Internal pickup
         (
@@ -254,33 +406,44 @@
             pickup[fc[i]] = E[i]*planA[i]/Vc[fc[i]];
         }
 
-        volScalarField DC
-        (
-            "DC",
-            dimensionedScalar("DC0", sqr(dimLength)/dimTime, sedDiffusivity)
-          + turbulence->nut()/sedSct
-        );
-        if (channelMixing)
+        // Flux of the flow (nothing through the surface and the bed) and
+        // of the settling
+        surfaceScalarField phiFlow("phiC", phi);
+        phiFlow.boundaryFieldRef()[columns.surfacePatchID()] = 0;
+        phiFlow.boundaryFieldRef()[bottomID] = 0;
+
+        tmp<fvScalarMatrix> tsettle;
+        if (sedExpSettling)
         {
-            forAll(fc, i)
-            {
-                for (const label ci : columns.columnCells()[cellCol[fc[i]]])
-                {
-                    DC[ci] += betaMix[i]*nuChannel[ci];
-                }
-            }
-            DC.correctBoundaryConditions();
+            tsettle =
+                fv::gaussConvectionScheme<scalar>
+                (
+                    mesh,
+                    phiS,
+                    tmp<surfaceInterpolationScheme<scalar>>
+                    (
+                        new midPoint<scalar>(mesh)
+                    )
+                ).fvmDiv(phiS, C);
+        }
+        else
+        {
+            phiFlow += phiS;
         }
 
         fvScalarMatrix CEqn
         (
             fvm::ddt(C)
-          + fvm::div(phiC, C)
-          - fvm::laplacian(DC, C)
+          + fvm::div(phiFlow, C, "div(phiC,C)")
+          - fvm::laplacian(DCf, C)
          ==
             pickup
           + fvOptions(C)
         );
+        if (sedExpSettling)
+        {
+            CEqn += tsettle;
+        }
 
         CEqn.relax();
         fvOptions.constrain(CEqn);
@@ -333,7 +496,7 @@
             else if (sedBedload == "vanRijn")
             {
                 q =
-                    0.053*Foam::sqrt(sgd)*sedD50*Foam::pow(Tstage[i], 2.1)
+                    0.053*Foam::sqrt(sgd)*sedD50*T21[i]
                    /Foam::pow(sedDstar, 0.3);
             }
             else

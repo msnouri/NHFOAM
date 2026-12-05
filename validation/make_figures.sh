@@ -325,6 +325,16 @@ python3 plot_undertow.py $TK5 $OUT/tk_undertow_roller.png \
     "$BD/p_L5_M01:vertical viscosity alone, 5 layers" \
     "$BD/p_L3_M01R1:mixing and roller, 3 layers" \
     "$BD/p_L10_M01R1:mixing and roller, 10 layers"
+# the open points of the surf zone (README 6.33): $SZ holds the runs of
+# diag.build as $BD does, c_L<nz>_dx125 with dx=0.0125, and r_L<nz>_h1 with
+# brk_extra "hydrostaticRamp 1" (a test build of the solver, not in it)
+SZ=${SZ:-/home/claude/runs_sz}
+python3 tk_open.py $TK94 $OUT/tk_open.png \
+    "a:$BD/n_L1_a5:1 layer" "a:$BD/n_L3_a6:3 layers" "a:$BD/n_L10_a6:10 layers" \
+    "b:$BD/n_L3_a6:3 layers, \$\\Delta x = 2.5\$ cm" "b:$SZ/c_L3_dx125|--:3 layers, \$\\Delta x = 1.25\$ cm" \
+    "b:$BD/n_L5_a6:5 layers, \$\\Delta x = 2.5\$ cm" "b:$SZ/c_L5_dx125|--:5 layers, \$\\Delta x = 1.25\$ cm" \
+    "c:$BD/n_L3_a6:3 layers" "c:$SZ/r_L3_h1|--:3 layers, front grown over \$\\sqrt{D/g}\$" \
+    "c:$BD/n_L5_a6:5 layers" "c:$SZ/r_L5_h1|--:5 layers, front grown over \$\\sqrt{D/g}\$"
 # tsunami over a dune on a sand bed (README 6.30): yoshii_flume.py build
 # <dir>/<case>_p <case> movable damping=yes hindered=yes pickupHeight=2
 # dt=0.008 maxCo=0.6, and <dir>/C2_fixA C2 fixed dt=0.008 maxCo=0.6

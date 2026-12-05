@@ -74,6 +74,8 @@ Description
 #include "calculatedFvPatchFields.H"
 #include "fixedFluxPressureFvPatchScalarField.H"
 #include "localMin.H"
+#include "midPoint.H"
+#include "gaussConvectionScheme.H"
 #include "syncTools.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //

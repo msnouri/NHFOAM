@@ -1787,6 +1787,50 @@ undertow with two and three layers, where they cost nothing else; with
 five and ten layers they trade the undertow against 0.3 to 0.5 cm of
 surf-zone height on the beach of \citet{ting1994}.
 
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{tk_open.pdf}
+\caption{Beach of \citet{ting1994}: (a) crest and trough before breaking,
+(b) wave height with $\Delta x = 2.5$ and 1.25\,cm, (c) wave height with a
+hydrostatic front that grows after the onset (test build). The dotted line
+marks the measured breaking point.}
+\label{fig:tkopen}
+\end{figure}
+
+\paragraph{The open points, tested.} Three tests on the beach of
+\citet{ting1994} (measured bed, default set, $\alpha = 0.6$) did not close
+the points that remain, and none of the changes went into the solver.
+(i) With $\Delta x = 1.25$\,cm instead of 2.5\,cm, five layers reached
+17.3\,cm at 5.49\,m on both grids (measured 16.0\,cm) and three layers
+16.7\,cm at 5.40\,m (16.6\,cm on the coarser grid), so the higher waves of
+five and ten layers are not a grid effect. The excess was in the crests:
+between 2.5 and 5.5\,m the crests of three to ten layers were 0.4 to 1.8\,cm
+higher than measured and the troughs within 0.2\,cm of the measured ones.
+Over the seven stations before 5\,m the mean $H$ was 12.7\,cm measured and
+13.0 to 13.6\,cm with one to ten layers, rising with the number of layers.
+The measured heights on the slope also changed from station to station
+(11.6\,cm at 1.50\,m between 12.4 and 13.0\,cm), so these data cannot tell
+whether the crests of the flume lost height or those of the model gained
+it (Fig.~\ref{fig:tkopen}a,b). (ii) A hydrostatic front whose vertical mobility grew after the onset
+as $1000^{\min(a_f/T_h,1)}$, with $a_f$ the age of the breaking front, kept
+15.4\,cm at 6.40\,m with three layers and $T_h = \sqrt{D/g}$ (14.1\,cm
+without, measured 16.2\,cm) at the same breaking point, but moved the
+breaking point of three layers 0.1\,m seawards with $T_h = 2\sqrt{D/g}$ and
+that of five layers 0.2\,m seawards with $T_h = \sqrt{D/g}$, and left the
+undertow within 0.06 of the measured one at every station
+(Fig.~\ref{fig:tkopen}c). (iii) The
+fronts of three layers were 1.7 to 3.0\,$H$ long, and the water above the
+trough on them covered 0.8 to 1.5\,$H^2$, about the roller area of
+0.9\,$H^2$ of \citet{svendsen1984}. Carrying that water at $\sqrt{gD}$ along
+the front, with the momentum from the column, raised the mean velocity
+below $z/h = -0.25$ over the stations from 7.28 to 9.72\,m to 1.7 times the
+measured one (0.61 with both options) and left the heights after 7\,m
+2.0\,cm too low. The column has to give that water several times the
+momentum $gH^3/(4Dc)$ that the bore loses, and taken from the water under
+the crest it damped the waves. The roller's mass flux needs a roller with
+its own mass and momentum flux, like the surface roller of Boussinesq
+models \citep{schaffer1993}.
+
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
 
@@ -2539,9 +2583,12 @@ $C$ of the suspended load follows
 \end{equation}
 with no flux through the free surface, a pick-up $E$ into the bottom
 cells and the deposition $w_s C_b$ out of them. The pick-up is the
-function of \citet{vanrijn1984}, his reference concentration, or a
-cohesive erosion law, with the skin friction from the log law at the
-bottom cell. The bedload $\mathbf{q}_b$ follows \citet{mpm1948},
+function of \citet{vanrijn1984}, the upward flux $w_s c_a$ of his
+reference concentration, or a cohesive erosion law, with the skin friction
+from the log law at the bottom cell or from the depth-averaged velocity.
+The sediment mixes with $\beta\phi$ times the turbulent mixing, with
+$\beta = 1 + 2(w_s/u_*)^2$ \citep{vanrijn1984b} by default or a constant,
+and $\phi$ the optional damping by the suspension. The bedload $\mathbf{q}_b$ follows \citet{mpm1948},
 \citet{vanrijn1984} or a power law of the velocity, with a down-slope
 term. The bed of each column obeys
 \begin{equation}
@@ -2549,7 +2596,7 @@ term. The bed of each column obeys
 \end{equation}
 and the $\sigma$-mesh follows it. Three tests with known answers were run
 (Figure~\ref{fig:sediment}). A suspension settling in still water raised
-the bed at the speed of the kinematic shock and to 8.329 mm (theory 8.333
+the bed at the speed of the kinematic shock and to 8.328 mm (theory 8.333
 mm). The suspended load over a loose bed that starts in clear water
 developed as a fine-grid march of the same problem predicts, 4.6\% above
 it with 20 layers and 2.1\% with 40. A hump moved by a power-law bedload
@@ -2560,23 +2607,46 @@ by 0.2 times the bed slope, which through $u^3$ acts as a down-slope
 transport. The transport formulas therefore take the velocity from the
 face fluxes.
 
-Two flume experiments of van Rijn were then run with his own closures: the
-parabolic-constant mixing coefficient with the factor $\beta$, the skin
-friction from the depth-averaged velocity, the reference concentration or
-the pick-up function, and his bedload formula \citep{vanrijn1984,vanrijn1986}.
-The measured points are those digitized for the validation tests of ANUGA.
-In clear water flowing onto a loose bed (0.25 m, 0.67 m/s, 230 $\mu$m) the
-suspended load developed along the flume as measured, with ratios to the
-load at 40 depths within 0.05 of the measured ones, but its level was three
-times the measured one with the pick-up function and five times with the
-reference concentration (Figure~\ref{fig:vanrijn}a). In three trenches
-across a sand-laden flow (0.39 m, 0.51 m/s, 160 $\mu$m, 15 hours) the
-deposition front was 0.2 to 0.7 m ahead of the measured one after 3 to 4 m
-of travel, and the depression that remained was about half as deep as the
-measured one, so the rms difference was 28 to 41 mm for depths of 80 to
-100 mm (Figure~\ref{fig:vanrijn}b--d). With the loads scaled to the
-measured feed the depression reached two thirds of the measured depth. The
-model fills the trench too fast, and the cause has not been identified.
+Two flume experiments of van Rijn were then run with the closures he used
+for them \citep{vanrijn1986,vanrijn1986c}. In the version before this one
+the suspended load of the first was three to five times the measured one
+and the trenches of the second filled about twice too fast. Two faults of
+the numerics near the bed came first. The settling flux through the layer
+faces took the limited scheme of the advection, which was 65\% upwind at
+the first face and raised every cell above the bottom one by up to 36\%.
+The settling and the mixing through the layer faces are now fitted
+exponentially \citep{allen1955}, which gives the exact steady profile
+between two cell centres whatever the layer height. Where the centre of
+the bottom cell lay below the reference level, the cell had been given
+the reference concentration itself. The Rouse ratio between the reference
+level and the cell centre now holds on both sides of that level, and the
+reference concentration enters as the upward flux $w_s c_a$ (the $E_a$
+method of van Rijn). With 10, 20 and 40 layers the load above the
+reference level then agreed within 5\% (before, 36\% less with 40 layers
+than with 20), and the cell values were within 7\% of the Rouse profile
+of the same mixing. Three parts of van Rijn's closure were added. The
+factor $\beta$ is 1, as he used it in both tests and as the measured
+profile gives it ($\beta = 0.97$), in place of $1 + 2(w_s/u_*)^2 = 1.4$
+\citep{vanrijn1984b}. The mixing is damped by the suspension, and the
+water has the temperature of the tests. In clear water flowing onto a
+loose bed (0.25 m, 0.67 m/s, 230 $\mu$m, 9~$^\circ$C) the load at 40 depths
+was then 1.27 times the measured one and the concentrations at four
+heights there 1.27 to 1.37 times, with the measured shape of the profile
+(Figure~\ref{fig:vanrijn}a--c). The model adjusted faster than the flume,
+as van Rijn's own computation did. Three trenches crossed a sand-laden
+flow (0.39 m, 0.51 m/s, 160 $\mu$m, 15 hours), with the approach flow
+carrying the measured feed of 0.03 and 0.01 kg/s/m as in van Rijn's
+runs. The fluctuating bed shear stress of van Rijn ($\sigma' = 0.4$ times
+the mean skin stress of the approach flow) and a $k$--$\omega$ closure,
+which keeps the turbulence of the approach flow over the trench, brought
+the deepest point of the migrated trench to 94, 66 and 64 mm against 100,
+82 and 79 mm measured (73, 53 and 56 mm before). The front of the deposit
+stayed 0.3 to 0.9 m ahead of the measured one and the rms difference
+changed little (23 to 36 mm). The depression downstream of the trench was
+too short, with the bed back within 4 to 5 m where the measured one stays
+77 mm deep to 11 m (Figure~\ref{fig:vanrijn}d--f). The infill depends on
+the suspended feed, which van Rijn gives to $\pm 25\%$. With 7\% less of
+it the rms difference of test 1 fell from 36 to 29 mm.
 
 \paragraph{A tsunami over a dune on a sand bed.} Benchmark problem 3 of
 the NTHMP workshop on tsunami sediment transport is a set of experiments
@@ -2605,19 +2675,23 @@ level $2 d_{50}$ and carried to the centre of the bottom cell through a
 Rouse profile (\texttt{pickupHeight}), since a bottom cell of a third of
 the depth otherwise took the equilibrium concentration of the bed.
 Hindered settling after \citet{richardson1954} was added as well and
-changed little. With one set of options for all cases the BSS of the dune
-(39 to 43 m) was 0.86, 0.90, 0.87 and 0.89 for C2, C3, C7 and C8 (FUNWAVE
-with its best set per case: 0.89, 0.83, 0.88, 0.92) and that of the whole
-profile 0.86, 0.82, 0.83 and 0.85 (0.83, 0.51, 0.76, 0.53), with rms
-differences of 2.2 to 2.6 cm over the dune (Figure~\ref{fig:yoshii-bed}).
-Five layers gave 0.88 and 0.87 for C2. On the flat land of C13 the dune
-stayed, 12.9 cm high against 14.6 cm measured, with scores of 0.47 and
-0.43 (0.92, 0.11). C11 stopped at 48.7 s with the time step of the other
+changed little. With one set of options for all cases, and the settling
+and pick-up fluxes described above with the default $\beta$
+of \citet{vanrijn1984b}, the BSS of the dune (39 to 43 m) was 0.87, 0.89,
+0.87 and 0.89 for C2, C3, C7 and C8 (FUNWAVE with its best set per case:
+0.89, 0.83, 0.88, 0.92) and that of the whole profile 0.86, 0.81, 0.83 and
+0.86 (0.83, 0.51, 0.76, 0.53), with rms differences of 2.1 to 2.5 cm over
+the dune (Figure~\ref{fig:yoshii-bed}). On the flat land of C13 the dune
+stayed, 13.6 cm high against 14.5 cm measured, with scores of 0.56 and
+0.51 (0.92, 0.11). C11 stopped at 48.7 s with the time step of the other
 cases, in the thin flow over the land, and was run with a Courant number
-of 0.3. Its dune stayed 18.0 cm high (18.9 cm measured), with scores of
-0.86 and 0.80 ($0.76$, $-0.41$). The scour hole at the lee foot of the dune
-was 0.5 to 0.7 of the measured depth in every case (2.5 to 5.5 cm against
-4.9 to 8.6 cm).
+of 0.3. Its dune stayed 18.0 cm high (18.8 cm measured), with scores of
+0.87 and 0.80 ($0.76$, $-0.41$). The scour hole at the lee foot of the dune
+was 0.3 to 0.8 of the measured depth (2.6 to 4.2 cm against 4.8 to 8.7 cm,
+the deepest point within 1 m of the foot). Against the earlier fluxes the
+scores of C2 to C11 changed by 0.01 or less and those of C13 rose from
+0.47 and 0.43. With $\beta = 1$ the flat land of C13 eroded and its dune
+score fell to 0.04.
 
 \begin{figure}[!htbp]
 \centering
@@ -2638,8 +2712,11 @@ change along the flume (right).}
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{sediment_van_rijn.pdf}
-\caption{Flume experiments of van Rijn. (a) Suspended load in clear water
-over a loose bed. (b--d) Bed of three trenches after 15 hours.}
+\caption{Flume experiments of van Rijn. (a) Suspended load above the
+reference level in clear water over a loose bed. (b) Concentrations at
+four heights, measured (circles) and with the closure of the tests
+(lines). (c) Cell values 40 depths along the loose bed with 10, 20 and 40
+layers. (d--f) Bed of three trenches after 15 hours.}
 \label{fig:vanrijn}
 \end{figure}
 

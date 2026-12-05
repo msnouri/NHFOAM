@@ -641,11 +641,21 @@ sediment                     // suspended load, bedload and bed change
     // densityCoupling yes;  // the suspension drives the flow
     // van Rijn's method (6.24):
     // skinFriction depthAveraged;  u*' = sqrt(g) u/C', C' = 18 log(12 D/ks)
+    //                              (or efficiency: the local stress of the
+    //                              flow times (C/C')^2, totalRoughness)
     // referenceHeight 0.0125;      level a of the reference concentration
     // pickupHeight 4.6e-4;         bed level of the pick-up function
     //                              (2 d50; Rouse profile up to the centre
     //                              of the bottom cell)
-    // beta vanRijn; betaMax 1.5;   factor on the channel mixing
+    // beta vanRijn;                factor on the turbulent mixing of the
+    //                              sediment: 1 + 2 (w_s/u*)^2 up to betaMax
+    //                              (default), or a number (1 in 6.24)
+    // mixingDamping vanRijn;       damping of that mixing by the
+    //                              suspension (default none)
+    // shearStressDeviation 0.21;   [Pa] fluctuating skin stress (default 0)
+    // nu 1.14e-6;                  viscosity of the water (D*, w_s)
+    // settlingFlux exponential;    settling and mixing through the layer
+    //                              faces (default; or scheme)
     // pickupFactor 1; bedloadFactor 1;   calibration factors
 }
 
@@ -758,18 +768,38 @@ cells and the deposition w_s C_b leaves them. The skin friction is the log
 law at the centre of the bottom cell, u* = κ u₁/ln(30 z₁/k_s), with the
 Shields number θ = u*²/((s − 1) g d₅₀) and the transport stage
 T = θ/θ_cr − 1. The pick-up is E = 0.00033 √((s − 1) g d₅₀) D*^0.3 T^1.5
-(van Rijn 1984), or w_s c_a with the reference concentration
-c_a = 0.015 (d₅₀/a) T^1.5/D*^0.3 at the height a. With `reference` the
-deposition takes the concentration at a, from the bottom cell with the Rouse
-profile, so the load does not depend on the height of the bottom cell.
-Between the level a and the centre z₁ of the bottom cell the flux is
-constant, which with the Rouse profile (ratio R = c(a)/c(z₁) at
-equilibrium) gives the net flux into the cell: w_s (c_a − R C₁)/(R − 1) for
-the reference concentration, and E/R − w_s C₁ for the pick-up function
-with `pickupHeight`. `skinFriction depthAveraged` takes u*′ from the
+(van Rijn 1984), or the upward flux E = w_s c_a of the reference
+concentration c_a = 0.015 (d₅₀/a) T^1.5/D*^0.3 at the height a (van
+Rijn's E_a method of 1986). The pick-up acts at a level a above the bed
+(`pickupHeight` or `referenceHeight`), and the concentration there follows
+from the bottom cell, c(a) = R C₁, with the equilibrium profile between a
+and the cell centre z₁ (a Rouse profile with the mixing coefficient of the
+bottom cell, parabolic below z₁). With z₁ above a, a layer of constant flux
+joins the two levels and the net flux into the cell is (E − w_s R C₁)/R;
+with z₁ below a it is E − w_s R C₁. So the load does not depend on the
+height of the bottom cell. `skinFriction depthAveraged` takes u*′ from the
 depth-averaged velocity and C′ = 18 log(12 D/k_s), as van Rijn does, so it
-does not depend on the layers. With `channelMixing` the sediment mixes
-with β times that eddy viscosity, β = 1 + 2 (w_s/u*)² up to `betaMax`.
+does not depend on the layers; `efficiency` takes the bed stress of the
+flow from the log law at the bottom cell with `totalRoughness` and
+multiplies it by (C/C′)², which follows the near-bed velocity where the
+flow speeds up or slows down. With `shearStressDeviation σ′` the skin
+stress fluctuates (van Rijn 1986): T^1.5 and T^2.1 are averaged over a
+Gaussian of standard deviation σ′ about the mean stress, the pick-up
+counting both directions and van Rijn's bedload going with the sign of
+the stress; where the mean stress is below the critical one the
+fluctuations still pick up sand. The sediment mixes with β φ times the
+turbulent part of the mixing (ν_t/Sc_t and the channel mixing), with β
+van Rijn's (1984) 1 + 2 (w_s/u*)² up to `betaMax` (the default; 1 without
+the channel mixing) or a number,
+and φ = 1 or, with `mixingDamping vanRijn`, the damping by the suspension
+1 + (C/0.65)^0.8 − 2 (C/0.65)^0.4 (van Rijn 1984). The settling and the
+mixing through the layer faces are fitted exponentially (Allen & Southwell
+1955): the settling takes the mean of the two cells and the face mixes
+with D_m (P/2) coth(P/2), with D_m the logarithmic mean of the two cells
+and P = w_s δ/D_m. That is the flux of the exact steady profile between
+the two cell centres, so a Rouse profile is reproduced at the cell
+centres whatever the layer height (6.24); `settlingFlux scheme` takes the
+scheme of `div(phiC,C)` for the settling instead.
 `cohesive` has E = M (τ_b/τ_ce − 1)/ρ_s and deposition below τ_cd. The
 bedload is 8 (θ − θ_cr)^1.5 √((s − 1) g d₅₀³) (Meyer-Peter & Müller), van
 Rijn's 0.053 √((s − 1) g) d₅₀^1.5 T^2.1/D*^0.3, or A |u|^(m−1) u with the
@@ -1948,8 +1978,10 @@ solution.*
 water of 0.5 m, 50 layers. The bed rises at w_s C₀/(1 − p − C₀), the speed
 of the kinematic shock between suspension and bed, and ends
 C₀ H/(1 − p) = 8.333 mm higher. The run has 5.92 mm after 35 s (theory
-5.93) and 8.329 mm at the end. Suspended plus deposited solids stay within
-0.1% of the initial volume.
+5.93) and 8.328 mm at the end. With no mixing the exponential fitting of
+the settling flux (6.24) is upwind, and the front of the suspension
+reaches the bed spread over a few layers (7.43 mm at 45 s, theory 7.63).
+Suspended plus deposited solids stay within 0.1% of the initial volume.
 
 **Pick-up and mixing.** Clear water (0.5 m/s, 0.4 m deep, uniform over the
 depth, constant diffusivity 4·10⁻³ m²/s) flows onto a loose bed of 200 μm
@@ -2060,13 +2092,14 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | vegetation and porous structures against measurements and the NHWAVE curves of the papers | Dubi & Tørum (1997), Løvås & Tørum (2001), Liu et al. (1999), Hieu & Tanimoto (2006); Ma et al. (2013, 2014) | 6.20 |
 | large-eddy simulation of a stratified shear flow in a vertical plane, against the numbers of the paper | Zhou et al. (2017) | 6.21 |
 | a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
-| suspended load over a loose bed and the migration of three trenches, with van Rijn's closures | van Rijn (1986, 1987), points digitized for ANUGA | 6.24 |
+| suspended load and concentrations over a loose bed and the migration of three trenches, with the closures van Rijn used | van Rijn (1986, 1987), points digitized for ANUGA, concentrations read from the paper | 6.24 |
 | monochromatic waves on an opposing current in a narrowing channel, up to blocking | Chawla & Kirby (2002), Fig. 8 read from the vector graphics | 6.25 |
 | the same channel with a second scalar, a river 10 K warmer than the sea (no measurements) | Zhou et al. (2017) for the set-up | 6.28 |
 | the trailing waves of a sliding body against linear theory, and the landslide benchmark with 3 to 10 layers, two depths and a stopped slide | linear potential theory; Enet & Grilli (2007), the files of the NTHMP benchmark | 6.29 |
 | a tsunami bore over a dune on a sand bed, six cases: elevation and velocity over the fixed bed, bed change over the sand bed | Yoshii et al. (2017, 2018), NTHMP sediment benchmark 3; FUNWAVE-TVD (Malone, Kirby & Shi) | 6.30 |
 | Ting & Kirby's beach on the measured bed: the surf zone, one onset for two beaches with 1 to 10 layers, and the undertow with vertical mixing | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.31 |
 | the undertow with an eddy viscosity that grows after breaking and the roller stress, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.32 |
+| the surf zone with five and ten layers on a finer grid, the crests and troughs before breaking, a hydrostatic front that grows after the onset and a roller carried at the wave speed (tests, not kept) | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.33 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
@@ -3985,89 +4018,193 @@ gauge and the first rise of the currents arrive on time. The ADCP records
 are 6 min samples, so their largest values are lower bounds. A finer grid
 and more layers are for a cluster.
 
-### 6.24 Sediment against van Rijn's flume experiments, with his closures
+### 6.24 Sediment against van Rijn's flume experiments, with the closures he used
 
-Two Delft Hydraulics experiments, run with van Rijn's own method
-(`validation/van_rijn.py`): the parabolic-constant mixing coefficient
-(`channelMixing`) with the factor β, the skin friction from the
-depth-averaged velocity with k_s′ = 3 d₉₀, his Shields curve, the reference
-concentration or the pick-up function, and his bedload formula. The flow
-runs on the bed slope of the uniform flow, with the discharge at the inflow
-(`fixedDischarge`), the level at the outflow and a bed stress from the log
-law with the roughness of the experiment. 20 layers, Δx = 5 and 10 cm. The
-measured points are those digitized for the validation tests of ANUGA
-(anuga-community/anuga_core) from scans of the papers. The papers themselves were not at hand, so the
-scales of the measurements rest on that digitization.
+Two Delft Hydraulics experiments are run here (`validation/van_rijn.py`),
+clear water flowing onto a loose bed and three trenches across a
+sand-laden flow. In
+the version before this one the suspended load of the first was three to
+five times the measured one and the trenches filled about twice too fast.
+Two faults of the numerics near the bed and three parts of the closure were
+behind it. The measured points are those digitized for the validation
+tests of ANUGA (anuga-community/anuga_core) for the load and the beds, and
+the concentrations of Fig. 2 of the pick-up paper, read from the scan
+(±5%).
 
 ![van Rijn's flume experiments](doc/figures/sediment_van_rijn.png)
 
-*(a) Suspended load in clear water flowing onto a loose bed. (b–d) Bed of
+*(a) Suspended load above the reference level in clear water flowing onto
+a loose bed. (b) Concentrations at four heights, measured (circles) and
+with the closure of the tests (lines). (c) Concentration at the cell
+centres 40 depths along the loose bed, 10, 20 and 40 layers. (d–f) Bed of
 three trenches after 15 hours.*
 
-**Flow.** In the pick-up flume (0.25 m, 0.67 m/s, k_s = 1 cm) the velocity
-profile is the log law to within 3% in the lowest five layers, the depth is
-uniform within 2 mm along 16 m, and u* = 0.051 m/s (measured 0.048).
+**The profile near the bed.** In the pick-up flume (0.25 m, 0.67 m/s,
+230 μm sand, w_s = 2.2 cm/s) the Rouse number is about 1.1, and the
+concentration falls by a factor of three between the centres of the
+first two layers. Two faults were found there (runs with β = 1, no
+damping and 20 °C, compared at 40 depths with the exact Rouse profile of
+the same mixing coefficient).
 
-**Pick-up flume (van Rijn 1986, pick-up paper, Fig. 3).** Clear water flows
-onto a bed of 230 μm sand; the suspended load was measured 4, 10, 20 and 40
-depths downstream.
+1. The settling flux through the layer faces took the scheme of
+   `div(phiC,C)` (`limitedLinear`). At the first face its limiter made it
+   65% upwind, and every cell above the bottom one was 8 to 36% too high,
+   with 10 and with 20 layers. The settling and the mixing through
+   the layer faces are now fitted exponentially (Allen & Southwell 1955):
+   the settling takes the mean of the two cells and the face mixes with
+   D_m (P/2) coth(P/2), with D_m the logarithmic mean of the mixing
+   coefficient of the two cells and P = w_s δ/D_m. This is the flux of the
+   exact steady profile between the two centres. For a mixing coefficient
+   that grows linearly from the bed the discrete equilibrium is the Rouse
+   profile at every cell centre. `settlingFlux scheme` keeps the old way.
+2. The reference concentration reached the bottom cell through a layer of
+   constant flux from the level a up to the cell centre z₁. When z₁ lay
+   below a (40 layers in the pick-up flume with a = 5 mm, 20 layers over
+   the trenches with a = 12.5 mm) the cell was simply given c_a, and the
+   concentrations above were 20% too low. The ratio R = c(a)/c(z₁) of the
+   Rouse profile, with the mixing coefficient of the bottom cell, now
+   holds on both sides of a, and the reference concentration enters as
+   the upward flux w_s c_a at a (van Rijn's E_a method, 1986). The net
+   flux into the cell is (E − w_s R C₁)/max(R, 1).
 
-| x/d | 4 | 10 | 20 | 40 |
-|---|---|---|---|---|
-| measured load [kg/s/m] | 0.018 | 0.031 | 0.039 | 0.048 |
-| pick-up function at 2 d₅₀ | 0.062 | 0.093 | 0.119 | 0.142 |
-| reference concentration at a = 5 mm | 0.133 | 0.176 | 0.212 | 0.243 |
-| relative to 40 depths: measured | 0.38 | 0.64 | 0.80 | 1 |
-| pick-up function | 0.43 | 0.65 | 0.84 | 1 |
-| reference concentration | 0.55 | 0.72 | 0.87 | 1 |
+| | load above a at 40 depths [kg/s/m] | cells above the bottom one against the Rouse profile |
+|---|---|---|
+| before, 20 layers | 0.125 | 1.20 to 1.36 |
+| before, 40 layers | 0.080 | 0.79 to 0.83 |
+| now, 10 / 20 / 40 layers | 0.101 / 0.100 / 0.100 | 0.93 to 1.04 |
+| now with `settlingFlux scheme`, 20 layers | 0.124 | |
 
-The load develops along the flume as measured: with the pick-up function
-the ratios to the load at 40 depths are within 0.05. **The level is three
-times the measured one with the pick-up function and five times with the
-reference concentration.** Van Rijn's (1984) formulas give 0.22 kg/s/m for
-this uniform flow, which the reference-concentration run approaches, so
-the model does what the formulas say and the formulas are far above this
-flume. The ANUGA test reports the same of a reference-concentration
-closure (seven times the measured load). The bed level of the pick-up
-function (2 d₅₀) is an assumption.
+The load is compared above a, the suspended load of van Rijn, with the
+profile between the cell centres taken log-log.
 
-**Trenches (van Rijn 1986, suspended-sediment paper, Fig. 16; 1987).** A
-flow of 0.39 m and 0.51 m/s over 160 μm sand, fed with 0.03 kg/s/m of
-suspended load and 0.01 kg/s/m of bedload, crosses a trench 15 to 17.5 cm
-deep with side slopes of 1:3, 1:7 and 1:10. `morFac 90`, a flume of 32 m.
-For the approach flow van Rijn's formulas give 0.045 and 0.005 kg/s/m, and
-the model has 0.040 and 0.005. A second set of runs scales the reference
-concentration and the bedload to the measured feed
-(`pickupFactor 0.75`, `bedloadFactor 1.92`).
+**The closure.** Three things van Rijn did in these tests were not in the
+runs before.
+
+- *β = 1.* The factor β = 1 + 2(w_s/u*)² of van Rijn (1984) is 1.4 in the
+  pick-up flume. The measured profile at 40 depths has a Rouse number of
+  1.19, which is β = 0.97 with u* = 0.0477 m/s, and van Rijn ran the
+  pick-up flume with β = 1 (1986, pick-up paper, Table 2) and found β ≈ 1
+  by calibration over the trenches (1986, suspended-sediment paper). `beta`
+  can now be a number, and these tests set it to 1. The default stays the
+  formula of 1984, with which the dune of 6.30 keeps its skill (with
+  β = 1 the flat land of case C13 lost it).
+- *The damping of the mixing by the suspension*, φ = 1 + (c/c₀)^0.8 −
+  2 (c/c₀)^0.4 with c₀ = 0.65 (van Rijn 1984), on the turbulent part of
+  the sediment mixing (`mixingDamping vanRijn`). Van Rijn neglected it
+  below 10,000 mg/l; near the bed of the pick-up flume the concentration
+  is above that.
+- *The water temperature*, 9 °C in the pick-up flume and 15 °C over the
+  trenches (`nu` 1.35·10⁻⁶ and 1.14·10⁻⁶ m²/s), which sets D* and the
+  critical Shields number of his curve. At 9 °C the reference
+  concentration is 16% lower than at 20 °C.
+
+**Pick-up flume** (van Rijn 1986, pick-up paper, Figs. 2 and 3; reference
+concentration at a = 5 mm, 20 layers; load above a in kg/s/m,
+concentrations at 40 depths in mg/l at 1.5, 2.5, 5 and 10 cm):
+
+| | x/d = 4 | 10 | 20 | 40 | concentrations at 40 d | model/measured, 16 points |
+|---|---|---|---|---|---|---|
+| measured | 0.018 | 0.031 | 0.039 | 0.048 | 2100 / 1100 / 390 / 135 | |
+| β = 1 + 2(w_s/u*)², no damping | 0.061 | 0.098 | 0.129 | 0.157 | 5120 / 3300 / 1720 / 760 | 4.6 (2.3–12) |
+| β = 1, no damping | 0.043 | 0.062 | 0.075 | 0.085 | 3730 / 2060 / 850 / 290 | 2.5 (1.3–5.9) |
+| **β = 1, damping** | 0.035 | 0.047 | 0.055 | 0.061 | 2840 / 1430 / 540 / 170 | 1.7 (0.85–4.1) |
+| … 10 layers | 0.039 | 0.050 | 0.058 | 0.064 | 2990 / 1480 / 550 / 170 | 1.8 (0.91–4.0) |
+| … 40 layers | 0.034 | 0.048 | 0.056 | 0.063 | 2920 / 1480 / 560 / 180 | 1.7 (0.72–3.8) |
+| pick-up function at 2 d₅₀, β = 1, no damping | 0.012 | 0.017 | 0.020 | 0.023 | 1010 / 560 / 230 / 78 | 0.67 (0.34–1.6) |
+
+(the last column: geometric mean of the ratio over the four heights and
+four stations, with its range)
+
+With the closure of the tests (bold) the load at 40 depths is 1.27 times
+the measured one and the concentrations there 1.27 to 1.37 times, and the
+profile has the measured shape. Ten, 20 and 40 layers agree within 5%.
+The model adjusts faster than the flume: after 4 depths it has 0.58 of its
+load at 40 depths (measured 0.38), and the concentrations at 2.5 and 5 cm
+are three and four times the measured ones there (1.3 to 2.0 times at 10
+and 20 depths). Van Rijn's own computation adjusted faster
+too, which he put down to a scour hole 0.1 d deep at the start of the
+loose bed. The level that remains, 1.27 times the measured one with the
+measured shape, comes from the reference concentration of 1984 in this
+flume. His own set-up of
+1986, the pick-up function as an upward flux at 2 d₅₀ with β = 1 and no
+damping, gives half the measured load here; his computation of that
+set-up gave 0.032 kg/s/m at 40 depths (0.88 of his equilibrium load of
+0.036). Solved accurately, the profile falls more than tenfold between
+2 d₅₀ and 5 mm, so the result hangs on the level at which the flux is
+given.
+
+**Trenches** (van Rijn 1986, suspended-sediment paper, Fig. 16; 1987). A
+flow of 0.39 m and 0.51 m/s over 160 μm sand (w_s = 1.3 cm/s), fed with
+0.03 kg/s/m of suspended load and 0.01 kg/s/m of bedload, crosses a trench
+15 to 17.5 cm deep with side slopes of 1:3, 1:7 and 1:10. `morFac 90`,
+a flume of 32 m, reference level 12.5 mm. Van Rijn adjusted the
+constants of his reference concentration and bedload so that the approach
+flow carried the measured feed, and so do the runs (`pickupFactor`,
+`bedloadFactor`; loads of the approach flow 0.030 and 0.010 kg/s/m). Two
+more parts of his model were needed here.
+
+- *The fluctuating bed shear stress* (van Rijn 1986, Eq. 24 and 30). The
+  mean skin stress over the trench falls to near the critical one, and
+  the deterministic transport stage then gives almost no pick-up, while
+  the turbulence of the flow still lifts sand. Van Rijn averaged T^1.5
+  and T^2.1 over a Gaussian of the skin stress with σ′ = 0.4 times the
+  mean stress of the approach flow, the same everywhere
+  (`shearStressDeviation`, 0.208 Pa here). In the approach flow it raises
+  T^1.5 by 14%; at the mean critical stress it gives 0.62 where the mean
+  alone gives 0.
+- *A turbulence model.* With the channel mixing the mixing coefficient
+  follows the friction velocity of the bottom cell, which falls by two
+  thirds over the trench. The k–ω closure (`kOmegaLF`, rough wall
+  functions with k_s = 2.5 cm, the k and ω of the parabolic eddy
+  viscosity at the inflow) keeps about twice that mixing over the trench.
+  Van Rijn's own model let the mixing coefficient relax over the trench
+  from its value upstream, with coefficients calibrated on a k–ε model.
 
 | after 15 h | front of the deposit (bed 3 cm deep) | deepest point | mean depth at the measured points | rms difference |
 |---|---|---|---|---|
 | test 1, measured | 4.46 m | 100 mm | 75 mm | |
-| van Rijn's formulas | 5.15 m | 56 mm | 36 mm | 41 mm |
-| scaled to the feed | 5.38 m | 73 mm | 41 mm | 37 mm |
+| before, loads scaled to the feed | 5.38 m | 73 mm | 41 mm | 37 mm |
+| channel mixing, fluctuating stress | 5.72 m | 65 mm | 38 mm | 41 mm |
+| k–ω, mean stress alone | 6.24 m | 66 mm | 29 mm | 53 mm |
+| **k–ω, fluctuating stress** | 5.37 m | 94 mm | 44 mm | 36 mm |
+| … 12 layers (suspended feed 0.028) | 5.11 m | 88 mm | 48 mm | 29 mm |
 | test 2, measured | 4.47 m | 82 mm | 63 mm | |
-| van Rijn's formulas | 4.67 m | 40 mm | 32 mm | 34 mm |
-| scaled to the feed | 4.94 m | 53 mm | 36 mm | 27 mm |
+| before | 4.94 m | 53 mm | 36 mm | 27 mm |
+| channel mixing, fluctuating stress | 5.42 m | 47 mm | 33 mm | 32 mm |
+| **k–ω, fluctuating stress** | 4.81 m | 66 mm | 41 mm | 23 mm |
 | test 3, measured | 4.59 m | 79 mm | 57 mm | |
-| van Rijn's formulas | 5.22 m | 43 mm | 30 mm | 28 mm |
-| scaled to the feed | 5.48 m | 56 mm | 34 mm | 24 mm |
+| before | 5.48 m | 56 mm | 34 mm | 24 mm |
+| channel mixing, fluctuating stress | 5.91 m | 50 mm | 31 mm | 28 mm |
+| **k–ω, fluctuating stress** | 5.52 m | 64 mm | 33 mm | 25 mm |
 
-The model has the migration: the upstream part of the trench fills to the
-old bed level, a deposition front moves 3 to 4 m downstream, and the bed
-downstream of the trench erodes into a long depression. The front is 0.2
-to 0.7 m ahead of the measured one (0.5 to 0.9 m with the scaled loads).
-**The depression that remains is about half as deep as the measured one**
-(two thirds with the scaled loads), in all three tests, so the rms
-difference is 24 to 41 mm for depths of 80 to 100 mm. The model fills the
-trench too fast. With 12 layers instead of 20 the approach load is 16%
-higher and test 1 is worse (rms 58 mm), so the result also depends on the
-layers through the bed exchange. Candidates for the cause, none of them
-tested: the mixing coefficient follows the local friction velocity, which
-drops in the trench, while the turbulence of the approach flow and of the
-shear layer behind the upstream slope persists there; the exchange between
-the bed and the bottom cell; and the absence of flow separation at the 1:3
-slope. A k–ε or k–ω closure for the flow over the trench is the next
-step.
+With both parts the deepest point of the migrated trench is 94, 66 and 64
+mm against 100, 82 and 79 mm measured (73, 53 and 56 mm before), and the
+front of the deposit is 0.3 to 0.9 m ahead of the measured one, as
+before. The rms difference changed little (23 to 36 mm). The fluctuating
+stress does most of it (test 1: rms 53 mm with the mean stress alone),
+and k–ω deepens the trench by 15 to 30 mm against the channel mixing. The model's
+depression is too short: downstream of its deepest point the bed comes
+back within 4 to 5 m (test 1: 34 mm deep at 10.7 m), while the measured
+one stays 77 mm deep to the end of the measurements at 11 m, so the mean
+depth at the measured points is 0.55 to 0.65 of the measured one. The
+infill hangs on the suspended feed, which van Rijn gives to ±25%: with
+12 layers the k–ω approach flow carried 7% less (0.028 kg/s/m, the
+mixing of the coarser cells), and the rms difference fell from 36 to 29
+mm. With k–ω the bed of the approach rose by up to 8 mm towards the
+trench over the 15 hours, while the turbulence of the inflow adjusted
+over the 6 m of approach (−1 mm with the channel mixing). A skin friction from the local bed stress of the flow
+(`skinFriction efficiency`, the stress at the bottom cell times
+(C/C′)²), which follows the faster flow up the downstream slope, gave
+that long depression nearly its measured depth (73 mm at 9.2 m, 54 mm at
+10.7 m) in a run with a feed 15% above the measured one, but built a
+mound 4 cm high on the upstream side of the trench, where the flow slows
+down, and an rms difference of 51 mm; it is not used here.
+
+The near-bed mixing of the Rouse ratio comes from the bed shear stress of
+the wall function with k–ω, (ν + ν_t,w) u₁/z₁, since the first cell of a
+wall function has less than κ u* z₁ (by a quarter with 20 layers, a third
+with 12); with the mixing of the bottom cell itself the approach load of
+12 layers was 22% below that of 20 layers.
 
 ### 6.25 Waves on a strong opposing current, up to blocking: Chawla & Kirby (2002)
 
@@ -4653,12 +4790,12 @@ along the flume.*
 
 | case | wave, land | rmse dune / profile [cm] | BSS dune (FUNWAVE) | BSS profile (FUNWAVE) | deepest erosion, lab [cm] |
 |---|---|---|---|---|---|
-| C2 | bore, 1/50 | 2.6 / 0.7 | 0.86 (0.89) | 0.86 (0.83) | −15.9, −19.1 |
-| C3 | peaked, 1/50 | 2.2 / 0.7 | 0.90 (0.83) | 0.82 (0.51) | −21.7, −19.7 |
-| C7 | bore, 1/100 | 2.4 / 0.6 | 0.87 (0.88) | 0.83 (0.76) | −23.4, −20.0 |
-| C8 | peaked, 1/100 | 2.2 / 0.6 | 0.89 (0.92) | 0.85 (0.53) | −22.2, −19.6 |
-| C11 | bore, flat | 1.2 / 0.3 | 0.86 (0.76) | 0.80 (−0.41) | −8.7, −12.8 |
-| C13 | peaked, flat | 2.9 / 0.7 | 0.47 (0.92) | 0.43 (0.11) | −9.8, −8.9 |
+| C2 | bore, 1/50 | 2.5 / 0.7 | 0.87 (0.89) | 0.86 (0.83) | −16.0, −19.1 |
+| C3 | peaked, 1/50 | 2.3 / 0.8 | 0.89 (0.83) | 0.81 (0.51) | −22.6, −19.7 |
+| C7 | bore, 1/100 | 2.4 / 0.6 | 0.87 (0.88) | 0.83 (0.76) | −23.5, −20.0 |
+| C8 | peaked, 1/100 | 2.1 / 0.5 | 0.89 (0.92) | 0.86 (0.53) | −22.1, −19.6 |
+| C11 | bore, flat | 1.2 / 0.3 | 0.87 (0.76) | 0.80 (−0.41) | −8.5, −12.8 |
+| C13 | peaked, flat | 2.7 / 0.6 | 0.56 (0.92) | 0.51 (0.11) | −8.7, −8.9 |
 
 The dune is the range from 39 to 43 m and the profile the whole bed
 from 1.5 m on, as in Malone et al. The measured change was smoothed over
@@ -4666,17 +4803,28 @@ from 1.5 m on, as in Malone et al. The measured change was smoothed over
 varying its parameters case by case. NHFOAM's are one set for all.
 
 On the sloping land the dune was removed as measured, and the skill was
-within 0.03 of FUNWAVE's for the dune in three cases, 0.07 higher in the
-fourth, and 0.03 to 0.32 higher for the profile. On the flat
+within 0.03 of FUNWAVE's for the dune in three cases, 0.06 higher in the
+fourth, and 0.03 to 0.33 higher for the profile. On the flat
 land the dune stayed, as measured: 18.0 cm high after the run of C11
-(18.9 cm measured) and 12.9 cm after C13 (14.6 cm). In every case the
-scour hole at the lee foot of the dune was too shallow, 2.5 to 5.5 cm
-against 4.9 to 8.6 cm measured, which holds the dune score of C13 at
-0.47. In C2 a remnant of the dune 7 cm high was left where the measured
-bed is 4 cm high.
+(18.8 cm measured) and 13.6 cm after C13 (14.5 cm). In every case the
+scour hole at the lee foot of the dune was too shallow, 2.6 to 4.2 cm
+against 4.8 to 8.7 cm measured (the deepest point within 1 m landward of
+the foot), which holds the dune score of C13 at 0.56. In C2 a remnant of
+the dune 7 cm high was left where the measured bed is 3.5 cm high.
+
+The table is from the present version, with the settling and pick-up of
+6.24 (the settling and mixing fluxes fitted exponentially between the
+layers, the pick-up as an upward flux at the reference level) and the
+default β of van Rijn (1984). Against the version before, the skill of
+C2 to C11 changed by 0.01 or less, and that of C13 rose from 0.47 to
+0.56 for the dune and from 0.43 to 0.51 for the profile. With β = 1,
+which van Rijn used in his flume tests (6.24), the flat land of C13
+eroded and the dune score fell to 0.04, so the default keeps the formula
+of 1984.
 
 **What the result depends on** (C2, Brier skill for the dune and the
-profile):
+profile, with the version before 6.24; with the present version the last
+but one row gives 0.87 and 0.86):
 
 | pick-up | dune | profile |
 |---|---|---|
@@ -5103,6 +5251,81 @@ the undertow of the transition region, and the early breaking of five
 and ten layers (6.31), which the default set only hides through its
 opposing surface flow.
 
+### 6.33 The open points of the surf zone, tested: the crests of five and ten layers, a gradual hydrostatic front, a roller at the wave speed
+
+The points that 6.31 and 6.32 left open were tested on Ting & Kirby's
+beach (measured bed, default set, α = 0.6). None of the changes tested
+went into the solver.
+
+**The higher waves of five and ten layers are not a grid effect.** With
+Δx = 1.25 cm instead of 2.5 cm, five layers reached 17.3 cm at 5.49 m on
+both grids (measured 16.0 cm) and their largest H was 17.3 cm at 5.60 m
+(17.5 cm at 5.80 m on the 2.5 cm grid). Three layers reached 16.7 cm at
+5.40 m (16.6 cm at 5.50 m). The finer grid moved the edge of five layers
+0.3 m seawards (5.67–5.99 m against 6.00–6.32 m) and that of three
+layers 0.1 m (6.17–6.29 m against 6.30–6.37 m). The excess is in the
+crests. Between 2.5 and 5.5 m the crests of three to ten layers were 0.4
+to 1.8 cm higher than measured, and their troughs were within 0.2 cm of
+the measured ones. Every number of layers shoaled more than the flume.
+Over the seven stations before 5 m the mean H was 12.7 cm measured,
+13.0 cm with one layer, 13.3 cm with two, 13.4 cm with three and 13.6 cm
+with five and ten (13.5 and 13.6 cm for three and five layers on the
+finer grid). The measured heights on the slope also changed from station
+to station (11.6 cm at 1.50 m, between 12.4 cm at 0.51 m and 13.0 cm at
+2.49 m), which the steady waves of the model did not do, so these data
+cannot tell whether the crests of the flume lost height or those of the
+model gained it. The higher crests of five and ten layers also rose
+faster at their front, and the onset came early with every α tested
+(6.31).
+
+![open points of the surf zone](doc/figures/tk_open.png)
+
+*Ting & Kirby's beach: (a) crest and trough before breaking, (b) wave
+height with Δx = 2.5 and 1.25 cm, (c) wave height with a hydrostatic
+front that grows after the onset (test build). The dotted line marks the
+measured breaking point.*
+
+**A hydrostatic front that grows after the onset.** In a test build the
+vertical mobility of the hydrostatic front grew with the age a_f of the
+breaking front, from 1 to the factor 1000 as 1000^min(a_f/T_h, 1), so
+that the crest kept some non-hydrostatic support after the onset. With
+three layers and T_h = √(D/g) the height at 6.40 m was 15.4 cm (14.1 cm
+without, measured 16.2 cm) at the same breaking point (6.30–6.32 m),
+and the heights after 7 m were unchanged (0.38 cm rms). With
+T_h = 2√(D/g) the edge moved 0.1 m seawards (6.20–6.22 m). With five
+layers and T_h = √(D/g) the edge moved 0.2 m seawards (5.82–6.05 m) and
+the mean error after 7 m went from −0.07 to −0.29 cm. With the options
+of 6.32 the undertow of three and five layers changed by 0.04 to 0.06 of
+the measured one at 6.67 m and by 0.01 or less at the other stations. On
+Hansen & Svendsen's beach three layers kept their edge (8.21–8.23 m) and
+their height at 8.73 m (8.0 cm against 7.9 cm, measured 8.5 cm). Like
+the mixing of 6.32, the slower front moved the breaking point through
+the mean flow at the onset, and it was not kept.
+
+**A roller carried at the wave speed.** Between 7 and 10 m the fronts
+of three layers rose from trough to crest in 0.14 to 0.18 s, so a front
+was 1.7 to 3.0 H long and the water above the trough on it covered 0.8
+to 1.5 H². That is about the roller area of 0.9 H² with which Svendsen
+(1984) obtained the roller's mass flux. In a test build this water was
+carried along the front at √(gD), grown with the age of the front as the
+roller stress is, and the column as a whole gave the momentum
+(`verticalViscosity 0.01`, three layers). The mean velocity below
+z/h = −0.25, averaged over the five stations from 7.28 to 9.72 m, became
+1.7 times the measured one (0.61 times with the options of 6.32), the
+heights after 7 m were 2.0 cm too low (2.30 cm rms against 0.36 cm), and
+the mean level was 0.63 cm rms (0.28 cm). Bringing the water above the
+trough from its own velocity to √(gD) asks the column for several times
+the momentum g H³/(4 D c) that the bore loses (6.32), and taken from the
+water under the crest that momentum damped the waves. The roller's mass
+flux needs a roller with its own mass and momentum flux, as the surface
+roller of Boussinesq models has (Schäffer et al. 1993), and not a
+redistribution of the momentum of the column.
+
+So the three points stay open. For spilling breakers two and three
+layers with the onset of 6.31, and the options of 6.32 for the undertow,
+remain the set that puts the breaking point, the heights and the
+undertow near the measured ones.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -5132,7 +5355,11 @@ opposing surface flow.
   are 0.4 to 1.5 cm worse. Open with it: with five and ten layers the
   waves grow higher than measured before they break and break 0.1 to
   0.8 m early on both beaches; at the breaking point the crest falls at
-  once where the measured one keeps its height for 0.1 to 0.3 m; with
+  once where the measured one keeps its height for 0.1 to 0.3 m (a
+  hydrostatic front that grows after the onset kept 1.3 cm of it with
+  three layers but moved the breaking point of five layers 0.2 m
+  seawards; the higher crests of five and ten layers do not depend on
+  Δx; 6.33); with
   five and ten layers the default undertow is twice the measured one,
   since nothing mixes the mean flow between the layers (6.31). The
   eddy viscosity that grows after breaking and the roller stress
@@ -5142,7 +5369,8 @@ opposing surface flow.
   still move the breaking point 0.1 to 0.3 m seawards and lower the surf
   zone of Ting & Kirby by 0.3 to 0.5 cm, and from 8.5 m on the undertow
   is half the measured one, since the roller's mass flux is missing
-  (6.32); the onset needs
+  (6.32), and carrying the water above the trough at the wave speed
+  damped the waves (6.33); the onset needs
   Δx = 5 cm and Δt = 0.01 s for 1 s waves over a 6 cm deep bar (6.16); and
   without the cap runs at prototype scale stop at the front of the largest
   bores, for a reason that is removed, not explained (6.17). The front
@@ -5205,17 +5433,19 @@ opposing surface flow.
   SWAN spectra are read and turned into components, but no case has been
   run from a SWAN computation. In the wake of the island the period is 15%
   short on the grid that two cores allow.
-- **Sediment** (5.15). One grain size. No hindered settling, no effect of
-  the bed slope on the critical Shields number, no bedform roughness, no
-  turbulence damping by the suspension. The pick-up acts on the height of
-  the bottom cell (4.6% in the load with 20 layers) unless the reference
-  concentration with its Rouse correction is used. Bed changes are first
-  order in time and explicit. **Against van Rijn's flume experiments (6.24) the
-  module is not yet good:** the suspended load in clear water over a loose
-  bed develops over the right length but is three to five times the
-  measured one, and a trench across a sand-laden flow migrates as measured
-  but fills about twice as fast. The bed exchange depends on the height of
-  the bottom cell (16% in the load between 12 and 20 layers).
+- **Sediment** (5.15, 6.24). One grain size. No effect of the bed slope on
+  the critical Shields number, no bedform roughness. The damping of the
+  mixing by the suspension is van Rijn's algebraic one, not a buoyancy
+  term of the turbulence model. A pick-up placed in the bottom cell
+  (`pickupHeight 0`) acts on its height; with `pickupHeight` or the
+  reference concentration the exchange does not depend on the layers with
+  the channel mixing, and by 7% between 12 and 20 layers with k–ω. Bed
+  changes are first order in time and explicit. Against van Rijn's flume
+  experiments (6.24), with the closures he used, the suspended load over a
+  loose bed is 1.27 times the measured one at 40 depths and adjusts faster
+  than in the flume, and the trenches get their deepest point within 6 to
+  20% but a depression downstream of it that is too short (rms 23 to 36 mm
+  for depths of 80 to 100 mm); the infill hangs on the suspended feed.
   The avalanching and the cohesive pick-up have not been tested at all.
   The erosion of a dune by a tsunami bore (6.30) has a Brier skill of
   0.86 to 0.90 on sloping land with one set of options, but the scour
@@ -5293,11 +5523,12 @@ and that breaking set as the default, with the onset for one layer (6.17).
 
 Next:
 
-1. Breaking: the roller's mass flux for the undertow of the inner surf
-   zone and the undertow of the transition region (6.32), and the early
-   breaking with five and ten layers, which the opposing surface flow of
-   the default set hides and the mixing of 6.32 shows (6.31, 6.32); the
-   quick fall of the crest at the breaking point; the reruns of the Petten tests, the longshore
+1. Breaking: a surface roller with its own mass and momentum flux
+   (Schäffer et al. 1993) for the undertow of the inner surf zone and of
+   the transition region (6.32, 6.33), and the early breaking with five
+   and ten layers, whose crests rise above the measured ones on the slope
+   on any grid (6.31, 6.33); the quick fall of the crest at the breaking
+   point; the reruns of the Petten tests, the longshore
    current and the basins with the rules of 6.27 and the onset of 6.31;
    what
    makes alternating breaking columns at a large bore front grow without
@@ -5312,11 +5543,11 @@ Next:
    (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
    unstructured meshes, and a time scheme that damps short waves less
    than backward does.
-3. Sediment: the trench tests of 6.24 with a k–ε or k–ω closure for the
-   flow, a bed exchange that does not depend on the layers, the measured
-   concentration profiles of the pick-up flume from the papers; then a dam
-   break over a mobile bed, a beach profile under waves, graded sediment
-   and a slope effect on the threshold. For the dune of 6.30: the scour
+3. Sediment: the depression downstream of van Rijn's trenches (6.24),
+   where the bed comes back too soon, and the adjustment of the pick-up
+   flume, faster than measured; then a dam break over a mobile bed, a
+   beach profile under waves, graded sediment and a slope effect on the
+   threshold. For the dune of 6.30: the scour
    at the lee foot, the measured concentrations, a sheet-flow layer, and
    thin fast flows that stop a run.
 4. Breaking limited by steepness (deep water, opposing currents): a
@@ -5390,6 +5621,9 @@ Next:
 - Deigaard, R., Fredsøe, J. (1989). Shear stress distribution in
   dissipative water waves. *Coastal Engineering* 13(4), 357–378.
   doi:10.1016/0378-3839(89)90042-2
+- Schäffer, H.A., Madsen, P.A., Deigaard, R. (1993). A Boussinesq model
+  for waves breaking in shallow water. *Coastal Engineering* 20(3–4),
+  185–202. doi:10.1016/0378-3839(93)90001-O
 - Babenko, K.I. (1987). Some remarks on the theory of surface waves of
   finite amplitude. *Soviet Math. Dokl.* 35, 599–603.
 - Clamond, D., Dutykh, D. (2013). Fast accurate computation of the fully
@@ -5481,6 +5715,9 @@ Next:
 - van Rijn, L.C. (1987). Mathematical modelling of morphological processes in
   the case of suspended sediment transport. Delft Hydraulics Communication
   382.
+- Allen, D.N. de G., Southwell, R.V. (1955). Relaxation methods applied to
+  determine the motion, in two dimensions, of a viscous fluid past a fixed
+  cylinder. *Q. J. Mech. Appl. Math.* 8 (2), 129–145.
 - Roberts, S., Nielsen, O., Gray, D., Sexton, J., Davies, G. (2015). *ANUGA
   User Manual*. Geoscience Australia; validation tests at
   github.com/anuga-community/anuga_core.

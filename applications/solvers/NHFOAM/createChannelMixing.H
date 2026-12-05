@@ -7,8 +7,8 @@
 // with z above the bed, the depth D and the friction velocity u* of each
 // column from the log law at its bottom cell, u* = kappa u_1/ln(30 z_1/ks).
 // It mixes momentum next to the viscosity of the turbulence model, and
-// sediment with the factor beta = 1 + 2 (w_s/u*)^2 <= betaMax of van Rijn
-// (createSediment.H). The bed stress itself comes from bottomFriction.
+// sediment with the factor beta of the sediment model (createSediment.H).
+// The bed stress itself comes from bottomFriction.
 //
 //     channelMixing
 //     {

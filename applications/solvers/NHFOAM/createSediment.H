@@ -19,13 +19,20 @@
 //         // settlingVelocity 0.02;   default: Soulsby (1997) from d50
 //         // criticalShields  0.05;   default: Soulsby & Whitehouse (1997)
 //         // ks          5e-4;        skin roughness, default 2.5 d50
-//         // skinFriction depthAveraged;  van Rijn's u*' (default bottomCell)
+//         // skinFriction depthAveraged;  van Rijn's u*' (default bottomCell),
+//         //                  or efficiency (local stress, totalRoughness)
 //         suspended   yes;
-//         pickup      vanRijn;     // vanRijn (pick-up function, 1984) |
-//                                  // reference (reference concentration
-//                                  // at referenceHeight, van Rijn 1984) |
-//                                  // cohesive (erosionRate, tauCe, tauCd)
-//                                  // | none
+//         pickup      vanRijn;     // vanRijn (pick-up function, 1984,
+//                                  // at pickupHeight) | reference (the
+//                                  // flux w_s c_a of the reference
+//                                  // concentration at referenceHeight,
+//                                  // van Rijn 1984, 1986) | cohesive
+//                                  // (erosionRate, tauCe, tauCd) | none
+//         // beta        vanRijn;  mixing factor (default; betaMax), or 1
+//         // mixingDamping none;   or vanRijn: damping by the suspension
+//         // settlingFlux exponential;  or scheme (div(phiC,C))
+//         // nu          1e-6;     viscosity of the water (D*, w_s)
+//         // shearStressDeviation 0;  [Pa] fluctuating skin stress
 //         bedload     vanRijn;     // none | MPM | vanRijn | grass (A, m)
 //         slopeFactor 1;           // q_b -= slopeFactor |q_b| grad z_b
 //         bedloadScheme vanLeer;   // q_b on the faces (or upwind, Minmod)
@@ -71,22 +78,76 @@ const scalar sedThetaCr
     )
 );
 const scalar sedKs(sedDict.getOrDefault<scalar>("ks", 2.5*sedD50));
-
-// Skin friction from the bottom cell (log law at its centre) or from the
-// depth-averaged velocity, u*' = sqrt(g) u/C' with C' = 18 log10(12 D/ks)
-// (van Rijn 1984), which does not depend on the layers
-const bool sedSkinDepthAveraged
+const scalar sedKsTotal
 (
-    sedDict.getOrDefault<word>("skinFriction", "bottomCell") == "depthAveraged"
+    sedDict.getOrDefault<scalar>
+    (
+        "totalRoughness",
+        channelMixing ? chKs : (botKs > 0 ? botKs : sedKs)
+    )
 );
 
-// Factor of the channel mixing for the sediment: beta = 1 + 2 (w_s/u*)^2
-// up to betaMax (van Rijn 1984), or a constant
-const bool sedBetaVanRijn
+// Skin friction from the bottom cell (bottomCell: the log law at its
+// centre with ks), from the depth-averaged velocity (depthAveraged:
+// u*' = sqrt(g) u/C' with C' = 18 log10(12 D/ks), van Rijn 1984, which does
+// not depend on the layers), or the local bed shear stress of the flow
+// times the efficiency (C/C')^2 (efficiency: the log law at the bottom cell
+// with the total roughness totalRoughness, C = 18 log10(12 D/k_tot); equal
+// to depthAveraged in a uniform flow, it follows the near-bed velocity where
+// the flow accelerates or slows down)
+const word sedSkinName
 (
-    sedDict.getOrDefault<word>("beta", "vanRijn") == "vanRijn"
+    sedDict.getOrDefault<word>("skinFriction", "bottomCell")
 );
+const bool sedSkinDepthAveraged(sedSkinName == "depthAveraged");
+const bool sedSkinEfficiency(sedSkinName == "efficiency");
+
+// Mixing coefficient of the sediment, eps_s = beta phi eps_f, from the
+// turbulent part eps_f of the mixing (nu_t/Sc_t and the channel mixing).
+// beta is vanRijn (default): 1 + 2 (w_s/u*)^2 up to betaMax with the
+// friction velocity of the channel mixing (van Rijn 1984; 1 without the
+// channel mixing), or a constant (van Rijn used 1 for his flume tests,
+// 1986). phi is 1 or the damping by the suspension, mixingDamping
+// vanRijn: 1 + (C/0.65)^0.8 - 2 (C/0.65)^0.4 (van Rijn 1984), at least 0.05
+scalar sedBetaConst = 1;
+bool sedBetaFormula = true;
+if (sedDict.found("beta"))
+{
+    ITstream& betaIs = sedDict.lookup("beta");
+    const token betaTok(betaIs);
+    if (betaTok.isWord() && betaTok.wordToken() == "vanRijn")
+    {
+        sedBetaFormula = true;
+    }
+    else if (betaTok.isNumber() && betaTok.number() > 0)
+    {
+        sedBetaFormula = false;
+        sedBetaConst = betaTok.number();
+    }
+    else
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "beta must be a positive number or vanRijn"
+            << exit(FatalIOError);
+    }
+}
+const bool sedBetaVanRijn(sedBetaFormula);
 const scalar sedBetaMax(sedDict.getOrDefault<scalar>("betaMax", 1.5));
+const word sedMixDampingName
+(
+    sedDict.getOrDefault<word>("mixingDamping", "none")
+);
+const bool sedMixDamping(sedMixDampingName == "vanRijn");
+
+// Settling and mixing through the layer faces: exponential fitting
+// (default; Allen & Southwell 1955, Il'in 1969), exact for the equilibrium
+// profile between two cell centres whatever the layer thickness, or
+// scheme: the settling interpolated with div(phiC,C) of fvSchemes
+const word sedSettlingFlux
+(
+    sedDict.getOrDefault<word>("settlingFlux", "exponential")
+);
+const bool sedExpSettling(sedSettlingFlux == "exponential");
 const bool sedSuspended(sedDict.getOrDefault<bool>("suspended", true));
 const word sedPickup(sedDict.getOrDefault<word>("pickup", "vanRijn"));
 const word sedBedload(sedDict.getOrDefault<word>("bedload", "none"));
@@ -106,6 +167,15 @@ const scalar sedPickupHeight
     sedDict.getOrDefault<scalar>("pickupHeight", 0)
 );
 const scalar sedCaMax(sedDict.getOrDefault<scalar>("maxReference", 0.05));
+
+// Fluctuations of the skin shear stress (van Rijn 1986): the standard
+// deviation [Pa] of a Gaussian about the mean stress, over which the
+// pick-up and van Rijn's bedload are averaged (he took 0.4 times the mean
+// stress of the approach flow, the same everywhere). 0: the mean alone
+const scalar sedSigmaTau
+(
+    sedDict.getOrDefault<scalar>("shearStressDeviation", 0)
+);
 
 // Pick-up at high Shields numbers (van Rijn, Bisschop & van Rhee 2019): the
 // pick-up function of van Rijn (1984) times f_D = 1/theta for theta > 1
@@ -192,6 +262,34 @@ if (sedimentOn)
             << "bedload " << sedBedload << " unknown; use none, MPM,"
             << " vanRijn or grass" << exit(FatalIOError);
     }
+    if
+    (
+        sedSkinName != "bottomCell" && sedSkinName != "depthAveraged"
+     && sedSkinName != "efficiency"
+    )
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "skinFriction " << sedSkinName << " unknown; use bottomCell,"
+            << " depthAveraged or efficiency" << exit(FatalIOError);
+    }
+    if (sedMixDampingName != "none" && sedMixDampingName != "vanRijn")
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "mixingDamping " << sedMixDampingName << " unknown; use none"
+            << " or vanRijn" << exit(FatalIOError);
+    }
+    if (sedSettlingFlux != "exponential" && sedSettlingFlux != "scheme")
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "settlingFlux " << sedSettlingFlux << " unknown; use"
+            << " exponential or scheme" << exit(FatalIOError);
+    }
+    if (sedBetaVanRijn && !channelMixing && sedDict.found("beta"))
+    {
+        WarningInFunction
+            << "beta vanRijn needs channelMixing for the friction velocity;"
+            << " beta is 1" << endl;
+    }
     if (sedBedChange && bedMotion.active())
     {
         FatalIOErrorInFunction(sedDict)
@@ -210,7 +308,12 @@ if (sedimentOn)
         << "    suspended load " << (sedSuspended ? sedPickup : word("off"))
         << ", bedload " << sedBedload << ", bed change "
         << (sedBedChange ? "on" : "off") << ", morFac " << sedMorFac
-        << nl << endl;
+        << nl << "    mixing factor beta "
+        << (sedBetaVanRijn ? word("vanRijn") : Foam::name(sedBetaConst))
+        << ", damping " << sedMixDampingName << ", settling flux "
+        << sedSettlingFlux << nl << "    skin friction " << sedSkinName
+        << ", deviation of the skin stress " << sedSigmaTau << " Pa" << nl
+        << endl;
 }
 
 // Concentration (0/C is optional: zero with zero-gradient boundaries)
