@@ -180,7 +180,8 @@ in SWASH (`nuLimit 1`), with the onset α = 0.6 (0.5 with two layers,
 viscosity of Kennedy et al. 2000; 6.7) is `persistence threshold;
 viscosity kennedy; betaFinal 0.15; Tstar 5; delta 1.2;`. For the
 undertow, `verticalViscosity 0.01; rollerStress 1;` add the turbulence and
-the roller of the breaking fronts (off by default; 6.32). The parts are
+the roller stress of the breaking fronts (6.32), and `rollerFlux 0.9;` the
+mass flux of the roller (6.34), all off by default. The parts are
 described in turn.
 
 For breaking that is limited by steepness, in deep water or on an opposing
@@ -241,7 +242,7 @@ treatments act in the breaking columns (`model HFA`, `eddyViscosity` or
   (optional, 6.32). `verticalViscosity M` puts ν_v = M D √(gD) on the
   layer faces of the breaking columns. `rollerStress R` gives the momentum
   that a rising breaking front loses to the water above the trough, the
-  roller of the undertow models (Svendsen 1984; Deigaard & Fredsøe 1989),
+  roller of the undertow models (Svendsen 1984b; Deigaard & Fredsøe 1989),
   τ/ρ = R ¾ g a² (∂η/∂t)/(D √(gD)) with a the rise since the last trough
   (over the passage of a bore of height H this adds up to g H³/(4D√(gD)),
   the momentum flux the bore dissipates), and takes the same momentum from
@@ -250,6 +251,14 @@ treatments act in the breaking columns (`model HFA`, `eddyViscosity` or
   the column started to break, as min(a_f/T*, 1) with T* = 5√(D/g)
   (`Tstar`, the breaking age of Kennedy et al. 2000): the turbulence that
   breaking leaves below the trough builds up over the transition region.
+- *Mass flux of the roller, for the undertow* (optional, 6.34).
+  `rollerFlux A` lets the roller pass a rising breaking front at the rate
+  A 2a ∂η/∂t along the front (A H² per wave, A = 0.9 after Svendsen 1984a),
+  grown with the age of the front. Each column keeps the running mean of
+  this flux over `rollerTime` √(D/g) (50), and the surface layer carries
+  it as a volume flux, which enters the continuity of the cells, the free
+  surface, the convecting flux and the scalars, and which the water column
+  returns. The roller's momentum stays with the bore.
   With `viscosity depth`, the default, the eddy viscosity is the one that
   SWASH's `BREAK` command adds in its breaking points instead: a mixing
   length equal to the depth,
@@ -370,11 +379,11 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs twenty-six short cases (about
+*Tests.* `validation/regression.py <workDir>` runs twenty-seven short cases (about
 5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets and with the vertical viscosity and roller stress of 6.32, the k–ω model, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32 and with the mass flux of the roller of 6.34, the k–ω model, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -550,6 +559,10 @@ breaking
                              //   to the water above the trough (the
                              //   roller) and is taken from the column;
                              //   1 is the bore's loss (6.32)
+    rollerFlux  0;           // A: mass flux of the roller, A H^2 per wave
+                             //   carried by the surface layer (0.9,
+                             //   Svendsen 1984a; 6.34)
+    rollerTime  50;          // its running mean over rollerTime sqrt(D/g)
     hydrostaticFactor 1000;  // extra vertical coupling in HFA columns
 }
 
@@ -1656,10 +1669,10 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): twenty-six
-  short cases against stored references; the parallel runs of its four
+- **Regression suite** (`validation/regression.py`, section 2): twenty-seven
+  short cases against stored references; the parallel runs of its five
   breaking cases (`structured` decomposition, the boundary near the
-  breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32) match the serial ones to 2·10⁻⁷ m, the restarted runs
+  breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34) match the serial ones to 2·10⁻⁷ m, the restarted runs
   to 10⁻¹² m.
 - **Run time on 1 and 2 cores** (`structured` decomposition, an otherwise
   idle 2-core machine): Ting & Kirby's beach with breaking and wetting and
@@ -2100,6 +2113,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | Ting & Kirby's beach on the measured bed: the surf zone, one onset for two beaches with 1 to 10 layers, and the undertow with vertical mixing | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.31 |
 | the undertow with an eddy viscosity that grows after breaking and the roller stress, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.32 |
 | the surf zone with five and ten layers on a finer grid, the crests and troughs before breaking, a hydrostatic front that grows after the onset and a roller carried at the wave speed (tests, not kept) | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.33 |
+| the mass flux of the roller and the undertow, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979), Svendsen (1984a, b) | 6.34 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
@@ -5138,7 +5152,7 @@ model's waves 0.022 to 0.035 h√(gh) (minus the depth integral of the mean
 velocity at fixed σ). In the undertow models the rest is the mass flux of
 the roller, the aerated water on the front of a broken wave that travels
 with the wave, and the roller's shear stress drives the onshore flow at
-the trough level (Svendsen 1984, Deigaard & Fredsøe 1989). A hydrostatic
+the trough level (Svendsen 1984b, Deigaard & Fredsøe 1989). A hydrostatic
 front has no roller, and the momentum it loses is taken from the whole
 depth.
 Without vertical mixing the upper layers carried an onshore mean flow of
@@ -5305,8 +5319,8 @@ the mean flow at the onset, and it was not kept.
 **A roller carried at the wave speed.** Between 7 and 10 m the fronts
 of three layers rose from trough to crest in 0.14 to 0.18 s, so a front
 was 1.7 to 3.0 H long and the water above the trough on it covered 0.8
-to 1.5 H². That is about the roller area of 0.9 H² with which Svendsen
-(1984) obtained the roller's mass flux. In a test build this water was
+to 1.5 H². That is about the roller area of 0.9 H² (Svendsen 1984a) with
+which Svendsen (1984b) obtained the roller's mass flux. In a test build this water was
 carried along the front at √(gD), grown with the age of the front as the
 roller stress is, and the column as a whole gave the momentum
 (`verticalViscosity 0.01`, three layers). The mean velocity below
@@ -5319,12 +5333,116 @@ the momentum g H³/(4 D c) that the bore loses (6.32), and taken from the
 water under the crest that momentum damped the waves. The roller's mass
 flux needs a roller with its own mass and momentum flux, as the surface
 roller of Boussinesq models has (Schäffer et al. 1993), and not a
-redistribution of the momentum of the column.
+redistribution of the momentum of the column. 6.34 adds its mass flux.
 
 So the three points stay open. For spilling breakers two and three
 layers with the onset of 6.31, and the options of 6.32 for the undertow,
 remain the set that puts the breaking point, the heights and the
 undertow near the measured ones.
+
+### 6.34 The mass flux of the roller
+
+In the undertow models the undertow returns the mass flux of the waves and
+that of the roller, the aerated water on the front of a broken wave that
+travels with it (Svendsen 1984b). The hydrostatic front carries the first
+and not the second, and the column cannot give the roller its momentum
+without damping the waves (6.33). `rollerFlux` adds the mass flux of the
+roller alone.
+
+```
+breaking
+{
+    verticalViscosity 0.01;
+    rollerStress      1;
+    rollerFlux        0.9;  // A: A H^2 of roller per wave (Svendsen 1984a)
+    rollerTime        50;   // running mean over rollerTime sqrt(D/g)
+}
+```
+
+While a breaking front rises by a above the last trough, the roller passes
+the column at the rate A 2a ∂η/∂t along the front, A H² per wave, grown
+with the age of the front as the roller stress is (T* = 5√(D/g)). Svendsen
+(1984a) put the roller area at 0.9 H², and the water above the trough on the
+fronts of the model covers 0.8 to 1.5 H² (6.33). Each column keeps the
+running mean of the flux over 50√(D/g), about 2.5 periods at 9 m, and the
+surface layer carries it as a volume flux through the faces between
+surface cells (`phiRoller`, written as `rollerFlux`). The flux enters the
+continuity of the cells and the free surface, the flux that convects the
+momentum and the scalars, but not the face velocity of the resolved flow,
+and the water column returns it. The momentum of the roller stays with the
+bore, whose set-up was within 0.3 cm of the measured one, and the shear
+stress at the trough level comes from the roller stress. In the
+three-layer run the roller flux was 0.021 to 0.023 h√(gh) at 7.50 and
+7.88 m and 0.012 to 0.015 h√(gh) from 8.49 to 9.72 m, within 20% of
+Svendsen's 0.9 H²/T at the local H, and it grew over the metre after the
+breaking point with the age of the front.
+
+**On Ting & Kirby's beach** (both: `verticalViscosity 0.01; rollerStress
+1;`, α = 0.5 with two layers and 0.6 with the others; the undertow
+columns as in 6.32, after 6.5 m and below z/h = −0.25, with the mean
+difference model minus measured, positive where the model's undertow is
+weaker; the other columns as in 6.31):
+
+| run | undertow | rms [√(gh)] | mean [√(gh)] | edge | H after 7 m | mean level, rms |
+|---|---|---|---|---|---|---|
+| both, 2 layers | 0.81 | 0.035 | +0.021 | 6.15–6.37 m | 0.32 (−0.03) | 0.28 |
+| **with `rollerFlux 0.9`** | 0.98 | 0.027 | +0.006 | 6.20–6.40 m | 0.36 (−0.00) | 0.29 |
+| both, 3 layers | 0.96 | 0.037 | +0.016 | 6.32–6.37 m | 0.36 (−0.04) | 0.28 |
+| **with `rollerFlux 0.9`** | 1.13 | 0.031 | +0.002 | 6.32–6.37 m | 0.39 (−0.02) | 0.28 |
+| both, 5 layers | 0.84 | 0.038 | +0.022 | 5.82–6.10 m | 0.50 (−0.40) | 0.24 |
+| **with `rollerFlux 0.9`** | 1.04 | 0.032 | +0.007 | 5.92–6.12 m | 0.47 (−0.36) | 0.25 |
+| both, 10 layers | 0.76 | 0.038 | +0.025 | 5.45–5.90 m | 0.68 (−0.59) | 0.23 |
+| **with `rollerFlux 0.9`** | 0.93 | 0.032 | +0.011 | 5.55–5.90 m | 0.68 (−0.59) | 0.23 |
+
+Mean velocity below z/h = −0.25 relative to the measured one, station by
+station:
+
+| x | 6.67 m | 7.28 m | 7.88 m | 8.49 m | 9.11 m | 9.72 m |
+|---|---|---|---|---|---|---|
+| both, 3 layers | 1.69 | 0.81 | 0.82 | 0.44 | 0.57 | 0.42 |
+| with `rollerFlux 0.9` | 1.89 | 1.11 | 1.17 | 0.64 | 0.76 | 0.59 |
+| both, 10 layers | 1.35 | 0.68 | 0.66 | 0.35 | 0.46 | 0.36 |
+| with `rollerFlux 0.9` | 1.79 | 1.01 | 0.93 | 0.51 | 0.60 | 0.48 |
+
+![undertow with the roller flux](doc/figures/tk_undertow_rollerflux.png)
+
+*Undertow on Ting & Kirby's beach: the default set, the vertical
+viscosity and roller stress of 6.32, and these with the mass flux of the
+roller.*
+
+The mass flux of the roller brought the mean undertow below the trough
+from +0.016 to +0.025 √(gh) weaker than measured to +0.002 to
++0.011 √(gh), and the rms difference of the profiles from 0.035–0.038 to
+0.027–0.032 √(gh), with 2 to 10 layers. At 7.28 and 7.88 m the undertow
+now has its measured strength (0.93 to 1.17 of it, before 0.66 to 0.82),
+and from 8.49 m on 0.48 to 0.76 of it (before 0.35 to 0.57). The heights
+after 7 m changed by 0.04 cm or less on average, the edge by up to 0.1 m
+and the mean level by up to 0.01 cm rms. On Hansen & Svendsen's beach the
+edges stayed (8.11–8.13, 8.21–8.23, 8.09–8.11 and 8.03–8.05 m with 2, 3,
+5 and 10 layers) and the heights after 8.3 m came 0.01 to 0.08 cm rms
+closer (0.77, 0.61, 0.62 and 0.64 cm). The transition region got worse: at
+6.67 m, 0.27 m after the measured breaking point, the undertow was already
+1.35 to 1.69 times the measured one and became 1.66 to 1.89 times. The
+roller flux is small there, but the column returns the flux of the roller
+that grows between 6.7 and 7.9 m over that whole stretch. From 8.49 m on
+the undertow is still a quarter to a half weaker than measured. Below the
+trough the three-layer run returned 0.052 and 0.053 h√(gh) at 7.28 and
+7.88 m (0.038 and 0.037 without the roller flux) and 0.033 to
+0.046 h√(gh) from 8.49 m on (0.024 to 0.033), the flume 0.046 h√(gh) at
+the first two stations and 0.050 to 0.067 h√(gh) at the last three. The
+roller area of Svendsen was kept rather than fitted.
+
+A regression case (`tkq`, `tkr` with `rollerFlux 0.9`) repeats the
+continuous run to 2·10⁻¹¹ m after a restart (the running mean is written
+with the fields as `rollerFlux` and read at a restart) and the serial run
+to 2·10⁻⁷ m on two processors. The other cases are unchanged.
+
+For the undertow, `verticalViscosity 0.01; rollerStress 1; rollerFlux
+0.9;` is now the set with the smallest error of the undertow. With two and
+three layers it keeps the breaking point and the heights of the default
+set, and with five and ten layers it shares the early breaking of 6.32. It
+was tested on these two beaches with regular waves only, and the options
+stay off by default.
 
 ## 7. Limitations (this version)
 
@@ -5370,7 +5488,12 @@ undertow near the measured ones.
   zone of Ting & Kirby by 0.3 to 0.5 cm, and from 8.5 m on the undertow
   is half the measured one, since the roller's mass flux is missing
   (6.32), and carrying the water above the trough at the wave speed
-  damped the waves (6.33); the onset needs
+  damped the waves (6.33). The mass flux of the roller (`rollerFlux 0.9`)
+  brings the undertow to its measured strength at 7.3 to 7.9 m and to
+  0.48 to 0.76 of it from 8.5 m on without changing the heights, but
+  makes that of the transition region (6.67 m) 1.7 to 1.9 times the
+  measured one, and it has been tested with regular waves only (6.34);
+  the onset needs
   Δx = 5 cm and Δt = 0.01 s for 1 s waves over a 6 cm deep bar (6.16); and
   without the cap runs at prototype scale stop at the front of the largest
   bores, for a reason that is removed, not explained (6.17). The front
@@ -5523,9 +5646,9 @@ and that breaking set as the default, with the onset for one layer (6.17).
 
 Next:
 
-1. Breaking: a surface roller with its own mass and momentum flux
-   (Schäffer et al. 1993) for the undertow of the inner surf zone and of
-   the transition region (6.32, 6.33), and the early breaking with five
+1. Breaking: the momentum flux of the roller (Schäffer et al. 1993), to
+   go with its mass flux (6.34), for the rest of the undertow of the inner
+   surf zone and that of the transition region (6.32–6.34), and the early breaking with five
    and ten layers, whose crests rise above the measured ones on the slope
    on any grid (6.31, 6.33); the quick fall of the crest at the breaking
    point; the reruns of the Petten tests, the longshore
@@ -5616,7 +5739,9 @@ Next:
 - Svendsen, I.A., Putrevu, U. (1990). Nearshore circulation with 3-D
   profiles. *Proc. 22nd ICCE*, ASCE (ν_t of order 0.01 h√(gh) for the
   cross-shore circulation).
-- Svendsen, I.A. (1984). Mass flux and undertow in a surf zone. *Coastal
+- Svendsen, I.A. (1984a). Wave heights and set-up in a surf zone. *Coastal
+  Engineering* 8(4), 303–329. doi:10.1016/0378-3839(84)90028-0
+- Svendsen, I.A. (1984b). Mass flux and undertow in a surf zone. *Coastal
   Engineering* 8(4), 347–365. doi:10.1016/0378-3839(84)90030-9
 - Deigaard, R., Fredsøe, J. (1989). Shear stress distribution in
   dissipative water waves. *Coastal Engineering* 13(4), 357–378.

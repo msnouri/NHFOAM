@@ -436,10 +436,19 @@ const scalar volume0 =
 //                             // during the rise, a the rise since the
 //                             // trough (R = 1 the bore's loss
 //                             // g H^3/(4 D c); README 6.32)
-// verticalViscosity and rollerStress grow with the age a_f of the breaking
-// front, the time since the wave over the column started to break, as
-// min(a_f/T*, 1) with T* = Tstar sqrt(D/g): the turbulence that breaking
-// leaves below the trough builds up over the transition region
+//         rollerFlux  0;      // A: the mass flux of the roller, which the
+//                             // hydrostatic front does not carry. A
+//                             // rising breaking front lets A H^2 of
+//                             // roller pass per wave (0.9, Svendsen
+//                             // 1984a); its running mean is carried by
+//                             // the surface layer and the column
+//                             // returns it (README 6.34)
+//         rollerTime  50;     // running mean of the roller flux over
+//                             // rollerTime sqrt(D/g)
+// verticalViscosity, rollerStress and rollerFlux grow with the age a_f of
+// the breaking front, the time since the wave over the column started to
+// break, as min(a_f/T*, 1) with T* = Tstar sqrt(D/g): the turbulence that
+// breaking leaves below the trough builds up over the transition region
 //         hydrostaticFactor 1000;
 //     }
 // A column starts breaking at the onset criterion and keeps breaking while
@@ -646,7 +655,7 @@ if (brkVertM < 0)
 }
 // rollerStress: in a breaking front the momentum the wave loses goes to
 // the water above the trough, the roller of the undertow models (Svendsen
-// 1984; its shear stress D_b/c, Deigaard & Fredsoe 1989), and is taken
+// 1984b; its shear stress D_b/c, Deigaard & Fredsoe 1989), and is taken
 // from the column as a whole, which leaves the depth-integrated momentum
 // as it was.  During the rise of a breaking front
 //     tau/rho = R 3/4 g a^2 d(eta)/dt/(D c),  c = sqrt(g D),
@@ -662,10 +671,37 @@ if (brkRoller < 0)
     FatalIOErrorInFunction(breakingDict)
         << "rollerStress must not be negative" << exit(FatalIOError);
 }
-// Both grow with the age of the breaking front (updateBreaking.H)
+// rollerFlux: the roller of a broken wave, the aerated water on its front,
+// travels with the wave and carries water onshore that the hydrostatic
+// front does not carry (A_r = 0.9 H^2, Svendsen 1984a, b); in the undertow
+// models the undertow returns it with the mass flux of the waves.  While a
+// breaking front rises by a above the last trough the roller passes the
+// column at the rate A 2 a d(eta)/dt (A H^2 per wave), grown with the age
+// of the front; the running mean of this flux over rollerTime sqrt(D/g),
+// in the direction of the front, is carried by the surface layer as a
+// volume flux (phiRoller) in the continuity of the cells, the free
+// surface, the convecting flux and the scalars, and the water column
+// returns it.  The roller's own momentum is left to the bore.
+const scalar brkRollerFlux
+(
+    breakingDict.getOrDefault<scalar>("rollerFlux", 0)
+);
+const scalar brkRollerTime
+(
+    breakingDict.getOrDefault<scalar>("rollerTime", 50)
+);
+if (brkRollerFlux < 0 || brkRollerTime <= 0)
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "rollerFlux must not be negative and rollerTime must be positive"
+        << exit(FatalIOError);
+}
+const bool brkRollerFluxOn(breakingOn && brkRollerFlux > 0);
+// All of them grow with the age of the breaking front (updateBreaking.H)
 const bool brkFrontAgeOn
 (
-    breakingOn && (brkRoller > 0 || (breakingVisc && brkVertM > 0))
+    breakingOn
+ && (brkRoller > 0 || brkRollerFluxOn || (breakingVisc && brkVertM > 0))
 );
 const scalar hfaFactor
 (
@@ -735,6 +771,11 @@ if (breakingOn)
     {
         Info<< ", roller stress " << brkRoller << " x the bore's loss grown over "
             << brkTstar << " sqrt(D/g)";
+    }
+    if (brkRollerFluxOn)
+    {
+        Info<< ", roller flux " << brkRollerFlux << " H^2 per wave (mean over "
+            << brkRollerTime << " sqrt(D/g))";
     }
     Info<< nl << endl;
 }
@@ -853,7 +894,8 @@ volScalarField etaTrough
         runTime.timeName(),
         mesh,
         IOobject::NO_READ,
-        brkRoller > 0 ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+        (brkRoller > 0 || brkRollerFluxOn)
+      ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
     ),
     mesh,
     dimensionedScalar("zero", dimLength, 0),
@@ -905,6 +947,84 @@ volVectorField rollerForce
     ),
     mesh,
     dimensionedVector("zero", dimAcceleration, Zero)
+);
+
+// Roller flux (rollerFlux): running mean of each column [m2/s], written as
+// the field rollerFlux (and read at a restart), the velocity of the surface
+// cell that carries it, and its flux through the faces between surface
+// cells (also across processors)
+vectorField colRollerQ(columns.nColumns(), Zero);
+
+volVectorField rollerFlux
+(
+    IOobject
+    (
+        "rollerFlux",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        brkRollerFluxOn ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedVector("zero", dimArea/dimTime, Zero),
+    zeroGradientFvPatchVectorField::typeName
+);
+
+if (brkRollerFluxOn && restartState)
+{
+    IOobject qHeader
+    (
+        "rollerFlux",
+        runTime.timeName(),
+        mesh,
+        IOobject::MUST_READ,
+        IOobject::NO_WRITE,
+        false
+    );
+    if (qHeader.typeHeaderOk<volVectorField>(true))
+    {
+        const volVectorField f(qHeader, mesh);
+        for (direction d = 0; d < vector::nComponents; ++d)
+        {
+            const scalarField c
+            (
+                columns.columnValues(f.primitiveField().component(d))
+            );
+            forAll(colRollerQ, coli)
+            {
+                colRollerQ[coli].component(d) = c[coli];
+            }
+        }
+    }
+}
+
+volVectorField rollerVelocity
+(
+    IOobject
+    (
+        "rollerVelocity",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedVector("zero", dimVelocity, Zero),
+    zeroGradientFvPatchVectorField::typeName
+);
+
+surfaceScalarField phiRoller
+(
+    IOobject
+    (
+        "phiRoller",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimVolume/dimTime, 0)
 );
 
 // Breaking ages exchanged across processor boundaries (updateBreaking.H)

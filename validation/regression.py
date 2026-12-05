@@ -100,6 +100,14 @@ def c_tkr(case):
                      brk_extra="\n    verticalViscosity 0.01;\n    rollerStress 1;")
 
 
+def c_tkq(case):
+    # tkr with the mass flux of the roller (README 6.34)
+    wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
+                     alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0,
+                     brk_extra="\n    verticalViscosity 0.01;\n    rollerStress 1;"
+                               "\n    rollerFlux 0.9;")
+
+
 def c_veg(case):
     # waves over rigid stems (README 5.12), shortened
     import resistance
@@ -205,6 +213,7 @@ CASES = {
     "tkw": (c_tkw, 5e-3),
     "tkb": (c_tkb, 5e-3),
     "tkr": (c_tkr, 5e-3),
+    "tkq": (c_tkq, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "lock": (c_lock, 1e-6),
@@ -423,7 +432,8 @@ def main(argv):
         else:
             print(f"{n:10s} {'stored' if update else 'no reference'}  {wall:.0f} s")
     for n, build, tag in (("tk", c_tk, ""), ("tkw", c_tkw, " (tkw)"),
-                          ("tkb", c_tkb, " (tkb)"), ("tkr", c_tkr, " (tkr)")):
+                          ("tkb", c_tkb, " (tkb)"), ("tkr", c_tkr, " (tkr)"),
+                          ("tkq", c_tkq, " (tkq)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue

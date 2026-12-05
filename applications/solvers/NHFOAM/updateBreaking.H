@@ -30,12 +30,17 @@
 //   front age       a_f, the time since the wave over a column started
 //                   to break: carried by the steep front (persistence
 //                   wave: phase 2; otherwise the breaking age), kept behind
-//                   the crest until the next front; verticalViscosity and
-//                   rollerStress grow with it as min(a_f/T*, 1)
+//                   the crest until the next front; verticalViscosity,
+//                   rollerStress and rollerFlux grow with it as
+//                   min(a_f/T*, 1)
 //   roller stress   tau/rho = R 3/4 g a^2 d(eta)/dt/(D c) on the cells above
 //                   the trough of a rising breaking front (the roller),
 //                   -tau/(rho D) on the whole column (a the rise since the
 //                   trough)
+//   roller flux     the roller passes a rising breaking front at the rate
+//                   A 2 a d(eta)/dt (A H^2 per wave); its running mean over
+//                   rollerTime sqrt(D/g) is carried by the surface layer
+//                   (updateRollerFlux.H)
 //   eddy viscosity  nu_b = B delta^2 D d(eta)/dt,
 //                   B = min(max(d(eta)/dt/eta_t* - 1, 0), 1)   (kennedy)
 //                   nu_b = nufac D^2 |S_h| in the breaking columns, S_h the
@@ -854,8 +859,13 @@
         // and the same momentum is taken from the column as a whole.  The
         // velocity it gives the roller in one step is held below a tenth
         // of sqrt(g D).
-        if (brkRoller > 0)
+        // Roller flux (rollerFlux): in the same fronts the roller passes the
+        // column at the rate A 2 a d(eta)/dt along the front, grown with the
+        // age of the front (A H^2 per wave); each column keeps its running
+        // mean over rollerTime sqrt(D/g) (updateRollerFlux.H carries it).
+        if (brkRoller > 0 || brkRollerFluxOn)
         {
+            vectorField qRoller(nCol, Zero);
             const volVectorField gradEta(fvc::grad(eta));
             const scalarField gx
             (
@@ -898,6 +908,15 @@
                 n /= magN;
 
                 const scalar a = max(etaN[coli] - colEtaTrough[coli], scalar(0));
+                if (brkRollerFluxOn)
+                {
+                    qRoller[coli] =
+                        brkRollerFlux*2*a*etaT[coli]*frontGrowth(coli)*n;
+                }
+                if (brkRoller <= 0)
+                {
+                    continue;
+                }
                 const labelList& cl = colCells[coli];
                 scalar hr = 0;
                 forAll(cl, k)
@@ -937,6 +956,22 @@
                     if ((U[celli] & n) < cc[coli])
                     {
                         rollerForce[celli] += tau/hr*n;
+                    }
+                }
+            }
+
+            if (brkRollerFluxOn)
+            {
+                forAll(colRollerQ, coli)
+                {
+                    const scalar Tr =
+                        brkRollerTime*Foam::sqrt(max(Dc[coli], minDepth)/gMag);
+                    colRollerQ[coli] +=
+                        min(dt/Tr, scalar(1))
+                       *(qRoller[coli] - colRollerQ[coli]);
+                    if (wetDry.active() && !wet[coli])
+                    {
+                        colRollerQ[coli] = Zero;
                     }
                 }
             }

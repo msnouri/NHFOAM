@@ -67,6 +67,18 @@
             etaTrough.correctBoundaryConditions();
         }
 
+        if (brkRollerFluxOn)
+        {
+            for (direction d = 0; d < vector::nComponents; ++d)
+            {
+                scalarField c(mesh.nCells());
+                scalarField q(colRollerQ.component(d));
+                columns.setCellValues(q, c);
+                rollerFlux.primitiveFieldRef().replace(d, c);
+            }
+            rollerFlux.correctBoundaryConditions();
+        }
+
         if (interfaceP)
         {
             columns.setCellValues(psCol, pSurf.primitiveFieldRef());

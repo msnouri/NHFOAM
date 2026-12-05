@@ -86,6 +86,12 @@
         #include "updateBreaking.H"
     }
 
+    // Flux of the roller through the surface layer (rollerFlux)
+    if (brkRollerFluxOn)
+    {
+        #include "updateRollerFlux.H"
+    }
+
     // Weights of the blended convection scheme
     if (convBlend)
     {

@@ -51,6 +51,12 @@
 
     MRF.makeRelative(phiHbyA);
 
+    // Flux of the roller through the surface layer (rollerFlux)
+    if (brkRollerFluxOn)
+    {
+        phiHbyA += phiRoller;
+    }
+
     if (pimple.nCorrPISO() <= 1)
     {
         tUEqn.clear();
@@ -179,14 +185,19 @@
 
     // Face velocity (absolute) for rebuilding the flux after mesh motion.
     // With the upwind face depth it is the flux over the face depth, not
-    // over the mesh face.
+    // over the mesh face.  The flux of the roller is not part of it.
     {
         Uf = fvc::interpolate(U);
         surfaceVectorField n(mesh.Sf()/mesh.magSf());
+        surfaceScalarField phiRes(phi);
+        if (brkRollerFluxOn)
+        {
+            phiRes -= phiRoller;
+        }
 
         if (wetDry.scaleFaceDepth())
         {
-            surfaceScalarField un(phi/mesh.magSf());
+            surfaceScalarField un(phiRes/mesh.magSf());
             scalarField& uni = un.primitiveFieldRef();
             const scalarField nUfi(n.primitiveField() & Uf.primitiveField());
 
@@ -223,7 +234,7 @@
         }
         else
         {
-            Uf += n*(phi/mesh.magSf() - (n & Uf));
+            Uf += n*(phiRes/mesh.magSf() - (n & Uf));
         }
     }
 

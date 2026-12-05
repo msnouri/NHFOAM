@@ -1821,7 +1821,7 @@ undertow within 0.06 of the measured one at every station
 (Fig.~\ref{fig:tkopen}c). (iii) The
 fronts of three layers were 1.7 to 3.0\,$H$ long, and the water above the
 trough on them covered 0.8 to 1.5\,$H^2$, about the roller area of
-0.9\,$H^2$ of \citet{svendsen1984}. Carrying that water at $\sqrt{gD}$ along
+0.9\,$H^2$ of \citet{svendsen1984a}. Carrying that water at $\sqrt{gD}$ along
 the front, with the momentum from the column, raised the mean velocity
 below $z/h = -0.25$ over the stations from 7.28 to 9.72\,m to 1.7 times the
 measured one (0.61 with both options) and left the heights after 7\,m
@@ -1830,6 +1830,75 @@ momentum $gH^3/(4Dc)$ that the bore loses, and taken from the water under
 the crest it damped the waves. The roller's mass flux needs a roller with
 its own mass and momentum flux, like the surface roller of Boussinesq
 models \citep{schaffer1993}.
+
+\paragraph{The mass flux of the roller.} In the undertow models the
+undertow returns the mass flux of the waves and that of the roller, the
+aerated water that travels with the front of a broken wave
+\citep{svendsen1984}. The option \code{rollerFlux}~$A$ adds the mass flux of
+the roller alone. While a breaking front rises by $a$ above the last trough,
+the roller passes the column at the rate $2Aa\,\partial\eta/\partial t$ along
+the front, $AH^2$ per wave with $A = 0.9$ \citep{svendsen1984a}, grown with
+the age of the front as the roller stress. Each column keeps the running mean
+of this flux over $50\sqrt{D/g}$ (\code{rollerTime}), and the surface layer
+carries it as a volume flux through the faces between surface cells. The
+flux enters the continuity of the cells and the free surface, the flux that
+convects the momentum and the scalars, but not the face velocity of the
+resolved flow, and the water column returns it. The momentum of the roller
+stays with the bore, whose set-up was within 0.3\,cm of the measured one.
+With three layers the roller flux was 0.012 to 0.023\,$h\sqrt{gh}$ from
+7.5\,m on, within 20\% of $0.9H^2/T$ at the local $H$. The mean undertow
+below the trough came closer to the measured one with 2 to 10 layers
+(Table~\ref{tab:rollerflux}, Fig.~\ref{fig:tkrollerflux}): the mean
+difference fell from $+0.016$--$0.025$ to $+0.002$--$0.011\,\sqrt{gh}$ and
+the rms difference from 0.035--0.038 to 0.027--0.032\,$\sqrt{gh}$. At 7.28
+and 7.88\,m the undertow reached 0.93 to 1.17 of the measured one (before
+0.66 to 0.82), and from 8.49\,m on 0.48 to 0.76 of it (before 0.35 to
+0.57). The heights after 7\,m changed by 0.04\,cm or less on average, the
+edge by up to 0.1\,m and the mean level by up to 0.01\,cm rms, and on the
+beach of \citet{hansen1979} the edges stayed and the heights after 8.3\,m
+came 0.01 to 0.08\,cm rms closer. At 6.67\,m, in the transition region, the
+undertow rose from 1.35--1.69 to 1.66--1.89 times the measured one, since
+the column returns over that stretch the flux of the roller that grows
+between 6.7 and 7.9\,m. A regression case repeats the continuous run to
+$2\times10^{-11}$\,m after a restart and the serial run to
+$2\times10^{-7}$\,m on two processors. The option was tested on the two
+beaches with regular waves only and is off by default.
+
+\begin{table}[!htbp]
+\centering
+\caption{Undertow and heights on the beach of \citet{ting1994} with the
+vertical viscosity and the roller stress (both) and with the mass flux of
+the roller (\code{rollerFlux 0.9}). Undertow: strongest undertow below the
+trough relative to the measured one, with the rms and the mean difference
+of the profiles below $z/h = -0.25$ after 6.5\,m (positive where the model's
+undertow is weaker); edge of the breaking columns; rms and mean error of $H$
+after 7\,m.}
+\label{tab:rollerflux}
+\small
+\begin{tabular}{lccccc}
+\toprule
+run & undertow & rms [$\sqrt{gh}$] & mean [$\sqrt{gh}$] & edge [m] & $H$ after 7 m [cm] \\
+\midrule
+both, 2 layers & 0.81 & 0.035 & $+0.021$ & 6.15--6.37 & 0.32 ($-0.03$) \\
+with the roller flux & 0.98 & 0.027 & $+0.006$ & 6.20--6.40 & 0.36 ($-0.00$) \\
+both, 3 layers & 0.96 & 0.037 & $+0.016$ & 6.32--6.37 & 0.36 ($-0.04$) \\
+with the roller flux & 1.13 & 0.031 & $+0.002$ & 6.32--6.37 & 0.39 ($-0.02$) \\
+both, 5 layers & 0.84 & 0.038 & $+0.022$ & 5.82--6.10 & 0.50 ($-0.40$) \\
+with the roller flux & 1.04 & 0.032 & $+0.007$ & 5.92--6.12 & 0.47 ($-0.36$) \\
+both, 10 layers & 0.76 & 0.038 & $+0.025$ & 5.45--5.90 & 0.68 ($-0.59$) \\
+with the roller flux & 0.93 & 0.032 & $+0.011$ & 5.55--5.90 & 0.68 ($-0.59$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{tk_undertow_rollerflux.pdf}
+\caption{Undertow on the beach of \citet{ting1994}: the default set, the
+vertical viscosity and roller stress, and these with the mass flux of the
+roller.}
+\label{fig:tkrollerflux}
+\end{figure}
 
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
@@ -2759,13 +2828,14 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-six short
+\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-seven short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
-breaking sets, with the blended convection scheme and with the vertical
-viscosity and roller stress of Section~\ref{sec:roller}, the
+breaking sets, with the blended convection scheme, with the vertical
+viscosity and roller stress of Section~\ref{sec:roller} and with these and
+the mass flux of the roller, the
 $k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the

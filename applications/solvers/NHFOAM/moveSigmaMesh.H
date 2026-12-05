@@ -45,6 +45,12 @@
         }
     }
 
+    // Flux of the roller through the surface layer (rollerFlux)
+    if (brkRollerFluxOn)
+    {
+        phi += phiRoller;
+    }
+
     fvc::makeRelative(phi, U);
 
     // Wetting and drying: no flux through closed faces

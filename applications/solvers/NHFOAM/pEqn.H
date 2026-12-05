@@ -24,6 +24,12 @@
 
     MRF.makeRelative(phiHbyA);
 
+    // Flux of the roller through the surface layer (rollerFlux)
+    if (brkRollerFluxOn)
+    {
+        phiHbyA += phiRoller;
+    }
+
     if (pimple.nCorrPISO() <= 1)
     {
         tUEqn.clear();
@@ -167,11 +173,17 @@
     U.correctBoundaryConditions();
     fvOptions.correct(U);
 
-    // Face velocity (absolute) for rebuilding the flux after mesh motion
+    // Face velocity (absolute) for rebuilding the flux after mesh motion,
+    // without the flux of the roller
     {
         Uf = fvc::interpolate(U);
         surfaceVectorField n(mesh.Sf()/mesh.magSf());
-        Uf += n*(phi/mesh.magSf() - (n & Uf));
+        surfaceScalarField phiRes(phi);
+        if (brkRollerFluxOn)
+        {
+            phiRes -= phiRoller;
+        }
+        Uf += n*(phiRes/mesh.magSf() - (n & Uf));
     }
 
     // Make the flux relative to the mesh motion

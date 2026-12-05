@@ -335,6 +335,13 @@ python3 tk_open.py $TK94 $OUT/tk_open.png \
     "b:$BD/n_L5_a6:5 layers, \$\\Delta x = 2.5\$ cm" "b:$SZ/c_L5_dx125|--:5 layers, \$\\Delta x = 1.25\$ cm" \
     "c:$BD/n_L3_a6:3 layers" "c:$SZ/r_L3_h1|--:3 layers, front grown over \$\\sqrt{D/g}\$" \
     "c:$BD/n_L5_a6:5 layers" "c:$SZ/r_L5_h1|--:5 layers, front grown over \$\\sqrt{D/g}\$"
+# the mass flux of the roller (README 6.34): $SZ/q_L<nz> are the runs of
+# diag.build as p_L<nz>_M01R1 with brk_extra "rollerFlux 0.9" added
+python3 plot_undertow.py $TK5 $OUT/tk_undertow_rollerflux.png \
+    "$BD/n_L10_a6:default, 10 layers" \
+    "$BD/p_L3_M01R1:mixing and roller stress, 3 layers" \
+    "$SZ/q_L3:with the roller flux, 3 layers" \
+    "$SZ/q_L10:with the roller flux, 10 layers"
 # tsunami over a dune on a sand bed (README 6.30): yoshii_flume.py build
 # <dir>/<case>_p <case> movable damping=yes hindered=yes pickupHeight=2
 # dt=0.008 maxCo=0.6, and <dir>/C2_fixA C2 fixed dt=0.008 maxCo=0.6
