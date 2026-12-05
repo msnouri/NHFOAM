@@ -164,17 +164,41 @@ runApplication NHFOAM
 
 # --------------------------------------------------------------------------
 # Ting & Kirby (1994), spilling breakers: T = 2 s, H = 0.125 m in h = 0.4 m,
-# 1:35 slope.  x = x_TK, measured from the toe (the slope starts at the origin,
-# which reproduces the measured breaking point; the still-water shoreline is
-# at x = 14 m).  Stream-function waves (Fenton 1988, zero mass flux) are made
-# in a relaxation zone one wavelength long; the beach runs up onto dry land.
+# 1:35 slope.  x = x_TK, the coordinate of the paper, whose origin is where
+# the still water is 0.38 m deep.  The slope starts at x_TK = TK_TOE =
+# -0.79 m, the fit of the still-water depths of the eight measuring stations
+# in their Table 1 (0.208 m at 5.945 m ... 0.097 m at 9.725 m, within 3 mm;
+# 0.196 m at the breaking point x_b = 6.40 m), and the still-water shoreline
+# is at x = 13.21 m.  Up to README 6.29 the slope started at x_TK = 0, which
+# made the water 2.2 cm deeper than measured at every station (README 6.31).
+# Stream-function waves (Fenton 1988, zero mass flux) are made in a
+# relaxation zone one wavelength long; the beach runs up onto dry land.
 
 TK_H, TK_T, TK_D, TK_SLOPE = 0.125, 2.0, 0.4, 1.0 / 35.0
+TK_TOE = -0.79
 TK_STATIONS = [6.665, 7.275, 7.885, 8.495, 9.110, 9.725, 10.335, 10.945]
+# Table 1 of Ting & Kirby (1994), spilling case: x_TK, still-water depth d,
+# mean depth with the set-up
+TK_TABLE1 = [(5.945, 0.208, 0.212), (6.665, 0.185, 0.192), (7.275, 0.169, 0.175),
+             (7.885, 0.152, 0.161), (8.495, 0.137, 0.148), (9.110, 0.119, 0.133),
+             (9.725, 0.097, 0.112)]
 
 
-def tk_depth(x):
-    return np.where(x < 0, TK_D, TK_D - TK_SLOPE * np.asarray(x, float))
+def tk_depth(x, x_toe=TK_TOE):
+    x = np.asarray(x, float)
+    return np.where(x < x_toe, TK_D, TK_D - TK_SLOPE * (x - x_toe))
+
+
+def tk_toe(case):
+    """The toe of a run of tingkirby: x_toe of its params.txt, or 0 for
+    the runs made before README 6.31, whose slope started at x_TK = 0."""
+    p = os.path.join(case, "params.txt")
+    if os.path.exists(p):
+        for line in open(p):
+            k = line.split()
+            if len(k) == 2 and k[0] == "x_toe":
+                return float(k[1])
+    return 0.0
 
 
 def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
@@ -182,11 +206,11 @@ def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
               conv="Gauss limitedLinearV 1", wd_extra="", N=24,
               theory="streamFunction", alpha=0.6, beta=0.3, gauge_dx=0.1,
               brk_model="HFA", brk_extra="", les_Ck=None, rans=None,
-              brk_defaults=False):
+              brk_defaults=False, x_toe=TK_TOE, averaging=None):
     from stream_function import fenton, foam_entries
     x0 = -(zone + flat)
-    xs0 = [x0, 0.0, xEnd]
-    hs0 = [TK_D, TK_D, TK_D - TK_SLOPE * xEnd]
+    xs0 = [x0, x_toe, xEnd]
+    hs0 = [TK_D, TK_D, TK_D - TK_SLOPE * (xEnd - x_toe)]
     xs, hs, zt = mc.beach_profile(xs0, hs0, film, dx=dx)
     dy = dx
     gx = sorted(set([round(x, 3) for x in np.arange(-3.0, 13.0 + 1e-9, gauge_dx)]
@@ -202,14 +226,21 @@ def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
     # the solver are now persistence wave and viscosity depth (README 6.17);
     # brk_defaults: leave them to the solver
     old = "" if brk_defaults else "\n    persistence threshold;\n    viscosity   kennedy;"
+    ab = "" if alpha is None else f"\n    alpha       {alpha:g};"
+    ab += "" if beta is None else f"\n    beta        {beta:g};"
     brk = f"""
 breaking
 {{
-    model       {brk_model};{old}
-    alpha       {alpha:g};
-    beta        {beta:g};{brk_extra}
+    model       {brk_model};{old}{ab}{brk_extra}
 }}
 """ if breaking else ""
+    if averaging is not None:
+        brk += f"""
+averaging
+{{
+    timeStart   {averaging:g};
+}}
+"""
     fric = f"""
 bottomFriction
 {{
@@ -257,7 +288,7 @@ runApplication blockMesh
 runApplication NHFOAM
 """)
     with open(os.path.join(case, "params.txt"), "w") as f:
-        f.write(f"T {TK_T}\nH {TK_H}\nnz {nz}\ndx {dx}\n")
+        f.write(f"T {TK_T}\nH {TK_H}\nnz {nz}\ndx {dx}\nx_toe {x_toe:g}\n")
     return gx
 
 

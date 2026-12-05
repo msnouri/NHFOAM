@@ -284,6 +284,28 @@ python3 breaking_edge.py $TK94 $OUT/breaking_edge.png $BE/old_L3 $BE/m_L3 \
     $BE/m_L2:"2 layers" $BE/m_L3:"3 layers" $BE/m_L5:"5 layers" $BE/m_L10:"10 layers"
 # short-crested waves in a basin (README 6.26): directional.py build <dir>, then every <dir>/*/Allrun
 for t in spread cross shoal; do python3 directional.py plot $OUT/directional_$t.png ${DIR:-/home/claude/runs_dir} $t; done
+# Ting & Kirby's beach on the measured bed and Hansen & Svendsen's beach
+# (README 6.31).  $BD holds wetdry.tingkirby(case, nz, alpha, brk_model=
+# "hybrid", brk_defaults=True, averaging=40) as n_L<nz>_a<alpha> (n_L10_kw,
+# n_L5_kw: rans={} with Cd=0; n_L10_f003: brk_extra "verticalMixing 0.03")
+# and make_case.hansen_svendsen_case(case, nLayers, theory="streamFunction",
+# brk_text="model hybrid; alpha ...;") as hs_sf_L<nz>_a<alpha>; the runs of
+# the bed before are those of 6.27 ($BE/m_L3, $BE/hs_a50)
+BD=${BD:-/home/claude/runs_bd}
+HS=${HS:-$LAB/car_hansen_svendsen/postprocessing/ht_setup_061071.txt}
+python3 tk_bed.py $TK94 $HS $OUT/tk_bed.png \
+    tk:$BE/m_L3:"bed from \$x = 0\$, \$\\alpha = 0.5\$, 3 layers (before)" \
+    tk:$BD/n_L2_a5:"measured bed, \$\\alpha = 0.5\$, 2 layers" \
+    tk:$BD/n_L3_a6:"measured bed, \$\\alpha = 0.6\$, 3 layers" \
+    tk:$BD/n_L10_a6:"measured bed, \$\\alpha = 0.6\$, 10 layers" \
+    hs:$BE/hs_a50:"\$\\alpha = 0.5\$, linear waves, 10 layers (before)" \
+    hs:$BD/hs_sf_L2_a5:"\$\\alpha = 0.5\$, 2 layers" \
+    hs:$BD/hs_sf_L3_a6:"\$\\alpha = 0.6\$, 3 layers" \
+    hs:$BD/hs_sf_L10_a6:"\$\\alpha = 0.6\$, 10 layers"
+python3 plot_undertow.py $TK5 $OUT/tk_undertow_bed.png $BD/n_L10_a6:"default, 10 layers" \
+    $BD/n_L10_kw:"default with \$k\$--\$\\omega\$, 10 layers" \
+    $BD/n_L5_kw:"default with \$k\$--\$\\omega\$, 5 layers" \
+    $BD/n_L10_f003:"\\texttt{verticalMixing 0.03}, 10 layers"
 # tsunami over a dune on a sand bed (README 6.30): yoshii_flume.py build
 # <dir>/<case>_p <case> movable damping=yes hindered=yes pickupHeight=2
 # dt=0.008 maxCo=0.6, and <dir>/C2_fixA C2 fixed dt=0.008 maxCo=0.6

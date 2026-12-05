@@ -100,7 +100,7 @@ breaking
 {
     model       hybrid;       // HFA | eddyViscosity | hybrid | none
     onset       etaT;         // etaT | kinematic (u_s.n > Bkin C)
-    alpha       0.5;          // 0.45 with two layers, 0.35 with one
+    alpha       0.6;          // 0.5 with two layers, 0.35 with one
     newWave     yes;          // a new wave has to meet the onset itself
     beta 0.3;  Bkin 0.85;  crestSlope 0.01;
     persistence wave;         // through the whole wave (default), or
@@ -116,6 +116,8 @@ breaking
     betaFinal   0.15; Tstar 5;   // threshold falling with the breaking age
     delta       1.2;  verticalMixing 0;     // eddy viscosity; fraction of
                                             // nu_b on the layer faces
+    verticalViscosity 0;      // M D sqrt(g D) between the layers of the
+                              // breaking columns, M this value
     hydrostaticFactor 1000;
 }
 

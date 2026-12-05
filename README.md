@@ -175,8 +175,8 @@ contains the volume pushed up by the bottom. Two motions are built in:
 **Breaking.** The default set (`breaking { model hybrid; }`, 6.17) keeps
 the whole broken wave hydrostatic (`persistence wave`) and adds an eddy
 viscosity with the depth as mixing length (`viscosity depth`), capped as
-in SWASH (`nuLimit 1`), with the onset α = 0.5 (0.45 with two layers, 0.35
-with one; 6.27) and β = 0.3. The set before it (the front alone with the eddy
+in SWASH (`nuLimit 1`), with the onset α = 0.6 (0.5 with two layers,
+0.35 with one; 6.27, 6.31) and β = 0.3. The set before it (the front alone with the eddy
 viscosity of Kennedy et al. 2000; 6.7) is `persistence threshold;
 viscosity kennedy; betaFinal 0.15; Tstar 5; delta 1.2;`. The parts are
 described in turn.
@@ -493,9 +493,9 @@ breaking
     model       hybrid;      // HFA | eddyViscosity | hybrid (both) | none
                              // the entries below are the defaults
     onset       etaT;        // etaT | kinematic
-    alpha       0.5;         // onset:       d(eta)/dt > alpha sqrt(g D);
-                             //   default with persistence wave 0.5, 0.45
-                             //   with two layers, 0.35 with one (6.27);
+    alpha       0.6;         // onset:       d(eta)/dt > alpha sqrt(g D);
+                             //   default with persistence wave 0.6, 0.5
+                             //   with two layers, 0.35 with one (6.31);
                              //   otherwise 0.6, 0.4 with one layer
     newWave     yes;         // with persistence wave: a wave that arrives
                              //   from non-breaking columns has to meet
@@ -527,6 +527,9 @@ breaking
     delta       1.2;         // kennedy: nu_b = B delta^2 D d(eta)/dt
     verticalMixing 0;        // fraction of nu_b between the layers
                              //   (yes = 1, no = 0)
+    verticalViscosity 0;     // eddy viscosity M D sqrt(g D) between the
+                             //   layers of the breaking columns, M this
+                             //   value (0.01 in undertow models; 6.31)
     hydrostaticFactor 1000;  // extra vertical coupling in HFA columns
 }
 
@@ -2042,6 +2045,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the same channel with a second scalar, a river 10 K warmer than the sea (no measurements) | Zhou et al. (2017) for the set-up | 6.28 |
 | the trailing waves of a sliding body against linear theory, and the landslide benchmark with 3 to 10 layers, two depths and a stopped slide | linear potential theory; Enet & Grilli (2007), the files of the NTHMP benchmark | 6.29 |
 | a tsunami bore over a dune on a sand bed, six cases: elevation and velocity over the fixed bed, bed change over the sand bed | Yoshii et al. (2017, 2018), NTHMP sediment benchmark 3; FUNWAVE-TVD (Malone, Kirby & Shi) | 6.30 |
+| Ting & Kirby's beach on the measured bed: the surf zone, one onset for two beaches with 1 to 10 layers, and the undertow with vertical mixing | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.31 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark; Sharma & Dean (1981) | 6.26 |
 
@@ -4336,9 +4340,13 @@ whatever came before. On the same beach the fronts of the model rise at
 0.44 (two layers), 0.48 (three) and 0.50 √(gD) (five and ten layers) at
 the measured breaking point, so α = 0.6 is too high for this model: with
 three layers and 0.6 the waves break at 7.2 m, 0.8 m late. The defaults of `alpha`
-with `persistence wave` are therefore 0.5 with three or more layers, 0.45
-with two and 0.35 with one. These are calibrations on this beach and the
-three flumes below.
+with `persistence wave` were therefore 0.5 with three or more layers, 0.45
+with two and 0.35 with one, calibrations on this beach and the three
+flumes below. *These runs had the bed of the runs before 6.31, 2.2 cm
+deeper than measured, where the measured breaking point is the wrong
+depth. On the measured bed α = 0.6 (0.5 with two layers) breaks at the
+measured point on this beach and on Hansen & Svendsen's (6.31), and that
+is the default now; one layer keeps 0.35, the value of the flumes.*
 
 ![The seaward edge of the breaking region](doc/figures/breaking_edge.png)
 
@@ -4696,6 +4704,190 @@ Not compared: the concentrations measured at x = 36 and 44 m, the
 grading of the deposits, and the return flow over the sand bed, for
 which there are no records. One grain size, no sheet-flow layer.
 
+### 6.31 Ting & Kirby's beach was 2.2 cm too deep: the surf zone, the onset on two beaches, and the undertow
+
+**The bed.** Up to 6.30 the runs of Ting & Kirby's spilling breakers
+started the 1:35 slope at x = 0 of the paper, as its text has it (x is
+measured from the toe of the slope). The paper's Table 1 gives the
+still-water depth at the eight measuring stations. Those depths are 2.1
+to 2.5 cm smaller than the bed of the runs: 0.208 m measured at
+x = 5.945 m against 0.230 m, 0.097 m at 9.725 m against 0.122 m, and at
+the breaking point 0.196 m at 6.40 m against 0.217 m. The measured depths
+lie on a 1:35 plane that starts at x = −0.79 m, within 3 mm at every
+station. `wetdry.tingkirby` now has that bed (`x_toe`, default
+`wetdry.TK_TOE = -0.79`). The regression cases keep the bed of their
+references (`x_toe=0.0`).
+
+![bed and breaking point](doc/figures/tk_bed.png)
+
+*(a) The bed of the runs before, the bed now and the depths of Table 1.
+(b) Wave height on Ting & Kirby's beach. (c) Wave height on Hansen &
+Svendsen's beach. The dotted lines mark the measured breaking point.*
+
+**What the deeper bed did.** At every station the water of the runs was
+10% (breaking point) to 25% (last station) deeper than in the flume.
+
+1. The bores did not lose height too slowly. Measured against its own
+   mean depth, the height of the three-layer run of 6.27 was within 0.01
+   to 0.03 of the measured H/h between 8 and 11 m (0.552 against 0.560
+   at 9 m, 0.477 against 0.499 at 11 m). The surf-zone error of +1.0 to
+   +1.3 cm came from the 2 cm of extra depth.
+2. The onset of 6.27 was set to α = 0.5 so that the waves broke at the
+   measured x. On this bed that is 2 cm deeper than the measured breaking
+   depth. On Hansen & Svendsen's beach the same α broke 1.1 m early.
+
+**On the measured bed** (Ting & Kirby; edge: seaward edge of the
+breaking columns in the last ten periods, measured breaking point
+6.40 m; largest measured H 16.5 cm at 5.99 m; H in cm, rms and mean error
+of H over the stations after 7 m):
+
+| layers, α | edge | largest H, at | H at 6.99 / 8.00 / 8.98 / 10.98 m | after 7 m: rms (mean) | mean level, rms |
+|---|---|---|---|---|---|
+| lab | 6.40 m | 16.5, 5.99 m | 12.6 / 9.3 / 7.5 / 3.9 | | |
+| 3, α = 0.5, bed before (6.27) | 6.59–6.69 m | 16.0, 5.80 m | 12.9 / 10.5 / 8.3 / 4.8 | 1.04 (+0.98) | 0.39 |
+| 10, α = 0.5, bed before (6.27) | 6.24–7.09 m | 16.8, 6.20 m | 13.1 / 11.1 / 8.7 / 4.9 | 1.37 (+1.30) | 0.49 |
+| **1, α = 0.35** | 4.20–4.52 m | 14.6, 3.90 m | 9.3 / 7.4 / 6.1 / 3.7 | 1.17 (−0.93) | 0.24 |
+| 1, α = 0.5 | 5.75–6.62 m | 15.9, 5.70 m | 11.9 / 9.4 / 7.0 / 4.0 | 0.47 (−0.03) | 0.29 |
+| 1, α = 0.6 | 6.82–7.30 m | 16.6, 6.80 m | 16.2 / 11.5 / 8.6 / 4.4 | 1.50 (+1.17) | 0.40 |
+| **2, α = 0.5** | 6.15–6.40 m | 16.1, 5.50 m | 12.0 / 9.4 / 7.3 / 3.9 | 0.33 (+0.01) | 0.28 |
+| 2, α = 0.55 | 6.62–6.72 m | 16.5, 6.10 m | 13.1 / 10.0 / 7.7 / 4.0 | 0.64 (+0.38) | 0.32 |
+| 2, α = 0.6 | 6.85–6.95 m | 16.7, 6.10 m | 14.1 / 10.6 / 8.0 / 4.2 | 0.99 (+0.68) | 0.34 |
+| **3, α = 0.6** | 6.30–6.37 m | 16.6, 5.50 m | 12.3 / 9.4 / 7.2 / 3.9 | 0.37 (+0.01) | 0.30 |
+| **5, α = 0.6** | 6.00–6.32 m | 17.5, 5.80 m | 11.9 / 9.2 / 7.2 / 3.9 | 0.29 (−0.07) | 0.33 |
+| **10, α = 0.6** | 5.62–6.42 m | 17.5, 5.60 m | 11.6 / 9.3 / 7.1 / 4.0 | 0.31 (−0.08) | 0.36 |
+| 10, α = 0.7 | 5.47–6.27 m | 18.0, 5.50 m | 11.6 / 9.2 / 7.2 / 3.9 | 0.27 (−0.09) | 0.35 |
+
+Inside the surf zone the heights were within 0.3 to 0.5 cm rms of the
+measured ones, without a bias, wherever the waves broke near the
+measured point. The mean level was closer too (0.28 to 0.36 cm rms,
+before 0.39 to 0.49 cm).
+
+**Hansen & Svendsen's spilling breakers** (5.6, test 061071; largest
+measured H 10.4 cm at 8.22 m; rms and mean error of H after 8.3 m). In
+these runs the waves were made with stream-function theory in the
+relaxation zone (`hansen_svendsen_case(..., theory="streamFunction")`;
+the default stays `linear`, as in 5.6 and the tutorial). With the linear
+target of the runs before, the waves were up to 1.1 cm too high on the
+slope (rms 0.44 cm before 7 m, now 0.32 cm with ten layers), and with ten
+layers and α = 0.6 they broke 0.12 m earlier (edge 7.73–7.95 m against
+7.85–8.07 m).
+
+| layers, α | edge | largest H, at | H at 7.18 / 8.22 / 8.73 / 9.23 m | after 8.3 m: rms (mean) |
+|---|---|---|---|---|
+| lab | 8.22 m | 10.4, 8.22 m | 8.5 / 10.4 / 8.5 / 6.2 | |
+| 10, α = 0.5, linear waves (6.27) | 7.53–7.69 m | 9.9, 7.10 m | 9.8 / 7.9 / 6.5 / 5.2 | 1.29 (−0.92) |
+| **1, α = 0.35** | 7.01–7.29 m | 9.2, 7.00 m | 8.3 / 7.0 / 6.0 / 5.1 | 1.62 (−1.16) |
+| 1, α = 0.5 | 8.11–8.29 m | 10.1, 8.10 m | 9.2 / 8.7 / 8.4 / 6.6 | 0.59 (+0.16) |
+| **2, α = 0.5** | 8.11–8.15 m | 10.0, 8.10 m | 9.3 / 8.3 / 7.6 / 6.1 | 0.77 (−0.23) |
+| **3, α = 0.6** | 8.21–8.23 m | 10.2, 8.20 m | 9.3 / 9.8 / 7.9 / 6.2 | 0.62 (−0.13) |
+| **5, α = 0.6** | 8.05–8.13 m | 10.1, 7.80 m | 9.3 / 8.3 / 7.5 / 5.9 | 0.72 (−0.37) |
+| **10, α = 0.6** | 7.85–8.07 m | 9.8, 7.60 m | 9.1 / 8.3 / 7.3 / 5.7 | 0.83 (−0.48) |
+| 10, α = 0.7 | 7.95–8.21 m | 9.9, 7.70 m | 9.3 / 8.8 / 7.6 / 5.9 | 0.69 (−0.34) |
+
+**The onset now.** One set put both breaking points where they were
+measured: α = 0.6, the value of Smit et al. (2013), with three or more
+layers, and α = 0.5 with one or two. With three layers the edge was 0.03
+to 0.10 m seaward of the measured point on Ting & Kirby's beach and at
+the measured point on Hansen & Svendsen's. With one and two layers it was
+within 0.25 m of it on both beaches, except single waves on Ting &
+Kirby's beach with one layer (up to 0.65 m seaward). The onset of 6.27
+for one layer (α = 0.35) broke 2.0 m early on Ting & Kirby's beach and
+1.1 m early on Hansen & Svendsen's. The defaults with `persistence wave`
+are now α = 0.6 with three or more layers and 0.5 with two; one layer
+keeps 0.35 (bold rows), for the reason below.
+
+With five and ten layers the waves broke early on both beaches, 0.1 to
+0.4 m (five layers) and up to 0.8 m (ten layers, where the edge moved
+from wave to wave) on Ting & Kirby's beach and 0.1 to 0.4 m on Hansen &
+Svendsen's. With these layers the waves grew higher than measured before
+they broke (17.5 cm against 16.5 cm on Ting & Kirby's beach) and met the
+onset sooner. A higher onset does not cure it: with α = 0.7 and ten
+layers the edge stayed at 5.47 to 6.27 m on Ting & Kirby's beach and
+moved by 0.1 m on Hansen & Svendsen's. This remains open.
+
+The first drop was quicker in the model than in the flume. Once the
+columns turned hydrostatic the crest fell at once. With three layers the
+height was 14.1 cm at 6.40 m (measured 16.2 cm, which the flume kept to
+6.48 m before it fell by 3.5 cm in half a metre), and on Hansen &
+Svendsen's beach 7.9 cm at 8.73 m (measured 8.5 cm). From 7 m on the
+model and the flume lost height at the same rate.
+
+**The three flume tests with one and two layers** (irregular waves on
+barred and plane beaches, 6.14 and 6.27; rms and mean error of H_m0 in
+cm):
+
+| | one layer, α = 0.35 | one layer, α = 0.5 | two layers, α = 0.45 (6.27) | two layers, α = 0.5 |
+|---|---|---|---|---|
+| Battjes & Janssen, run 15 | 1.03 (+0.38) | 1.82 (+1.42) | 1.03 (+0.30) | 1.15 (+0.57) |
+| Battjes & Janssen, run 13 | 0.51 (−0.29) | 0.90 (+0.51) | 0.49 (−0.21) | 0.50 (−0.04) |
+| Boers 1B | 0.49 (+0.04) | 1.99 (+1.76) | 0.39 (−0.29) | 0.37 (+0.08) |
+
+With two layers the onset of the two beaches changed the flume tests by
+−0.02 to +0.12 cm rms. With one layer it made the waves of the flumes too
+high, with mean errors of +0.5 to +1.8 cm. One layer cannot put the
+breaking point of these regular spilling breakers and the heights of
+these irregular waves right with one onset, and why was not found. It
+keeps 0.35, since one layer is mostly used for irregular waves, and Ting
+& Kirby's and Hansen & Svendsen's waves then break 2.0 and 1.1 m early
+with one layer.
+
+**The undertow.** Measured as Ting & Kirby did (u/√(gh) and z/h with h
+the mean depth, still water plus set-up; `plot_undertow.py` used the
+still-water depth before, so the numbers of 6.7 and 6.27 differ in their
+normalisation), with ten layers on the measured bed the strongest
+undertow below the trough was 2.1 times the measured one (x > 6.5 m), and
+the profiles differed from the measured ones by 0.074 √(gh) rms. The mean
+flow under the bores was sheared over the whole depth: onshore in the
+upper third, offshore below with its largest value at 0.7 of the depth.
+The measured undertow is nearly uniform below the trough just after
+breaking and grows towards the bed further in. In the default set nothing
+mixes momentum between the layers of the breaking columns, since the
+breaking viscosity acts through the side faces only. Five layers give
+the same picture (1.8 times).
+
+![undertow on the measured bed](doc/figures/tk_undertow_bed.png)
+
+*Undertow on the measured bed: the default set, the default set with the
+k–ω closure, and a tenth of a third of the breaking viscosity between the
+layers.*
+
+Vertical mixing brings the undertow down to or below the measured
+strength (strongest undertow below the trough relative to the measured
+one, x > 6.5 m; rms difference of the profiles below the trough in
+√(gh); edge and H after 7 m as above; turbulent kinetic energy at the
+first and last station of Ting & Kirby's Fig. 7):
+
+| run | undertow | rms | edge | H after 7 m: rms (mean) | (k/gh)^½ at 7.28 / 9.72 m |
+|---|---|---|---|---|---|
+| lab | 1 | | 6.40 m | | 0.038 / 0.065 |
+| default, 10 layers | 2.11 | 0.074 | 5.62–6.42 m | 0.31 (−0.08) | |
+| default, 5 layers | 1.82 | 0.074 | 6.00–6.32 m | 0.29 (−0.07) | |
+| default with k–ω, 10 layers | 0.93 | 0.037 | 5.70–5.85 m | 0.70 (−0.60) | 0.029 / 0.014 |
+| default with k–ω, 5 layers | 1.02 | 0.037 | 5.75–5.87 m | 0.68 (−0.60) | 0.030 / 0.015 |
+| HFA alone with k–ω, 10 layers | 1.03 | 0.037 | 5.52–5.77 m | 1.87 (+1.76) | 0.040 / 0.044 |
+| `verticalMixing 0.03`, 10 layers | 0.77 | 0.045 | 5.52–5.92 m | 0.69 (−0.56) | |
+| `verticalMixing 0.1`, 10 layers | 0.48 | 0.042 | 5.47–5.77 m | 0.83 (−0.66) | |
+| `verticalViscosity 0.01`, 10 layers | 0.38 | 0.044 | 5.42–5.85 m | 0.90 (−0.57) | |
+
+The k–ω closure (`kOmegaLF`, no-slip bed with wall functions and no
+quadratic friction, as in 6.7) halved the error of the profiles and gave
+the measured strength with five layers (1.02) and 0.93 of it with ten.
+Its turbulent kinetic energy in the inner surf zone was a quarter to a
+half of the measured one in √k, and with the HFA alone (no breaking
+viscosity) it was closer to the measured one but the heights were 1.8 cm
+too high, as in 6.7. `verticalViscosity` is new: an eddy viscosity
+M D √(gD) between the layers of the breaking columns, with M = 0.01 the
+value that undertow models of the cross-shore circulation use
+(Svendsen & Putrevu 1990). It made the undertow nearly uniform over the
+depth and too weak.
+
+Every kind of vertical mixing also moved the breaking point 0.3 to 0.5 m
+seawards and took 0.6 cm from the heights after 7 m. Why was not found.
+So
+the undertow needs vertical mixing, and the k–ω closure supplies about the
+right amount, but no setting here gives the measured undertow and the
+measured heights at the same time. This remains open.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -4712,16 +4904,24 @@ which there are no records. One grain size, no sheet-flow layer.
   The film thickness is not the limit there. It needs the interface
   pressure.
 - **Breaking.** The default set (the whole broken wave hydrostatic, a
-  mixing length of the depth, SWASH's cap; 6.14, 6.17) gives the surf-zone
-  heights of Ting & Kirby to 0.4–1.0 cm with 2 to 10 layers, the three
-  flume tests with irregular waves to 0.5–1.2 cm rms with one or two
-  layers, and the short waves over the Petten foreshore to 0.2–0.4 m. Open
-  with it: after the first drop the bores lose height too slowly, so the
-  surf zone of Ting & Kirby's beach is 1.0 to 1.3 cm too high and the
-  undertow 90% too strong (6.27); the onset thresholds (0.5, 0.45 with two
-  layers, 0.35 with one) are calibrations on that beach and three flume
-  tests, and Hansen & Svendsen's waves break about a metre early with
-  them; the onset needs
+  mixing length of the depth, SWASH's cap; 6.14, 6.17) with the onset
+  α = 0.6 (0.5 with two layers) breaks Ting & Kirby's (on the measured
+  bed) and Hansen & Svendsen's spilling breakers where they were measured
+  to break with two and three layers, and gives the surf-zone heights of
+  Ting & Kirby to 0.3–0.5 cm rms without a bias with 2 to 10 layers
+  (6.31). It gives the three flume tests with irregular waves to 0.5–1.2
+  cm rms with one or two layers and the short waves over the Petten
+  foreshore to 0.2–0.4 m. One layer keeps the onset of those flume tests
+  (0.35), with which these regular spilling breakers break 1 to 2 m
+  early; with 0.5 they break at the measured point but the flume tests
+  are 0.4 to 1.5 cm worse. Open with it: with five and ten layers the
+  waves grow higher than measured before they break and break 0.1 to
+  0.8 m early on both beaches; at the breaking point the crest falls at
+  once where the measured one keeps its height for 0.1 to 0.3 m; the
+  undertow is twice the measured one, since nothing mixes the mean flow
+  between the layers, and the vertical mixing that corrects it (k–ω)
+  moves the breaking point 0.3 to 0.5 m seawards and lowers the surf zone
+  by 0.6 cm (6.31); the onset needs
   Δx = 5 cm and Δt = 0.01 s for 1 s waves over a 6 cm deep bar (6.16); and
   without the cap runs at prototype scale stop at the front of the largest
   bores, for a reason that is removed, not explained (6.17). The front
@@ -4731,7 +4931,10 @@ which there are no records. One grain size, no sheet-flow layer.
   tested on the two 2DV beaches only; its crest-speed estimate does not
   look across processor boundaries.
 - **Turbulence closure.** `kOmegaLF` gives the undertow its measured
-  strength but does not replace the breaking eddy viscosity (6.7).
+  strength (0.93 to 1.02 of it on the measured bed of Ting & Kirby's
+  beach) but not the measured turbulent kinetic energy, does not replace
+  the breaking eddy viscosity, and with it the waves break 0.5 m early
+  (6.7, 6.31).
 - **Longshore current** (test 4.7) has been run on a grid three to four
   times coarser alongshore than Ma et al.'s. There both NHFOAM and NHWAVE
   give two thirds of the measured current, at about the right place
@@ -4868,10 +5071,12 @@ and that breaking set as the default, with the onset for one layer (6.17).
 
 Next:
 
-1. Breaking: the slow loss of height just after the breaking point and
-   the undertow that goes with it (6.27); the reruns of the Petten tests,
-   the longshore current and the basins with the rules of 6.27; an onset
-   that holds on Hansen & Svendsen's beach as well; what
+1. Breaking: the undertow together with the measured heights, i.e.
+   vertical mixing that does not move the breaking point, and the early
+   breaking with five and ten layers (6.31); the quick fall of the crest
+   at the breaking point; the reruns of the Petten tests, the longshore
+   current and the basins with the rules of 6.27 and the onset of 6.31;
+   what
    makes alternating breaking columns at a large bore front grow without
    the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an
    onset that does not need 5 cm and 0.01 s for 1 s waves; the rip
@@ -4954,6 +5159,9 @@ Next:
   Engineering* 85, 30–42.
 - Smit, P., Zijlema, M., Stelling, G. (2013). Depth-induced wave breaking in a
   non-hydrostatic, near-shore wave model. *Coastal Engineering* 76, 1–16.
+- Svendsen, I.A., Putrevu, U. (1990). Nearshore circulation with 3-D
+  profiles. *Proc. 22nd ICCE*, ASCE (ν_t of order 0.01 h√(gh) for the
+  cross-shore circulation).
 - Babenko, K.I. (1987). Some remarks on the theory of surface waves of
   finite amplitude. *Soviet Math. Dokl.* 35, 599–603.
 - Clamond, D., Dutykh, D. (2013). Fast accurate computation of the fully

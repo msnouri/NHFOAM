@@ -386,10 +386,10 @@ const scalar volume0 =
 //         onset       etaT;   // etaT | kinematic | slope (front steeper
 //                             //   than slopeOn 0.3: steepness-limited
 //                             //   breaking in deep water or on a current)
-//         alpha       0.5;    // onset: d(eta)/dt > alpha sqrt(g D); default
-//                             //   with persistence wave 0.5, 0.45 with
-//                             //   two layers, 0.35 with one; otherwise
-//                             //   0.6, 0.4 with one layer
+//         alpha       0.6;    // onset: d(eta)/dt > alpha sqrt(g D); default
+//                             //   with persistence wave 0.6, 0.5 with two
+//                             //   layers, 0.35 with one; otherwise 0.6,
+//                             //   0.4 with one layer
 //         Bkin        0.85;   // kinematic onset: u_s.n > Bkin C, crest
 //         crestSlope  0.01;   //   speed C from the front faces steeper
 //                             //   than crestSlope (updateBreaking.H)
@@ -423,6 +423,11 @@ const scalar volume0 =
 //         delta       1.2;    // eddy viscosity mixing length
 //         verticalMixing 0;   // eddy viscosity between the layers: a
 //                             // fraction of nu_b, or yes (1) / no (0)
+//         verticalViscosity 0;// eddy viscosity between the layers of the
+//                             // breaking columns, nu_v = M D sqrt(g D)
+//                             // with M this value (surf-zone turbulence;
+//                             // 0.01 in models of the undertow,
+//                             // Svendsen & Putrevu 1990)
 //         hydrostaticFactor 1000;
 //     }
 // A column starts breaking at the onset criterion and keeps breaking while
@@ -487,10 +492,11 @@ const bool slopeOnset(breakingOnset == "slope");
 const scalar brkSlopeOn(breakingDict.getOrDefault<scalar>("slopeOn", 0.3));
 // Onset: 0.6 (Smit et al. 2013) with persistence threshold or crest, 0.4
 // with a single layer (README 6.17).  With persistence wave a wave starts
-// breaking where its own front meets the onset (newWave), and the fronts
-// of the model rise at 0.43 to 0.50 sqrt(g D) at the measured breaking
-// point of Ting & Kirby's spilling breakers: 0.5 with three or more
-// layers, 0.45 with two and 0.35 with one (README 6.27)
+// breaking where its own front meets the onset (newWave): 0.6 with three
+// or more layers and 0.5 with two put the breaking point of Ting & Kirby's
+// (on the measured bed) and of Hansen & Svendsen's spilling breakers where
+// it was measured.  With one layer those need 0.5, the irregular waves of
+// the three flume tests 0.35, which is kept (README 6.27, 6.31)
 label brkLayers = 0;
 forAll(columns.columnCells(), coli)
 {
@@ -506,7 +512,7 @@ const scalar hfaAlpha
             breakingDict.getOrDefault<word>("persistence", "wave") == "wave"
          && breakingDict.getOrDefault<bool>("newWave", true)
         )
-      ? (brkLayers == 1 ? 0.35 : brkLayers == 2 ? 0.45 : 0.5)
+      ? (brkLayers == 1 ? 0.35 : brkLayers == 2 ? 0.5 : 0.6)
       : (brkLayers == 1 ? 0.4 : 0.6)
     )
 );
@@ -613,6 +619,19 @@ if (breakingDict.found("verticalMixing"))
             << exit(FatalIOError);
     }
 }
+// verticalViscosity: nu_v = M D sqrt(g D) on the layer faces of the
+// breaking columns, the eddy viscosity of the turbulence that breaking
+// leaves in the water column (M of order 0.01 in models of the
+// cross-shore circulation, Svendsen & Putrevu 1990; README 6.31)
+const scalar brkVertM
+(
+    breakingDict.getOrDefault<scalar>("verticalViscosity", 0)
+);
+if (brkVertM < 0)
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "verticalViscosity must not be negative" << exit(FatalIOError);
+}
 const scalar hfaFactor
 (
     breakingDict.getOrDefault<scalar>("hydrostaticFactor", 1000)
@@ -663,6 +682,10 @@ if (breakingOn)
             Info<< brkVertical;
         }
         Info<< ")";
+        if (brkVertM > 0)
+        {
+            Info<< ", between the layers " << brkVertM << " D sqrt(g D)";
+        }
         if (brkNuLimit > 0)
         {
             Info<< ", capped at " << brkNuLimit << " x the explicit limit";
@@ -685,6 +708,7 @@ labelList colPhase(columns.nColumns(), 0);
 boolList colAhead(columns.nColumns(), false);
 scalarField colAge(columns.nColumns(), 0);
 scalarField colNuB(columns.nColumns(), 0);
+scalarField colNuV(columns.nColumns(), 0);
 
 volScalarField breaking
 (
@@ -793,6 +817,50 @@ volScalarField nuBreaking
     dimensionedScalar("zero", dimViscosity, 0),
     zeroGradientFvPatchScalarField::typeName
 );
+
+// eddy viscosity of verticalViscosity in the cells, and the weight 1 of the
+// layer faces through which it acts
+volScalarField nuBreakingV
+(
+    IOobject
+    (
+        "nuBreakingV",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        (breakingVisc && brkVertM > 0) ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimViscosity, 0),
+    zeroGradientFvPatchScalarField::typeName
+);
+
+surfaceScalarField brkLayerWeight
+(
+    IOobject
+    (
+        "brkLayerWeight",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar("zero", dimless, 0)
+);
+
+if (breakingVisc && brkVertM > 0)
+{
+    scalarField& w = brkLayerWeight.primitiveFieldRef();
+    const labelListList& lf = columns.columnLayerFaces();
+    forAll(lf, coli)
+    {
+        forAll(lf[coli], i)
+        {
+            w[lf[coli][i]] = 1;
+        }
+    }
+}
 
 surfaceScalarField brkFaceWeight
 (

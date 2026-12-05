@@ -127,6 +127,11 @@ if (breakingVisc)
         fvc::interpolate(nuBreaking)*brkFaceWeight
     );
 
+    if (brkVertM > 0)
+    {
+        nuBreakingf += fvc::interpolate(nuBreakingV)*brkLayerWeight;
+    }
+
     if (wetDry.active())
     {
         const boolList& open = wetDry.faceOpen();

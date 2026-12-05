@@ -1003,7 +1003,8 @@ forcingZones
 
 def hansen_svendsen_case(case, test="061071", nLayers=10, dx=0.02, dt=0.01, nPeriods=30,
                          breaking=None, conv=None, H=None, zone=8.0, flat=6.0,
-                         xEnd=11.0, shelf=3.0, sigmaMax=20.0, zgrade=1.0):
+                         xEnd=11.0, shelf=3.0, sigmaMax=20.0, zgrade=1.0,
+                         theory="linear", brk_text=None):
     """Hansen & Svendsen (1979): regular waves shoaling and breaking on a
     1:34.26 slope from h0 = 0.36 m. x is measured from the toe of the slope
     (as the lab data); the slope is cut at x = xEnd (no wetting and drying)
@@ -1020,7 +1021,16 @@ def hansen_svendsen_case(case, test="061071", nLayers=10, dx=0.02, dt=0.01, nPer
     gx = [round(-1.0 + 0.1 * i, 3) for i in range(int(round((xEnd - 0.2 + 1.0) / 0.1)) + 1)]
     gtxt = "\n".join(f"    G{i:03d}    ({x:g} {dy/2:g} 0);" for i, x in enumerate(gx))
     brk = ""
-    if breaking:
+    if brk_text is not None:
+        # the breaking dictionary as given, e.g. "model hybrid;" for the
+        # defaults of the solver
+        brk = f"""
+breaking
+{{
+    {brk_text}
+}}
+"""
+    elif breaking:
         brk = f"""
 breaking
 {{
@@ -1031,6 +1041,12 @@ breaking
     beta        {breaking.get('beta', 0.3):g};
 }}
 """
+    if theory == "streamFunction":
+        from stream_function import fenton, foam_entries
+        wave = foam_entries(fenton(H, T, h0, N=24), indent="        ")
+    else:
+        wave = (f"        waveHeight  {H:g};\n        wavePeriod  {T:g};\n"
+                f"        depth       {h0:g};\n")
     constant_files(case, nh_extra=f"""
 gauges
 {{
@@ -1046,10 +1062,7 @@ forcingZones
         end         ({x0:g} 0 0);
         sigmaMax    {sigmaMax:g};
         exponent    2;
-        waveHeight  {H:g};
-        wavePeriod  {T:g};
-        depth       {h0:g};
-        direction   (1 0 0);
+{wave}        direction   (1 0 0);
         rampTime    {2*T:g};
     }}
     outlet                   // damps the bores, keeps the water volume
@@ -1066,7 +1079,7 @@ forcingZones
     endTime = nPeriods * T
     nsteps = int(round(endTime / dt))
     system_files(case, endTime=endTime, deltaT=dt, writeInterval=nsteps, nCorr=3,
-                 nNonOrth=1, pTol=1e-10, conv=conv or (CONV_BREAKING if breaking else CONV))
+                 nNonOrth=1, pTol=1e-10, conv=conv or (CONV_BREAKING if (breaking or brk_text) else CONV))
     blockmesh_profile(case, xs, hs, dy, dx, nLayers, zgrade=zgrade)
     common_fields(case)
     with open(os.path.join(case, "params.txt"), "w") as f:

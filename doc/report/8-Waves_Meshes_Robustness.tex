@@ -1429,7 +1429,9 @@ the measured breaking point the fronts of the model rose at 0.44 (two
 layers), 0.48 (three) and 0.50 $\sqrt{gD}$ (five and ten layers), and with
 $\alpha = 0.6$ and three layers the waves broke at 7.2 m, 0.8 m late. The
 defaults of \code{alpha} with \code{persistence wave} were set to 0.5 with
-three or more layers, 0.45 with two and 0.35 with one.
+three or more layers, 0.45 with two and 0.35 with one. These runs had a
+bed 2.2 cm deeper than the measured one; on the measured bed the defaults
+are 0.6, and 0.5 with two layers (Section~\ref{sec:bed}).
 
 \begin{figure}[!htbp]
 \centering
@@ -1483,6 +1485,152 @@ breaking point: the waves reached 9.9 cm at 7.1 m (measured 10.4 cm at
 8.3 m was 1.29 cm (1.04 cm with $\alpha = 0.6$, 1.54 cm with the earlier
 set). The Petten tests, the longshore current, the basins and tutorial 4
 were not rerun with the present rules.
+
+\subsection{The bed of the surf-zone test, one onset for two beaches, and the undertow}
+\label{sec:bed}
+
+The runs of the spilling breakers of \citet{ting1994} up to this point
+started the 1:35 slope at $x = 0$ of the paper, as its text defines $x$.
+The still-water depths that the paper gives for its eight measuring
+stations (their Table~1) were 2.1 to 2.5 cm smaller than the bed of the
+runs: 0.208 m at $x = 5.945$ m against 0.230 m, 0.097 m at 9.725 m
+against 0.122 m, and 0.196 m at the breaking point, 6.40 m, against
+0.217 m. The measured depths lie within 3 mm of a 1:35 plane that starts
+at $x = -0.79$ m, and the runs now have that bed
+(Figure~\ref{fig:tkbed}a). The water of the earlier runs was 10\% deeper
+than in the flume at the breaking point and 25\% deeper at the last
+station. Their bores did not lose height too slowly: relative to its own
+mean depth, the height of the three-layer run of Section~\ref{sec:edge}
+was within 0.01 to 0.03 of the measured $H/h$ between 8 and 11 m (0.552
+against 0.560 at 9 m). The surf-zone error of $+1.0$ to $+1.3$ cm came
+from the extra depth, and the onset $\alpha = 0.5$ of Section~\ref{sec:edge}
+made the waves break at the measured $x$ in water 2 cm deeper than the
+measured breaking depth.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{tk_bed.pdf}
+\caption{(a) The bed of the earlier runs, the bed fitted to the measured
+depths, and the depths of Table~1 of \citet{ting1994}. (b) Wave height on
+that beach. (c) Wave height on the beach of \citet{hansen1979}. Dotted:
+measured breaking point.}
+\label{fig:tkbed}
+\end{figure}
+
+On the measured bed the onset $\alpha = 0.6$ of \citet{smit2013} with
+three or more layers, and $\alpha = 0.5$ with one or two, put the
+breaking point of both beaches where it was measured with one to three
+layers (Table~\ref{tab:bed}). The defaults with \code{persistence wave}
+are now 0.6 with three or more layers and 0.5 with two. One layer keeps
+0.35, for the flume tests below. The waves of \citet{hansen1979} were made with
+stream-function theory in these runs; with the linear target of the
+earlier runs they were up to 1.1 cm too high on the slope. With the
+defaults and one to ten layers, the heights inside the surf zone of
+\citet{ting1994} were within 0.29 to 0.47 cm rms of the measured ones,
+with mean errors of $-0.08$ to $+0.01$ cm (before $+1.0$ to $+1.3$ cm). The onset of
+Section~\ref{sec:edge} for one layer, 0.35, broke 2.0 m early on the beach
+of \citet{ting1994} and 1.1 m early on that of \citet{hansen1979}. With
+five and ten layers the waves grew higher than measured before breaking
+(17.5 cm against 16.5 cm) and broke 0.1 to 0.8 m early on both beaches,
+and $\alpha = 0.7$ did not move the breaking point on the beach of
+\citet{ting1994}. At the breaking point the crest of the model fell at
+once: with three layers the height at 6.40 m was 14.1 cm, where the
+flume kept 16.2 cm to 6.48 m and then lost 3.5 cm in half a metre.
+In the three flume tests with irregular waves of Section~\ref{sec:flumes}
+the onset 0.5 changed the rms errors of $H_{m0}$ with two layers by
+$-0.02$ to $+0.12$ cm (1.15, 0.50 and 0.37 cm for runs 15 and 13 of
+\citet{battjes1978} and case 1B of \citet{boers1996}, against 1.03, 0.49
+and 0.39 cm with 0.45). With one layer it made the waves too high, with
+mean errors of $+0.5$ to $+1.8$ cm (rms 1.82, 0.90 and 1.99 cm against
+1.03, 0.51 and 0.49 cm with 0.35). One layer could not put the breaking point of the regular
+spilling breakers and the heights of the irregular waves right with one
+onset, and the cause was not found. It keeps 0.35, with which the waves of
+\citet{ting1994} and \citet{hansen1979} break 2.0 and 1.1 m early.
+
+\begin{table}[!htbp]
+\centering
+\caption{Breaking point (seaward edge of the breaking columns in the last
+ten periods) and wave height after breaking on the measured bed of
+\citet{ting1994} (measured breaking point 6.40 m; rms and mean error of
+$H$ after 7 m) and on the beach of \citet{hansen1979} (largest measured
+$H$ at 8.22 m; after 8.3 m). Before: the bed and the linear waves of the
+earlier runs. Bold: the defaults.}
+\label{tab:bed}
+\small
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{\citet{ting1994}} & \multicolumn{2}{c}{\citet{hansen1979}} \\
+layers, $\alpha$ & edge [m] & $H$ rms (mean) [cm] & edge [m] & $H$ rms (mean) [cm] \\
+\midrule
+3, 0.5, before & 6.59--6.69 & 1.04 ($+0.98$) & & \\
+10, 0.5, before & 6.24--7.09 & 1.37 ($+1.30$) & 7.53--7.69 & 1.29 ($-0.92$) \\
+\textbf{1, 0.35} & 4.20--4.52 & 1.17 ($-0.93$) & 7.01--7.29 & 1.62 ($-1.16$) \\
+1, 0.5 & 5.75--6.62 & 0.47 ($-0.03$) & 8.11--8.29 & 0.59 ($+0.16$) \\
+\textbf{2, 0.5} & 6.15--6.40 & 0.33 ($+0.01$) & 8.11--8.15 & 0.77 ($-0.23$) \\
+2, 0.6 & 6.85--6.95 & 0.99 ($+0.68$) & & \\
+\textbf{3, 0.6} & 6.30--6.37 & 0.37 ($+0.01$) & 8.21--8.23 & 0.62 ($-0.13$) \\
+\textbf{5, 0.6} & 6.00--6.32 & 0.29 ($-0.07$) & 8.05--8.13 & 0.72 ($-0.37$) \\
+\textbf{10, 0.6} & 5.62--6.42 & 0.31 ($-0.08$) & 7.85--8.07 & 0.83 ($-0.48$) \\
+10, 0.7 & 5.47--6.27 & 0.27 ($-0.09$) & 7.95--8.21 & 0.69 ($-0.34$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The undertow was compared as \citet{ting1994} normalised it, with the
+mean depth (still water plus set-up); the earlier comparisons used the
+still-water depth. With ten layers on the measured bed the strongest
+undertow below the trough was 2.1 times the measured one, and the
+profiles differed from the measured ones by 0.074 $\sqrt{gh}$ rms
+(Figure~\ref{fig:tkundertow}, Table~\ref{tab:undertow}). The mean flow
+under the bores was sheared over the whole depth, onshore in the upper
+third and offshore below, with the largest offshore velocity at 0.7 of
+the depth. The measured undertow was nearly uniform below the trough just
+after breaking. In the default set nothing mixes momentum between the
+layers of the breaking columns. Vertical mixing brought the undertow to
+or below the measured strength. The $k$--$\omega$ closure halved the
+error of the profiles and gave 0.93 (ten layers) and 1.02 (five) of the
+measured strength, with a quarter to a half of the measured turbulent
+kinetic energy in the inner surf zone (in $\sqrt{k}$). An eddy viscosity
+$0.01\,D\sqrt{gD}$ between the layers of the breaking columns
+(\code{verticalViscosity}, the value of undertow models of the cross-shore
+circulation, \citealp{svendsen1990}) and fractions of the breaking
+viscosity made the undertow too weak and too uniform. Every kind of
+vertical mixing also moved the breaking point 0.3 to 0.5 m seawards and
+took 0.6 cm from the heights after 7 m, for a reason that was not found.
+No setting gave the measured undertow and the measured heights together.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{tk_undertow_bed.pdf}
+\caption{Undertow on the measured bed of \citet{ting1994}: the default
+set, the default set with the $k$--$\omega$ closure, and 3\% of the
+breaking viscosity between the layers.}
+\label{fig:tkundertow}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering
+\caption{Undertow on the measured bed: strongest offshore velocity below
+the trough relative to the measured one ($x > 6.5$ m), rms difference of
+the profiles below the trough, edge of the breaking columns, and the
+mean error of $H$ after 7 m.}
+\label{tab:undertow}
+\small
+\begin{tabular}{lcccc}
+\toprule
+run & undertow & rms [$\sqrt{gh}$] & edge [m] & $H$ after 7 m [cm] \\
+\midrule
+default, 10 layers & 2.11 & 0.074 & 5.62--6.42 & $-0.08$ \\
+default, 5 layers & 1.82 & 0.074 & 6.00--6.32 & $-0.07$ \\
+default with $k$--$\omega$, 10 layers & 0.93 & 0.037 & 5.70--5.85 & $-0.60$ \\
+default with $k$--$\omega$, 5 layers & 1.02 & 0.037 & 5.75--5.87 & $-0.60$ \\
+HFA alone with $k$--$\omega$, 10 layers & 1.03 & 0.037 & 5.52--5.77 & $+1.76$ \\
+\code{verticalMixing 0.03}, 10 layers & 0.77 & 0.045 & 5.52--5.92 & $-0.56$ \\
+\code{verticalMixing 0.1}, 10 layers & 0.48 & 0.042 & 5.47--5.77 & $-0.66$ \\
+\code{verticalViscosity 0.01}, 10 layers & 0.38 & 0.044 & 5.42--5.85 & $-0.57$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}

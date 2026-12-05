@@ -57,7 +57,7 @@ def profile(case, nper=10):
     H = np.mean([np.ptp(e[(t > t[-1] - (p + 1) * T) & (t <= t[-1] - p * T)], axis=0)
                  for p in range(nper)], axis=0)
     s = t > t[-1] - nper * T
-    h = wetdry.TK_D - wetdry.TK_SLOPE * np.maximum(x, 0)
+    h = wetdry.tk_depth(x, wetdry.tk_toe(case))
     r = (np.gradient(e[s], t[1] - t[0], axis=0) / np.sqrt(9.81 * np.maximum(h + e[s], 1e-3))).max(axis=0)
     return x, 100 * H, r
 

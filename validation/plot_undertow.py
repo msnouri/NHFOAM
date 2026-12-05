@@ -11,7 +11,12 @@ usage: plot_undertow.py <fig5.dat> <out.png> [kind:]<case>[:label] ...
            x - 5.6 m)
 The models are averaged at fixed sigma; the mean height of a sigma level is
 z_b + sigma (mean depth).  Below the trough this is close to the Eulerian
-mean at fixed z measured in the flume.
+mean at fixed z measured in the flume.  h is the mean depth, still water
+plus set-up, as in Ting & Kirby (their Table 1): for the measurements the
+h/hb of the file, for a model its own still depth plus its own set-up.
+NHFOAM runs on the bed of wetdry.tk_depth with the toe of their
+params.txt (x_TK = -0.79 m since README 6.31, 0 before); the NHWAVE run
+of the example has its slope from x_TK = 0.
 (also writes out.pdf)
 """
 import os
@@ -32,8 +37,9 @@ lab = np.loadtxt(labfile, comments="#")
 panels = sorted(set(lab[:, 0].astype(int)))
 
 
-def depth(x):
-    return np.where(x < 0, wetdry.TK_D, wetdry.TK_D - wetdry.TK_SLOPE * x)
+def depth(x, x_toe=wetdry.TK_TOE):
+    """Still-water depth of the bed of the run."""
+    return wetdry.tk_depth(x, x_toe)
 
 
 def nhfoam(case):
@@ -49,10 +55,11 @@ def nhfoam(case):
         x = xs[np.argmin(abs(xs - xst))]
         m = np.where(xr == x)[0]
         m = m[np.argsort(C[m, 2])]
-        h = float(depth(np.array(x)))
-        zb = -h
+        d = float(depth(np.array(x), wetdry.tk_toe(case)))
+        zb = -d
         sig = (C[m, 2] - zb) / (e[m[0]] - zb)
         zbar = zb + sig * (em[m[0]] - zb)
+        h = em[m[0]] - zb                       # mean depth
         prof[xst] = ((zbar - em[m[0]]) / h, Um[m, 0] / np.sqrt(G * h))
     return prof
 
@@ -75,8 +82,8 @@ def nhwave(case, x0=5.6):
     prof = {}
     for xst in sorted(set(lab[:, 1])):
         i = np.argmin(abs(x - xst))
-        h = float(depth(np.array(x[i])))
         zbar = -hb[i] + sig * (hb[i] + E[i])
+        h = hb[i] + E[i]                        # mean depth
         prof[xst] = ((zbar - E[i]) / h, U[:, i] / np.sqrt(G * h))
     return prof
 

@@ -70,9 +70,11 @@ def c_runup(case):
     wetdry.runup_nhfoam(case, Cd=0.0, tstar_end=30.0)
 
 
+# The three tk cases keep the bed of their references, the 1:35 slope from
+# x_TK = 0 (wetdry.TK_TOE is the measured bed since README 6.31).
 def c_tk(case):
     wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
-                     alpha=0.6, beta=0.3,
+                     alpha=0.6, beta=0.3, x_toe=0.0,
                      brk_extra="\n    betaFinal   0.15;\n    Tstar       5;\n    delta       1.2;")
 
 
@@ -80,13 +82,13 @@ def c_tkw(case):
     # the default set: the whole broken wave hydrostatic, with the mixing
     # length of the depth and SWASH's cap
     wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
-                     alpha=0.6, beta=0.3, brk_defaults=True)
+                     alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0)
 
 
 def c_tkb(case):
     # tkw with the blended convection scheme (README 6.18)
     wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
-                     alpha=0.6, beta=0.3, brk_defaults=True,
+                     alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0,
                      conv="Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1")
 
 
@@ -155,7 +157,7 @@ def c_vanrijn(case):
 
 def c_kw(case):
     wetdry.tingkirby(case, nz=10, dx=0.05, dt=0.01, nPeriods=1, breaking=False,
-                     rans=dict(model="kOmegaLF"))
+                     rans=dict(model="kOmegaLF"), x_toe=0.0)
 
 
 def c_uplift(case):

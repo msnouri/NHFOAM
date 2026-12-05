@@ -30,8 +30,9 @@ lab = np.loadtxt(labfile, comments="#")
 xst = sorted(set(lab[:, 1]))
 
 
-def depth(x):
-    return np.where(x < 0, wetdry.TK_D, wetdry.TK_D - wetdry.TK_SLOPE * x)
+def depth(x, x_toe):
+    """Still-water depth of the bed of a run (wetdry.tk_depth)."""
+    return wetdry.tk_depth(x, x_toe)
 
 
 def profiles(case):
@@ -47,10 +48,11 @@ def profiles(case):
         x = xs[np.argmin(abs(xs - xs0))]
         m = np.where(xr == x)[0]
         m = m[np.argsort(C[m, 2])]
-        h = float(depth(np.array(x)))
-        zb = -h
+        d = float(depth(np.array(x), wetdry.tk_toe(case)))
+        zb = -d
         sig = (C[m, 2] - zb) / (e[m[0]] - zb)
         zbar = zb + sig * (em[m[0]] - zb)
+        h = em[m[0]] - zb                       # mean depth, as Ting & Kirby
         prof[xs0] = ((zbar - em[m[0]]) / h, np.sqrt(np.maximum(km[m], 0) / (G * h)))
     return prof
 

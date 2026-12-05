@@ -191,8 +191,8 @@ breaking
 {
     // The default set: the whole broken wave hydrostatic (persistence wave)
     // with an eddy viscosity whose mixing length is the depth (viscosity
-    // depth), capped as in SWASH (nuLimit 1); onset alpha = 0.6 (0.4 with
-    // one layer), beta = 0.3
+    // depth), capped as in SWASH (nuLimit 1); onset alpha = 0.6 (0.5 with
+    // two layers, 0.35 with one; README 6.31), beta = 0.3
     model       hybrid;
 
     // The earlier set (Kennedy et al. 2000), README 6.7:

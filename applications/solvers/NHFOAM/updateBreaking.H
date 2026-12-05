@@ -44,6 +44,7 @@
     colBreaking = false;
     colAge = 0;
     colNuB = 0;
+    colNuV = 0;
 
     if (nEtaLevels >= 2)
     {
@@ -714,6 +715,19 @@
                 }
             }
         }
+
+        // Eddy viscosity between the layers of the breaking columns
+        // (verticalViscosity), M D sqrt(g D)
+        if (breakingVisc && brkVertM > 0)
+        {
+            forAll(colNuV, coli)
+            {
+                if (colBreaking[coli])
+                {
+                    colNuV[coli] = brkVertM*Dc[coli]*cc[coli];
+                }
+            }
+        }
     }
 
     // Caps of the breaking eddy viscosity (nuLimit, nuMax)
@@ -815,5 +829,11 @@
     {
         columns.setCellValues(colNuB, nuBreaking.primitiveFieldRef());
         nuBreaking.correctBoundaryConditions();
+    }
+
+    if (breakingVisc && brkVertM > 0)
+    {
+        columns.setCellValues(colNuV, nuBreakingV.primitiveFieldRef());
+        nuBreakingV.correctBoundaryConditions();
     }
 }
