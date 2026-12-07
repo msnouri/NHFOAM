@@ -79,6 +79,24 @@
             rollerFlux.correctBoundaryConditions();
         }
 
+        if (brkRollerMomentum > 0)
+        {
+            vectorField m(colRollerU);
+            if (!brkRollerMomentumMean)
+            {
+                m = Zero;
+                m.replace(0, colRollerM);
+            }
+            for (direction d = 0; d < vector::nComponents; ++d)
+            {
+                scalarField c(mesh.nCells());
+                scalarField q(m.component(d));
+                columns.setCellValues(q, c);
+                rollerMomentum.primitiveFieldRef().replace(d, c);
+            }
+            rollerMomentum.correctBoundaryConditions();
+        }
+
         if (interfaceP)
         {
             columns.setCellValues(psCol, pSurf.primitiveFieldRef());

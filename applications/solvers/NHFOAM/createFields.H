@@ -445,6 +445,13 @@ const scalar volume0 =
 //                             // returns it (README 6.34)
 //         rollerTime  50;     // running mean of the roller flux over
 //                             // rollerTime sqrt(D/g)
+//         rollerMomentum 0;   // with rollerFlux: the momentum flux of
+//                             // the roller relative to the water under
+//                             // it, delta (c - u)^2 (Schaffer et al.
+//                             // 1993), times rollerMomentum
+//         rollerMomentumForm front;  // front: u under the rising fronts;
+//                             // mean: Q (c - Ubar), the roller term
+//                             // rho c^2 A/L of Svendsen (1984a)
 // verticalViscosity, rollerStress and rollerFlux grow with the age a_f of
 // the breaking front, the time since the wave over the column started to
 // break, as min(a_f/T*, 1) with T* = Tstar sqrt(D/g): the turbulence that
@@ -681,7 +688,8 @@ if (brkRoller < 0)
 // in the direction of the front, is carried by the surface layer as a
 // volume flux (phiRoller) in the continuity of the cells, the free
 // surface, the convecting flux and the scalars, and the water column
-// returns it.  The roller's own momentum is left to the bore.
+// returns it.  The convecting flux moves it with the velocity of the
+// surface cell; rollerMomentum adds the rest of its momentum.
 const scalar brkRollerFlux
 (
     breakingDict.getOrDefault<scalar>("rollerFlux", 0)
@@ -697,6 +705,38 @@ if (brkRollerFlux < 0 || brkRollerTime <= 0)
         << exit(FatalIOError);
 }
 const bool brkRollerFluxOn(breakingOn && brkRollerFlux > 0);
+// rollerMomentum: the roller is water that moves with the wave at
+// c = sqrt(g D), and the convecting flux moves its flux Q with the
+// velocity U of the surface cell.  The momentum flux of the roller relative
+// to the water under it, delta (c - u)^2 with delta = q/c the thickness of
+// the roller and q the rate at which it passes (Schaffer et al. 1993), is
+// added along the front in the surface layer: the running mean over the
+// time of Q of q (c - u_n)^2/c on the rising breaking fronts (updateBreaking.H),
+// u_n the velocity of the surface cell along the front, times
+// rollerMomentum.  rollerMomentumForm mean takes Q (c - Ubar) instead, Ubar
+// the running mean of the velocity of the surface cell: the roller term
+// rho c^2 A/L of the radiation stress of Svendsen (1984a), less what the
+// convecting flux carries (README 6.36).
+const scalar brkRollerMomentum
+(
+    breakingDict.getOrDefault<scalar>("rollerMomentum", 0)
+);
+if (brkRollerMomentum < 0 || (brkRollerMomentum > 0 && !brkRollerFluxOn))
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "rollerMomentum must not be negative and needs rollerFlux"
+        << exit(FatalIOError);
+}
+const word brkRollerMomentumForm
+(
+    breakingDict.getOrDefault<word>("rollerMomentumForm", "front")
+);
+if (brkRollerMomentumForm != "front" && brkRollerMomentumForm != "mean")
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "rollerMomentumForm must be front or mean" << exit(FatalIOError);
+}
+const bool brkRollerMomentumMean(brkRollerMomentumForm == "mean");
 // All of them grow with the age of the breaking front (updateBreaking.H)
 const bool brkFrontAgeOn
 (
@@ -954,6 +994,10 @@ volVectorField rollerForce
 // cell that carries it, and its flux through the faces between surface
 // cells (also across processors)
 vectorField colRollerQ(columns.nColumns(), Zero);
+// running means of rollerMomentum: q (c - u_n)^2/c [m3/s2] (front) and the
+// velocity of the surface cell (mean)
+scalarField colRollerM(columns.nColumns(), 0);
+vectorField colRollerU(columns.nColumns(), Zero);
 
 volVectorField rollerFlux
 (
@@ -1003,6 +1047,78 @@ volVectorField rollerVelocity
     IOobject
     (
         "rollerVelocity",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedVector("zero", dimVelocity, Zero),
+    zeroGradientFvPatchVectorField::typeName
+);
+
+// Running mean of rollerMomentum (q (c - u_n)^2/c, or the velocity of the
+// surface cell with rollerMomentumForm mean), written with the fields and
+// read at a restart
+volVectorField rollerMomentum
+(
+    IOobject
+    (
+        "rollerMomentum",
+        runTime.timeName(),
+        mesh,
+        IOobject::NO_READ,
+        brkRollerMomentum > 0 ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedVector("zero", dimVelocity, Zero),
+    zeroGradientFvPatchVectorField::typeName
+);
+
+if (brkRollerMomentum > 0 && restartState)
+{
+    IOobject mHeader
+    (
+        "rollerMomentum",
+        runTime.timeName(),
+        mesh,
+        IOobject::MUST_READ,
+        IOobject::NO_WRITE,
+        false
+    );
+    if (mHeader.typeHeaderOk<volVectorField>(true))
+    {
+        const volVectorField f(mHeader, mesh);
+        for (direction d = 0; d < vector::nComponents; ++d)
+        {
+            const scalarField c
+            (
+                columns.columnValues(f.primitiveField().component(d))
+            );
+            forAll(colRollerU, coli)
+            {
+                colRollerU[coli].component(d) = c[coli];
+            }
+        }
+        // front: the running mean in the x component (m3/s2 as m/s)
+        if (!brkRollerMomentumMean)
+        {
+            forAll(colRollerM, coli)
+            {
+                colRollerM[coli] = colRollerU[coli].x();
+                colRollerU[coli] = Zero;
+            }
+        }
+    }
+}
+
+// Velocity of the roller momentum in the surface cells (rollerMomentum):
+// the flux of the roller times it is the momentum flux added
+volVectorField rollerCelerity
+(
+    IOobject
+    (
+        "rollerCelerity",
         runTime.timeName(),
         mesh,
         IOobject::NO_READ,

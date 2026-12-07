@@ -25,6 +25,51 @@
     }
     rollerVelocity.correctBoundaryConditions();
 
+    // Velocity of the roller momentum (rollerMomentum): in the surface cell
+    // of a column with roller flux Q along n, M/|Q| n (front) with M the
+    // running mean of q (c - u_n)^2/c, or c n - Ubar (mean), so that the
+    // flux of the roller times it is the momentum flux added
+    if (brkRollerMomentum > 0)
+    {
+        const scalar dt = runTime.deltaTValue();
+        vectorField& uc = rollerCelerity.primitiveFieldRef();
+        uc = Zero;
+        forAll(colCells, coli)
+        {
+            const label celli = colCells[coli][0];
+            scalar D = 0;
+            for (const label cj : colCells[coli])
+            {
+                D += Vc[cj]/colA[coli];
+            }
+            if (brkRollerMomentumMean)
+            {
+                const scalar Tr =
+                    brkRollerTime*Foam::sqrt(max(D, minDepth)/gMag);
+                vector us = U[celli];
+                us.z() = 0;
+                colRollerU[coli] +=
+                    min(dt/Tr, scalar(1))*(us - colRollerU[coli]);
+            }
+            const scalar q = mag(colRollerQ[coli]);
+            if (q <= VSMALL)
+            {
+                continue;
+            }
+            const vector n = colRollerQ[coli]/q;
+            if (brkRollerMomentumMean)
+            {
+                uc[celli] =
+                    Foam::sqrt(gMag*max(D, minDepth))*n - colRollerU[coli];
+            }
+            else
+            {
+                uc[celli] = colRollerM[coli]/q*n;
+            }
+        }
+        rollerCelerity.correctBoundaryConditions();
+    }
+
     phiRoller = fvc::interpolate(rollerVelocity) & mesh.Sf();
 
     const labelUList& own = mesh.owner();

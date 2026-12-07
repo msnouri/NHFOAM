@@ -1900,6 +1900,70 @@ roller.}
 \label{fig:tkrollerflux}
 \end{figure}
 
+\paragraph{The momentum flux of the roller.} The mass flux left the undertow
+at 6.67~m, 0.27~m after the measured breaking point, 1.7 to 1.9 times the
+measured one. The convecting flux carried the water of the roller with the
+velocity of the surface cell, and a roller moves at the wave speed
+$c = \sqrt{gD}$. The option \code{rollerMomentum}~$M$ adds the momentum flux
+of the roller relative to the water under it, $\delta (c - u)^2$ with
+$\delta = q/c$ \citep{schaffer1993}: on the rising breaking fronts each
+column keeps the running mean of $q (c - u)^2/c$, $u$ the velocity of the
+surface cell along the front, over the time of the roller flux, and the
+divergence of this flux along the front, times $M$, acts on the surface
+layer. The form \code{mean} takes $Q (c - \bar{u})$ instead, the roller term
+$\rho c^2 A/L$ of the radiation stress \citep{svendsen1984a} less what the
+convecting flux carries.
+
+With $M = 1$ the undertow at 6.67~m fell from 1.89 to 1.49 times the
+measured one with three layers and from 1.79 to 1.47 with ten
+(Table~\ref{tab:rollermomentum}, Fig.~\ref{fig:tkrollermomentum}), and the
+rms difference of all the profiles below the trough from 0.031 to
+0.022\,$\sqrt{gh}$ and from 0.032 to 0.026\,$\sqrt{gh}$. With three layers
+the waves kept their height for longer after the breaking point (16.7 and
+15.1~cm at 6.40 and 6.60~m against a measured 16.1 and 15.3~cm, before 14.4
+and 13.5~cm), and the rms difference of the heights from 6.0 to 7.0~m fell
+from 1.64 to 0.35~cm; after 7.5~m they came 0.1 to 0.3~cm higher, and the
+set-up rose later, 0.35~cm from 6.4 to 8.0~m and 1.07~cm from 8.0 to
+10.0~m against a measured 0.51 and 0.53~cm. The relative flux was 0.49 to
+0.66 of $Q c$, the surface cell under a rising front moving at 0.2 to
+$0.3\,c$. Twice the term fitted the undertow (1.03 at 6.67~m) but moved the
+breaking point by 0.9~m from wave to wave. The form \code{mean}, about
+twice the relative flux, drove an offshore surface current of 0.10 to
+0.15~m/s in the transition region, against which the waves grew and broke
+later, and the heights after 7~m came 0.9~cm high.
+
+\begin{table}[!htbp]
+\centering
+\caption{Undertow on Ting \& Kirby's beach with the momentum flux of the
+roller: rms and mean difference of the profiles below the trough after
+6.5~m, ratio of the mean velocity below $z/h = -0.25$ to the measured one at
+6.67, 7.88 and 9.72~m, and the rms difference of the heights after 7~m (mean
+in brackets).}
+\label{tab:rollermomentum}
+\begin{tabular}{lccccccc}
+\toprule
+run & rms & mean & 6.67 & 7.88 & 9.72 & $H$, $x > 7$ m [cm] \\
+\midrule
+3 layers, \code{rollerFlux 0.9} & 0.031 & $+0.002$ & 1.89 & 1.17 & 0.59 & 0.39 ($-0.02$) \\
+with \code{rollerMomentum 1} & 0.022 & $+0.002$ & 1.49 & 1.27 & 0.63 & 0.49 ($+0.13$) \\
+with \code{rollerMomentum 2} & 0.017 & $+0.001$ & 1.03 & 1.33 & 0.73 & 0.60 ($+0.32$) \\
+with the form \code{mean} & 0.020 & $-0.002$ & 0.92 & 1.24 & 0.85 & 1.19 ($+0.86$) \\
+10 layers, \code{rollerFlux 0.9} & 0.032 & $+0.011$ & 1.79 & 0.93 & 0.48 & 0.68 ($-0.59$) \\
+with \code{rollerMomentum 1} & 0.026 & $+0.011$ & 1.47 & 0.97 & 0.51 & 0.80 ($-0.72$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{tk_undertow_rollermomentum.pdf}
+\caption{Undertow on Ting \& Kirby's beach with three layers: the mass flux
+of the roller, with its momentum flux relative to the water under it
+\citep{schaffer1993} once and twice, and with $\rho c^2 A/L$
+\citep{svendsen1984a}.}
+\label{fig:tkrollermomentum}
+\end{figure}
+
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
 
@@ -3013,14 +3077,14 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-nine short
+\paragraph{Regression suite.} \code{validation/regression.py} runs thirty short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets, with the blended convection scheme, with the vertical
-viscosity and roller stress of Section~\ref{sec:roller} and with these and
-the mass flux of the roller, the
+viscosity and roller stress of Section~\ref{sec:roller}, with these and
+the mass flux of the roller and with its momentum flux too, the
 $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the

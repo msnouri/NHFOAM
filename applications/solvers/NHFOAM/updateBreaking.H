@@ -866,6 +866,7 @@
         if (brkRoller > 0 || brkRollerFluxOn)
         {
             vectorField qRoller(nCol, Zero);
+            scalarField mRoller(nCol, 0);
             const volVectorField gradEta(fvc::grad(eta));
             const scalarField gx
             (
@@ -912,6 +913,16 @@
                 {
                     qRoller[coli] =
                         brkRollerFlux*2*a*etaT[coli]*frontGrowth(coli)*n;
+
+                    // momentum flux of the roller relative to the water
+                    // under it (rollerMomentum, form front)
+                    if (brkRollerMomentum > 0 && !brkRollerMomentumMean)
+                    {
+                        const scalar c = Foam::sqrt(gMag*Dc[coli]);
+                        const scalar w =
+                            max(c - (U[colCells[coli][0]] & n), scalar(0));
+                        mRoller[coli] = mag(qRoller[coli])*sqr(w)/c;
+                    }
                 }
                 if (brkRoller <= 0)
                 {
@@ -969,9 +980,16 @@
                     colRollerQ[coli] +=
                         min(dt/Tr, scalar(1))
                        *(qRoller[coli] - colRollerQ[coli]);
+                    if (brkRollerMomentum > 0 && !brkRollerMomentumMean)
+                    {
+                        colRollerM[coli] +=
+                            min(dt/Tr, scalar(1))
+                           *(mRoller[coli] - colRollerM[coli]);
+                    }
                     if (wetDry.active() && !wet[coli])
                     {
                         colRollerQ[coli] = Zero;
+                        colRollerM[coli] = 0;
                     }
                 }
             }

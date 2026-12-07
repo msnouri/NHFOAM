@@ -345,6 +345,15 @@ python3 plot_undertow.py $TK5 $OUT/tk_undertow_rollerflux.png \
     "$BD/p_L3_M01R1:mixing and roller stress, 3 layers" \
     "$SZ/q_L3:with the roller flux, 3 layers" \
     "$SZ/q_L10:with the roller flux, 10 layers"
+# the momentum flux of the roller (README 6.36): $RM/f_L3 and f2_L3 are q_L3
+# with brk_extra "rollerMomentum 1" and "rollerMomentum 2", $RM/mm_L3 with
+# "rollerMomentum 1; rollerMomentumForm mean"
+RM=${RM:-/home/claude/runs_rm}
+python3 plot_undertow.py $TK5 $OUT/tk_undertow_rollermomentum.png \
+    "$SZ/q_L3:roller flux, 3 layers (6.34)" \
+    "$RM/f_L3:with the roller momentum" \
+    "$RM/f2_L3:twice the roller momentum" \
+    "$RM/mm_L3:Svendsen's \$\\rho c^2 A/L\$"
 # tsunami over a dune on a sand bed (README 6.30): yoshii_flume.py build
 # <dir>/<case>_p <case> movable damping=yes hindered=yes pickupHeight=2
 # dt=0.008 maxCo=0.6, and <dir>/C2_fixA C2 fixed dt=0.008 maxCo=0.6

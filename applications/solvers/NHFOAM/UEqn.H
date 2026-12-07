@@ -73,6 +73,13 @@ if (brkRoller > 0)
     UEqn -= rollerForce();
 }
 
+// Momentum flux of the roller relative to the water under it
+// (rollerMomentum; updateRollerFlux.H)
+if (brkRollerMomentum > 0)
+{
+    UEqn += brkRollerMomentum*fvc::div(phiRoller, rollerCelerity, "div(phi,U)");
+}
+
 // Buoyancy of the density stratification (Boussinesq)
 if (stratified || (sedimentOn && sedDensityCoupling))
 {
