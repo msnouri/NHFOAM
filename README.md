@@ -5978,7 +5978,7 @@ the place moving from wave to wave, and the breaking region then grew
 shorewards by joining. The column that met the onset rose at 0.600 to
 0.614 √(gD) while its two neighbours rose at 0.54 to 0.59 √(gD). The rise
 is smooth from column to column and from step to step (the largest
-∂η/∂t of a period at the gauges, 4 cm apart, differs from that of the
+∂η/∂t of a period at gauges 0.1 m apart differs from that of the
 record smoothed over five steps by less than 3%), so the onset is not
 set off by noise.
 
