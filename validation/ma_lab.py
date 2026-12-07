@@ -146,7 +146,8 @@ surfaceSnapshots ({ts});
 """)
 
 
-def hieu(case, nz=5, dx=0.02, dt=0.004, endTime=40.0, tStat=24.0, brk="default", porous=True):
+def hieu(case, nz=5, dx=0.02, dt=0.004, endTime=40.0, tStat=24.0, brk="default", porous=True,
+         gauge_dx=0.05, nh_more=""):
     p = HIEU
     bw = load("hieu_breakwater.txt")
     bw = bw[np.argsort(bw[:, 0])]
@@ -183,7 +184,8 @@ porosity
     # the flume starts at x0: the regions are given in flume coordinates
     extra = extra.replace(prof, " ".join(f"({x - p['x0']:.4f} {z:.4f})" for x, z in bw))
     sf.flume(case, xs, np.full(len(xs), p["h"]), wave, p["h"], nz=nz, dx=dx, dt=dt, endTime=endTime,
-             tStat=tStat, film=0.005, brk=brk, stations=[], gauge_dx=0.05, zones=zones, nh_extra=extra,
+             tStat=tStat, film=0.005, brk=brk, stations=[], gauge_dx=gauge_dx, zones=zones,
+             nh_extra=extra + nh_more,
              meta=f"test hieu\nTp {p['T']:g}\nHm0 {p['H']:g}\n")
 
 

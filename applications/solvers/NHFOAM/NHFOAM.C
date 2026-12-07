@@ -71,6 +71,7 @@ Description
 #include "bottomMotion.H"
 #include "interfacePressure.H"
 #include "wettingDrying.H"
+#include "resistanceTurbulence.H"
 #include "calculatedFvPatchFields.H"
 #include "fixedFluxPressureFvPatchScalarField.H"
 #include "localMin.H"

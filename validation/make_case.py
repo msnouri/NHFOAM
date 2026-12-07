@@ -181,11 +181,14 @@ boundaryField
 
 def rans_files(case, model="kOmegaLF", k0=1e-7, omega0=1.0, coeffs="",
                walls=("left", "right"), empty=True, noslip_bottom=True,
-               conv_turb="Gauss limitedLinear 1"):
+               conv_turb="Gauss limitedLinear 1", eps0=None):
     """RAS turbulence (default: the stabilised k-omega model kOmegaLF of
     libNHFOAMturbulenceModels).  The bottom gets wall functions and, with
     noslip_bottom, a no-slip velocity (then switch the quadratic bottom
-    friction off): the wall function supplies the bed shear stress."""
+    friction off): the wall function supplies the bed shear stress.  A
+    k-epsilon model (model name with 'Epsilon') gets an epsilon field,
+    eps0 (default 0.09 k0 omega0), in place of omega."""
+    second = "epsilon" if "Epsilon" in model else "omega"
     write(case, "constant/turbulenceProperties", "dictionary", f"""
 simulationType  RAS;
 
@@ -223,9 +226,15 @@ boundaryField
     field("k", "[0 2 -2 0 0 0 0]", k0,
           f"type kqRWallFunction; value uniform {k0:g};",
           "type zeroGradient;", "type zeroGradient;")
-    field("omega", "[0 0 -1 0 0 0 0]", omega0,
-          f"type omegaWallFunction; value uniform {omega0:g};",
-          "type zeroGradient;", "type zeroGradient;")
+    if second == "omega":
+        field("omega", "[0 0 -1 0 0 0 0]", omega0,
+              f"type omegaWallFunction; value uniform {omega0:g};",
+              "type zeroGradient;", "type zeroGradient;")
+    else:
+        e0 = 0.09 * k0 * omega0 if eps0 is None else eps0
+        field("epsilon", "[0 2 -3 0 0 0 0]", e0,
+              f"type epsilonWallFunction; value uniform {e0:g};",
+              "type zeroGradient;", "type zeroGradient;")
     field("nut", "[0 2 -1 0 0 0 0]", 0.0,
           "type nutkWallFunction; value uniform 0;",
           "type calculated; value uniform 0;",
@@ -242,7 +251,7 @@ boundaryField
         "    div((nuEff*dev2(T(grad(U))))) Gauss linear;",
         "    div((nuEff*dev2(T(grad(U))))) Gauss linear;\n"
         f"    div(phi,k)      {conv_turb};\n"
-        f"    div(phi,omega)  {conv_turb};", 1)
+        f"    {('div(phi,' + second + ')').ljust(15)} {conv_turb};", 1)
     sch = sch.rstrip()
     k = sch.rfind("\n//")
     sch = (sch[:k] + "\n\nwallDist\n{\n    method          meshWave;\n}\n"
@@ -251,7 +260,7 @@ boundaryField
     sol = open(os.path.join(case, "system/fvSolution")).read()
     sol = sol.replace(
         '    "(U|UFinal)"',
-        '    "(k|omega)(Final)?"\n    {\n        solver          smoothSolver;\n'
+        f'    "(k|{second})(Final)?"\n    {{\n        solver          smoothSolver;\n'
         '        smoother        symGaussSeidel;\n        tolerance       1e-12;\n'
         '        relTol          0;\n    }\n\n    "(U|UFinal)"', 1)
     open(os.path.join(case, "system/fvSolution"), "w").write(sol)

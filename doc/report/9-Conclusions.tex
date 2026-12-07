@@ -317,10 +317,15 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         is 17--24\% below the formulas. The force has no friction part
         and has not been tested for waves that break at the wall.
   \item \textbf{Vegetation and porous structures}
-        (Section~\ref{sec:resistance}). Stems are rigid, stems and stones
-        produce no turbulence, and the drag coefficient has to be given.
-        Waves that break over a submerged rubble breakwater are 19\% low
-        behind it with the breaking model.
+        (Section~\ref{sec:resistance}). Stems are rigid and the drag
+        coefficient has to be given. The turbulence of stems needs
+        $C_{f\varepsilon} = 1.85$ with the linear models of OpenFOAM, and
+        $k$--$\varepsilon$ blew up under waves breaking over a submerged
+        breakwater. Behind that breakwater the waves are 0.59~$H_i$ with
+        the default breaking set and 0.65 with \code{persistence crest}
+        against a measured 0.75; twenty layers keep the height behind but
+        break too late on the crest. Behind the 3D porous block the
+        highest crests are 10--19\% high.
   \item \textbf{Stratified flows} (Section~\ref{sec:stratified}). The
         equation of state is a sum of linear and quadratic terms of the
         scalars, no case with measured temperature has been run, and
@@ -366,8 +371,9 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         default, the blended convection scheme of Section~\ref{sec:loss}
         in the breaking tests, in 3D and on unstructured meshes, and a
         time scheme that damps short waves less;
-  \item a canopy turbulence closure and the 3D porous tests of
-        \citet{ma2014};
+  \item the fall of the waves over a submerged breakwater and the
+        height behind it with one breaking set, the crests behind the 3D
+        porous block, and the vortex test of \citet{ma2014};
   \item overtopping and run-up against measurements, and forces of bores
         on walls against flume tests;
   \item the landslide: the measured motion of the slide in its first

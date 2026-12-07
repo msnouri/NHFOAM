@@ -1639,6 +1639,16 @@ volScalarField rhoPrime
 //                                   //   velocity only, as on upright stems
 //             area      1.6e-6;     // cross-section of a stem
 //                                   //   (default pi diameter^2/4)
+//             Cfk       1;          // with a k-epsilon or k-omega model:
+//             Cfe       1.85;       //   the work of the drag Pv = b|U|^3
+//                                   //   makes turbulence, Cfk Pv in the k
+//                                   //   and Cfe eps/k Pv in the epsilon
+//                                   //   equation (Ma et al. 2013); Cfk 0:
+//                                   //   none.  Cfe 1.85 fits the channel
+//                                   //   runs of Shimizu & Tsujimoto with
+//                                   //   the linear models of OpenFOAM
+//                                   //   (README 6.35; Lopez & Garcia and
+//                                   //   Ma et al. had 1.33)
 //         }
 //     }
 //
@@ -1658,6 +1668,13 @@ volScalarField rhoPrime
 //             KC        0;          // Keulegan-Carpenter number, or
 //             period    0;          //   KC = |U| period/(n D50); 0: none
 //             // linear 0.5; quadratic 20;   // a [1/s] and b [1/m] given
+//             turbulence yes;       // with a k-epsilon or k-omega model:
+//                                   //   k and eps tend to k_inf and
+//                                   //   eps_inf of the pores (Nakayama &
+//                                   //   Kuwahara 1999, Hsu et al. 2002):
+//             kInf      3.7;        //   k_inf = kInf (1-n)/sqrt(n) |U|^2
+//             epsInf    39;         //   eps_inf = epsInf (1-n)^2.5/n
+//                                   //             |U|^3/D50 (needs D50)
 //         }
 //     }
 //
@@ -1676,6 +1693,9 @@ struct resistanceRegion
     scalar period;
     scalar bKC;         // quadratic part that carries (1 + 7.5/KC)
     bool horizontal;    // drag on the horizontal velocity only
+    scalar Cfk, Cfe;    // turbulence of the stems
+    scalar kInfC;       // turbulence of the pores: k_inf/|U|^2
+    scalar epsInfC;     //   and eps_inf/|U|^3 (0: none)
 };
 
 DynamicList<resistanceRegion> resRegions;
@@ -1716,6 +1736,10 @@ DynamicList<resistanceRegion> resRegions;
             r.period = 0;
             r.bKC = 0;
             r.horizontal = !d.getOrDefault<bool>("vertical", false);
+            r.Cfk = d.getOrDefault<scalar>("Cfk", 1);
+            r.Cfe = d.getOrDefault<scalar>("Cfe", 1.85);
+            r.kInfC = 0;
+            r.epsInfC = 0;
 
             Info<< "Vegetation " << name << ": drag " << r.b
                 << " 1/m" << (r.horizontal ? " (horizontal)" : "")
@@ -1770,6 +1794,21 @@ DynamicList<resistanceRegion> resRegions;
             r.period = 0;
             r.bKC = 0;
             r.horizontal = false;
+            r.Cfk = 0;
+            r.Cfe = 0;
+            r.kInfC = 0;
+            r.epsInfC = 0;
+
+            if (d.getOrDefault<bool>("turbulence", true) && d.found("D50"))
+            {
+                const scalar D50 = d.get<scalar>("D50");
+                r.kInfC =
+                    d.getOrDefault<scalar>("kInf", 3.7)
+                   *(1 - r.n)/Foam::sqrt(r.n);
+                r.epsInfC =
+                    d.getOrDefault<scalar>("epsInf", 39)
+                   *Foam::pow(1 - r.n, 2.5)/r.n/D50;
+            }
 
             if (d.found("linear") || d.found("quadratic"))
             {
@@ -1862,6 +1901,66 @@ volScalarField resFraction
 );
 
 scalarField colStorage(columns.nColumns(), 1);
+
+// Turbulence of stems and stones (updateResistance.H): sources of the k and
+// epsilon (or omega) equations of a RAS model, through the fvOption
+// resistanceTurbulence
+volScalarField::Internal resTurbSk
+(
+    IOobject("resTurbSk", runTime.timeName(), mesh),
+    mesh,
+    dimensionedScalar("zero", sqr(dimVelocity)/dimTime, 0)
+);
+
+volScalarField::Internal resTurbSeLin
+(
+    IOobject("resTurbSeLin", runTime.timeName(), mesh),
+    mesh,
+    dimensionedScalar("zero", sqr(dimVelocity)/dimTime, 0)
+);
+
+volScalarField::Internal resTurbSeAbs
+(
+    IOobject("resTurbSeAbs", runTime.timeName(), mesh),
+    mesh,
+    dimensionedScalar("zero", sqr(dimVelocity)/sqr(dimTime), 0)
+);
+
+bool resTurbOn = false;
+{
+    bool any = false;
+    for (const resistanceRegion& r : resRegions)
+    {
+        any = any || r.Cfk > 0 || r.Cfe > 0 || r.epsInfC > 0;
+    }
+
+    if
+    (
+        any
+     && mesh.foundObject<volScalarField>("k")
+     && (
+            mesh.foundObject<volScalarField>("epsilon")
+         || mesh.foundObject<volScalarField>("omega")
+        )
+    )
+    {
+        resTurbOn = true;
+        static_cast<PtrList<fv::option>&>(fvOptions).append
+        (
+            new fv::resistanceTurbulence
+            (
+                "resistanceTurbulence",
+                mesh,
+                resTurbSk,
+                resTurbSeLin,
+                resTurbSeAbs
+            )
+        );
+        Info<< "Turbulence of the stems and stones in the k and "
+            << (mesh.foundObject<volScalarField>("omega") ? "omega" : "epsilon")
+            << " equations" << nl << endl;
+    }
+}
 
 // Time averages from timeStart on (endTimeStep.H), written with the fields:
 //     averaging { timeStart 95; fields (k); }

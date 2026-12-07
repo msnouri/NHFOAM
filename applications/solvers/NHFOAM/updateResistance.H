@@ -22,6 +22,13 @@
     I = 0;
     f = 0;
 
+    scalarField& tSk = resTurbSk.field();
+    scalarField& tSeLin = resTurbSeLin.field();
+    scalarField& tSeAbs = resTurbSeAbs.field();
+    tSk = 0;
+    tSeLin = 0;
+    tSeAbs = 0;
+
     forAll(C, celli)
     {
         const label coli = cellCol[celli];
@@ -99,6 +106,32 @@
             I[celli] += share*r.I;
             f[celli] = min(f[celli] + share, scalar(1));
             solid[celli] += share*(1 - r.n);
+
+            if (resTurbOn)
+            {
+                const scalar magU = mag(U[celli]);
+
+                if (r.Cfk > 0 || r.Cfe > 0)
+                {
+                    // Work of the quadratic drag on the stems
+                    const scalar uD =
+                        r.horizontal
+                      ? mag(U[celli] - (U[celli] & up)*up)
+                      : magU;
+                    const scalar Pv = share*bq*pow3(uD);
+                    tSk[celli] += r.Cfk*Pv;
+                    tSeLin[celli] += r.Cfe*Pv;
+                }
+
+                if (r.epsInfC > 0)
+                {
+                    const scalar kInf = r.kInfC*sqr(magU);
+                    const scalar epsInf = r.epsInfC*pow3(magU);
+                    tSk[celli] += share*epsInf;
+                    tSeAbs[celli] +=
+                        share*1.92*sqr(epsInf)/max(kInf, scalar(1e-12));
+                }
+            }
         }
     }
 

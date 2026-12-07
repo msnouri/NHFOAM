@@ -401,3 +401,11 @@ python3 plot_swash_flumes.py boers $OUT/default_boers.png $DF L1:"NHFOAM, 1 laye
     L2_def:"NHFOAM, 2 layers, default, second-order generation"
 # test B of Haller et al. (2002) (haller.py <dir>; <dir>/haller_B/Allrun)
 python3 plot_haller.py $OUT/swash_haller.png $OUT/swash_haller_currents.png ${HA:-/home/claude/runs_h}/haller_B
+# turbulence of stems and stones (README 6.35): canopy.py build $CAN,
+# lara_block.py build $LARA/rans (turbulence=True), breakwater.py build $BW;
+# measurements and NHWAVE curves read from Ma et al. (2013, 2014) by
+# digitize_ma2013_2014.py into $DMA
+DMA=${DMA:-/home/claude/data_ma}
+python3 canopy.py plot $OUT/canopy_channel.png ${CAN:-/home/claude/runs_can} $DMA
+python3 lara_block.py plot $OUT/lara_block.png ${LARA:-/home/claude/runs_lara}/rans $DMA
+python3 breakwater.py plot $OUT/breakwater_breaking.png ${BW:-/home/claude/runs_bw}

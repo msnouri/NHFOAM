@@ -9,7 +9,9 @@ usage: regression.py [--update] [--np N] [--keep] <workDir> [case ...]
 
 Each case writes a fingerprint: for up to 8 gauges the elevation at the end
 and its maximum and minimum over the run, the shoreline (wetting and drying
-runs) and the water volume change of closed runs.  A case passes when every
+runs), the water volume change of closed runs, and the mean, spread and
+range of the scalar fields S, C, bedChange, k and nut where a case writes
+them.  A case passes when every
 number is within its absolute tolerance of the reference.  On one machine
 the runs repeat to round-off; the tolerances allow for other compilers and
 platforms, and are wide for the breaking cases, where the on/off breaking
@@ -121,6 +123,21 @@ def c_por(case):
                                       endTime=40.0, tStat=30.0))
 
 
+def c_canopy(case):
+    # channel flow through submerged stems with k-epsilon and the canopy
+    # terms (README 6.35, run R31), shortened
+    import canopy
+    canopy.build(case, "R31", endTime=10.0, dt=0.01)
+    set_dict(case, "system/controlDict", "writeInterval", 1000)
+
+
+def c_porke(case):
+    # long waves through a porous block with k-epsilon and the turbulence
+    # of the pores (README 6.35)
+    c_por(case)
+    mc.rans_files(case, model="kEpsilon", k0=1e-6, omega0=1.0, noslip_bottom=False)
+
+
 def c_lock(case):
     # lock exchange with salinity, buoyancy and the Smagorinsky model (README 5.13), shortened
     import stratified
@@ -216,6 +233,8 @@ CASES = {
     "tkq": (c_tkq, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
+    "canopy": (c_canopy, 1e-6),
+    "porke": (c_porke, 1e-6),
     "lock": (c_lock, 1e-6),
     "twoscal": (c_twoscal, 1e-6),
     "current": (c_current, 1e-6),
@@ -282,7 +301,7 @@ def fingerprint(case):
         s = np.loadtxt(sf, comments="#", ndmin=2)
         out["shore_max"] = float(s[:, 2].max())
         out["shore_end"] = float(s[-1, 2])
-    for name in ("S", "C", "bedChange"):
+    for name in ("S", "C", "bedChange", "k", "nut"):
         times = [d for d in os.listdir(case) if re.fullmatch(r"[0-9.]+", d) and float(d) > 0
                  and os.path.exists(os.path.join(case, d, name))]
         if times:

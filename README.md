@@ -368,7 +368,7 @@ This builds:
 
 | target | what |
 |---|---|
-| `libNHFOAM` | σ-column structure, mesh motion, the interface pressure matrix and the `sigmaColumn` preconditioner, wave theories (linear, irregular, stream function, measured time series), relaxation zones, seabed motion, the conditions `nhMovingSlipVelocity` and `nhWaveVelocity` (boundary wavemaker) |
+| `libNHFOAM` | σ-column structure, mesh motion, the interface pressure matrix and the `sigmaColumn` preconditioner, wave theories (linear, irregular, stream function, measured time series), relaxation zones, seabed motion, the conditions `nhMovingSlipVelocity` and `nhWaveVelocity` (boundary wavemaker), the source `resistanceTurbulence` (turbulence of stems and stones in a RAS model) |
 | `libNHFOAMturbulenceModels` | `kOmegaLF`: k–ω (Wilcox 2006) with the stabilisation of Larsen & Fuhrman (2018) |
 | `NHFOAM` | the solver |
 | `nhSetWaves` | initial conditions: `standing`, `solitary`, `linear`, `circularMode` |
@@ -379,11 +379,11 @@ versions are used (the turbulence model follows the v1912 template of
 OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs twenty-seven short cases (about
+*Tests.* `validation/regression.py <workDir>` runs twenty-nine short cases (about
 5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32 and with the mass flux of the roller of 6.34, the k–ω model, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32 and with the mass flux of the roller of 6.34, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -693,6 +693,9 @@ vegetation                   // rigid stems: drag and inertia on the flow
                              //   (default pi diameter^2/4)
         vertical  no;        // drag on the vertical velocity too, as
                              //   NHWAVE has it (default: horizontal only)
+        Cfk       1;         // with a k-epsilon or k-omega model: the
+        Cfe       1.85;      //   work of the drag makes turbulence
+                             //   (defaults; Cfk 0: none; 6.35)
     }
 }
 
@@ -713,6 +716,9 @@ porosity                     // rubble: U is the filter velocity
         KC        0;         // Keulegan-Carpenter number; or
         period    0;         //   wave period, KC = |U| period/(n D50)
         // linear 0.5; quadratic 20;   // or a [1/s] and b [1/m] directly
+        turbulence yes;      // with a k-epsilon or k-omega model: the
+        kInf      3.7;       //   turbulence of the pores (defaults;
+        epsInf    39;        //   needs D50; 6.35)
     }
 }
 
@@ -916,8 +922,19 @@ the pores) and, after Van Gent (1995),
 
 Where the free surface is inside a porous structure it moves with
 n ∂η/∂t, n being the porosity of the top cell, so that the water volume
-in the pores is conserved. The convective term is not divided by n², and
-there is no turbulence production by stems or stones. The field
+in the pores is conserved. The convective term is not divided by n².
+
+With a k–ε or k–ω model the stems and stones also make turbulence, through
+sources that the solver adds to the k and ε (or ω) equations of the model
+(the fvOption `resistanceTurbulence` of libNHFOAM). Stems turn the work of
+their drag P_v = b|U|³ into turbulence, C_fk P_v in the k equation and
+C_fε (ε/k) P_v in the ε equation (López & García 2001; Ma et al. 2013),
+with C_fk = 1 and C_fε = 1.85 by default (6.35). Stones hold k and ε at
+the values of a uniform flow through the pores, k∞ = 3.7 (1−n)/√n |U|²
+and ε∞ = 39 (1−n)^2.5/n |U|³/D50 (Nakayama & Kuwahara 1999; Hsu et al.
+2002), through ε∞ in the k and C₂ ε∞²/k∞ in the ε equation, as in Ma et
+al. (2014). A k–ω model gets the same sources through ω = ε/(C_μ k). The
+field
 `resistance` (the share of each cell inside the regions) is written with
 the other fields. Section 5.12 has the tests.
 
@@ -1669,7 +1686,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): twenty-seven
+- **Regression suite** (`validation/regression.py`, section 2): twenty-nine
   short cases against stored references; the parallel runs of its five
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34) match the serial ones to 2·10⁻⁷ m, the restarted runs
@@ -1904,7 +1921,9 @@ pores counted with their porosity, stays at 0.07046 m² to the five
 digits printed. Section 6.20 compares the test of Liu et al. (1999) with
 the measured surface profiles.
 
-The regression suite has a short case of each kind (`veg`, `por`).
+The regression suite has a short case of each kind (`veg`, `por`), and
+one of each with k–ε and the turbulence of stems and pores (`canopy`,
+`porke`; 6.35).
 
 ### 5.13 Density stratification
 
@@ -2103,6 +2122,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the loss of irregular waves on the way: TVD limiter, time scheme and a blended convection scheme (NHFOAM only) | SWASH's tutorial 3 scaled to a flume, Ting & Kirby (1994), Battjes & Janssen (1978) | 6.18 |
 | run-up and overtopping of a dike against the design formulas (NHFOAM only) | the Petten foreshore of Van Gent & Doorn (2000), Van Gent (2001), EurOtop (2018) | 6.19 |
 | vegetation and porous structures against measurements and the NHWAVE curves of the papers | Dubi & Tørum (1997), Løvås & Tørum (2001), Liu et al. (1999), Hieu & Tanimoto (2006); Ma et al. (2013, 2014) | 6.20 |
+| turbulence of stems and stones: channel flow through stems, a solitary wave at a 3D porous block, breaking over a submerged breakwater | Shimizu & Tsujimoto (1994), Lara et al. (2012), Hieu & Tanimoto (2006); Ma et al. (2013, 2014) | 6.35 |
 | large-eddy simulation of a stratified shear flow in a vertical plane, against the numbers of the paper | Zhou et al. (2017) | 6.21 |
 | a steady current past a submerged island, and one-way nesting in FUNWAVE-TVD on a laboratory beach and in Hilo Harbor | Lloyd & Stansby (1997), Mase & Kirby (1992), Zhang et al. (2017) | 6.22, 6.23 |
 | suspended load and concentrations over a loose bed and the migration of three trenches, with the closures van Rijn used | van Rijn (1986, 1987), points digitized for ANUGA, concentrations read from the paper | 6.24 |
@@ -3866,12 +3886,12 @@ wave height along the flume has an rms difference of 0.069 H_i (NHWAVE
 crest. Without it (TVD convection alone) the height behind is 0.68 H_i
 with ten layers and 0.80 with twenty.
 
-**Not run.** The open-channel flow through stems of Ma et al. (2013)
-needs their k–ε closure with canopy terms. The 3D solitary wave at a
-porous block (Lara et al. 2012) has 3.8 million cells in the paper. The
-solitary wave over a block of spheres (Wu & Hsiao 2013) is compared
-through velocities in a shed vortex, which needs a turbulence closure in
-the pores.
+**Run later (6.35).** The open-channel flow through stems and the 3D
+solitary wave at a porous block (Lara et al. 2012) are in 6.35, with the
+turbulence of the stems and of the pores. Not run: the solitary wave over
+a block of spheres (Wu & Hsiao 2013), which is compared through the
+velocities and the turbulence of a vortex shed from the block and needs
+columns of 2 mm.
 
 ### 6.21 Large-eddy simulation of a stratified shear flow: Zhou et al. (2017)
 
@@ -5505,6 +5525,178 @@ set, and with five and ten layers it shares the early breaking of 6.32. It
 was tested on these two beaches with regular waves only, and the options
 stay off by default.
 
+### 6.35 Turbulence of stems and stones: a canopy closure, the 3D porous block of Lara et al. (2012), and breaking over a submerged breakwater
+
+Sections 5.12 and 6.20 had the drag and inertia of stems and rubble but
+no turbulence made by them. With a k–ε or k–ω model the solver now adds
+the turbulence of the stems and of the pores to the k and ε (or ω)
+equations (section 3, `Cfk` and `Cfe` of a vegetation region, `turbulence`
+of a porosity region). Three tests follow, a channel flow through
+submerged stems, the 3D porous block that 6.20 left out, and the
+breakwater of 6.20 again.
+
+**Open-channel flow through submerged stems** (Shimizu & Tsujimoto 1994;
+Ma et al. 2013, section 5). Wooden cylinders of 1 mm, λ = 0.1 cm⁻¹
+frontal area per volume, 4.1 cm high, C_D = 1.2, in 6.31 cm (R31) and
+7.47 cm (R32) of water, with depth-averaged velocities u₀ of 11.21 and
+13.87 cm/s and energy slopes of 1.63·10⁻³ and 2.13·10⁻³. A periodic
+column of 16 cells of 2 cm and 50 layers, the k–ε model of OpenFOAM, wall
+functions at the bed and 180 s to a steady state (`validation/canopy.py`,
+1–2 min a run). The measured profiles and the NHWAVE curves are read from
+Figs. 1 and 4 of Ma et al. (2013).
+
+Driven by g S with the reported slope, R31 reached a depth-averaged
+velocity of 6.7 cm/s instead of 11.21 cm/s. The measured profiles do not
+balance that slope. The measured stress at the top of the canopy,
+0.058 u₀², equals g S (h − h_v) only for S ≈ 3.4·10⁻³, and the drag
+½ C_D λ u² of the measured velocities in the canopy needs about the same.
+The runs are therefore driven to the measured u₀ (`meanVelocityForce`),
+which the agreement of the NHWAVE profiles with the data implies Ma et al.
+did as well, and the pressure gradient this takes is reported as a slope.
+
+| run | closure | slope needed [10⁻³] | rms of u/u₀ (mean) | rms of −u′w′/u₀² (mean) | peak of −u′w′/u₀² (measured) |
+|---|---|---|---|---|---|
+| R31 | k–ε, C_fε = 1.85 | 2.97 | 0.081 (−0.066) | 0.0067 (−0.0038) | 0.049 (0.058) |
+| R31 | k–ε, C_fε = 1.33 | 4.42 | 0.255 (−0.078) | 0.0166 (+0.0155) | 0.074 |
+| R31 | k–ε, no canopy terms | 4.06 | 0.208 (−0.070) | 0.0105 (+0.0094) | 0.068 |
+| R31 | k–ω SST, C_fε = 1.85 | 3.03 | 0.084 (−0.065) | 0.0063 (−0.0035) | 0.050 |
+| R31 | NHWAVE, C_fε = 1.28 | | 0.049 | 0.0044 | |
+| R32 | k–ε, C_fε = 1.85 | 3.02 | 0.083 (−0.061) | 0.0087 (+0.0076) | 0.050 (0.046) |
+| R32 | k–ε, C_fε = 1.33 | 4.91 | 0.259 (−0.069) | 0.0324 (+0.0304) | 0.082 |
+| R32 | k–ε, no canopy terms | 4.52 | 0.227 (−0.065) | 0.0267 (+0.0248) | 0.076 |
+| R32 | k–ω SST, C_fε = 1.85 | 3.04 | 0.085 (−0.061) | 0.0089 (+0.0076) | 0.051 |
+| R32 | NHWAVE, C_fε = 1.33 | | 0.154 | 0.0054 | |
+
+![canopy channel](doc/figures/canopy_channel.png)
+
+*Mean velocity and Reynolds stress through submerged stems, runs R31 and
+R32 of Shimizu & Tsujimoto (1994). Circles: measured. Dashed: NHWAVE (Ma
+et al. 2013). Horizontal line: top of the canopy.*
+
+With C_fε = 1.33, the value of López & García (2001) that Ma et al. used,
+the eddy viscosity reached 7.8·10⁻⁴ m²/s (NHWAVE 1.4·10⁻⁴ m²/s), the
+velocity profile came out nearly uniform and the stress 1.3 to 1.8 times
+the measured one, worse than without canopy terms. In a uniform canopy
+the two sources balance only for C_fε = C₂ C_fk = 1.92. With a smaller
+ratio k grows until diffusion carries it out of the canopy, with a larger
+one it dies away. Over C_fε = 1.33 to 2.3, R31 fitted best at 1.8 (rms
+0.106 u₀ and 0.0044 u₀²) and R32 at 1.92 (0.081 u₀ and 0.0045 u₀²). At
+2.05 the turbulence of the canopy died out and the peak stress fell to
+0.012–0.017 u₀². 1.85 is the default. The velocity errors are mostly the
+mean offset. The measured profiles average 1.066 u₀ over the depth, and
+the rms difference about that offset is 0.047 u₀ (R31) and 0.056 u₀
+(R32). Ma et al. used the nonlinear k–ε model of Lin & Liu (1998), which
+fitted with 1.28 and 1.33, and OpenFOAM's linear model needs the larger
+value. k–ω SST, with the sources converted to ω, came within 0.003 u₀ and
+0.0005 u₀² of k–ε. Even with the canopy terms the runs needed 1.8 (R31)
+and 1.4 (R32) times the reported slope.
+
+**A solitary wave at a porous block in a basin** (Lara et al. 2012; Ma et
+al. 2014, section 5.2). A basin of 17.8 × 8.6 m with 0.4 m of water and a
+flat bed. A block of rubble 0.5 m wide and 4.0 m long (n = 0.51, D50 =
+15 mm, α = 200, β = 1.1) stands against one side wall with its seaward
+face 10.5 m from the paddle and reaches above the water. A solitary wave
+of 9 cm. Ma et al. used columns of 2 cm and ten layers (3.8 million
+cells, 352 CPU hours). Here columns of 5 cm and four layers (245 000
+cells), 25 min on two cores for 17.5 s, the exact solitary wave placed in
+the basin with its crest at x = 3 m, walls on all sides
+(`validation/lara_block.py`). The gauge records are read from Figs. 4 and
+5 of Ma et al. (2014). Their Fig. 3 is a raster image. The gauge circles,
+located by image processing, lie within 3 cm of a 0.5 m grid, which is
+taken as the layout. One time shift puts the crest at gauge 1 at its
+measured time.
+
+Gauge 15 is drawn at x = 9.5 m, beside gauges 3 and 4, but its measured
+crest and the NHWAVE crest arrive 0.64 s after theirs. At the speed of the
+wave that is 1.4 m further on, and the comparison uses x = 11.0 m. Its
+second crest still comes 1.6 s earlier than the measured one and the
+NHWAVE one, so the position of that gauge remains uncertain.
+
+| gauge | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| rms, t < 9 s: NHFOAM [cm] | 0.52 | 0.46 | 0.67 | 0.52 | 0.50 | 0.32 | 0.15 | 0.21 | 0.57 | 0.57 | 0.42 | 0.16 | 0.19 | 0.41 | 0.51 |
+| NHWAVE [cm] | 0.27 | 0.50 | 0.32 | 0.53 | 0.38 | 0.59 | 0.29 | 0.22 | 0.66 | 0.56 | 0.45 | 0.56 | 0.42 | 0.84 | 0.30 |
+| rms, 0–20 s: NHFOAM [cm] | 1.40 | 0.55 | 0.59 | 0.71 | 0.88 | 1.24 | 1.49 | 1.12 | 0.79 | 1.10 | 0.98 | 0.90 | 1.22 | 1.45 | 2.25 |
+| NHWAVE [cm] | 1.30 | 0.54 | 0.38 | 0.68 | 0.80 | 1.14 | 1.24 | 0.93 | 0.58 | 0.63 | 0.70 | 0.87 | 1.03 | 1.39 | 1.40 |
+
+![porous block](doc/figures/lara_block.png)
+
+*Surface elevation at the 15 gauges (x, y in m) around the porous block of
+Lara et al. (2012). Black: measured. Dashed: NHWAVE (Ma et al. 2014).
+Blue: NHFOAM with k–ε and the turbulence of the pores.*
+
+Over the first passage of the wave (t < 9 s) the mean rms difference was
+0.41 cm (NHWAVE 0.46 cm), and NHFOAM was closer to the measurement at 10
+of the 15 gauges. The crest in front of the block (gauge 5, 10.15 cm) and
+beside its end (gauge 6, 8.68 cm against 8.58 cm) came out within 0.1 cm.
+Over the whole 20 s the mean was 1.11 cm (NHWAVE 0.91 cm). The waves
+reflected by the end wall arrive at gauges 1, 7 and 14 0.66, 0.60 and
+0.31 s before the measured ones, as in NHWAVE (within 0.04 s), the phase
+lag that Ma et al. and Higuera et al. (2014) put down to the geometry and
+the positions in the basin. Behind the block the highest crests, those near 12–13 s, came
+out 0.6 to 1.6 cm (10–19%) above the measured ones and 0.2 to 1.0 cm above
+NHWAVE (gauges 7–11 and 13). The same run without a turbulence model
+differed from the k–ε run by at most 1.1 mm at any gauge, so the turbulence
+of the pores changes the flow in the block, not the waves around it.
+
+**Breaking over a submerged breakwater** (Hieu & Tanimoto 2006; 6.20).
+The flume of 6.20 (H = 9.2 cm, T = 1.6 s, h = 0.376 m, a rubble
+breakwater 0.33 m high with 4.6 cm of water over its crest, Δx = 2 cm),
+run with the breaking options and turbulence models of the solver
+(`validation/breakwater.py`, 9 min a run with ten layers). Behind the
+breakwater (x/L > 0.3) the measured height is 0.752 H_i, and NHWAVE had 0.678.
+
+| run | rms of H/H_i (mean) | H/H_i behind | mean rms at the six gauges [mm] |
+|---|---|---|---|
+| `persistence wave` (the default), 10 layers | 0.080 (−0.051) | 0.587 | 16.9 |
+| the default with k–ω and the turbulence of the pores | 0.083 (−0.053) | 0.581 | 16.9 |
+| `persistence threshold` (the set of 6.7) | 0.061 (−0.006) | 0.660 | 17.6 |
+| `persistence crest` (SWASH's rule) | 0.054 (−0.020) | 0.646 | 17.5 |
+| `model HFA`, `persistence crest` | 0.059 (−0.029) | 0.631 | 17.4 |
+| `persistence crest`, blended convection (6.26) | 0.057 (−0.024) | 0.638 | 17.5 |
+| `persistence crest`, 20 layers | 0.090 (+0.038) | 0.739 | 18.5 |
+| no breaking model | 0.076 (+0.011) | 0.680 | 17.5 |
+| k–ω and the turbulence of the pores, no breaking model | 0.076 (+0.010) | 0.678 | 17.5 |
+| `onset kinematic` | 0.505 (−0.496) | 0.209 | 20.0 |
+| NHWAVE (40 layers) | 0.060 | 0.678 | |
+
+![breakwater](doc/figures/breakwater_breaking.png)
+
+*Wave height along the flume of Hieu & Tanimoto (2006) with breaking
+options and turbulence models. Circles: measured. Dashed: NHWAVE (Ma et
+al. 2014). Grey: position of the breakwater.*
+
+All runs put the height over the crest at 1.30–1.36 H_i (measured 1.31 to
+1.34) and fit the gauges equally well. The mean of about 17 mm comes from
+the two gauges of 6.20 that are 0.29 s out of phase. They differ behind
+the crest. The default keeps a broken wave hydrostatic from its front to
+the next one (`persistence wave`, 6.14), and over the deep water behind
+the breakwater that lost a further 0.06 to 0.09 H_i against
+`persistence crest`, which stops breaking in a column once the crest has
+passed. With that rule the rms along the flume fell from 0.080 to 0.054 H_i (NHWAVE
+0.060), and the height behind rose from 0.587 to 0.646 H_i. With ten
+layers the waves still lost height from x/L = 0.3 on, to 0.62–0.65 H_i at
+the end, while the measured height stayed at 0.73–0.77 H_i, and the run
+without any breaking model lost it as well (0.68 to 0.65). With twenty
+layers that loss went away (0.74 to 0.81 H_i at the end, 0.739 on average
+behind), but the waves broke later on the crest and kept 0.98 H_i to
+x/L = 0.11, where the measured height had fallen to 0.86, so the rms along
+the flume rose to 0.090. The blended convection scheme changed the height
+behind by less than 0.01. No single run reproduced both the fall over the
+crest and the height behind it, and the best overall was `persistence crest`
+with ten layers.
+
+The turbulence of the pores changed the height behind by 0.006 H_i, so what
+passes the breakwater is set by the breaking over the crest, not by the
+turbulence in the stones. k–ε blew up at 9.7 s, with and without the
+breaking model (k and ε grew without bound under the steep fronts), and these
+runs use the stabilised k–ω model `kOmegaLF` (Larsen & Fuhrman 2018), which
+takes the sources through ω. With the kinematic onset the waves started
+to break at the wavemaker. In the partial standing wave in front of the
+breakwater the surface velocity at a crest exceeds 0.85 of the crest
+speed found from the front faces, so `onset kinematic` does not suit waves
+that a structure reflects.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -5638,15 +5830,21 @@ stay off by default.
   behind the dune is 0.5 to 0.7 of the measured depth, and the result
   rests on the damping of the pick-up at high Shields numbers and on
   its level at the bed. Hindered settling is an option.
-- **Vegetation and porous structures** (5.12, 6.20). Stems are rigid,
-  there is no turbulence production by stems or stones, the convective
-  term in rubble is not divided by n², and the drag coefficient has to
-  be given. Waves that break over a submerged rubble breakwater come out
-  19% low behind it with the breaking model. Steep irregular waves need
-  the blended or the TVD convection scheme. A dam break of 0.35 m onto
-  2 cm of water fails with ten layers on 5 mm columns. Not compared: flow
-  through stems with a canopy turbulence closure, and the 3D and vortex
-  tests of Ma et al. (2014).
+- **Vegetation and porous structures** (5.12, 6.20, 6.35). Stems are
+  rigid, the convective term in rubble is not divided by n², and the drag
+  coefficient has to be given. The turbulence of stems needs C_fε = 1.85
+  with OpenFOAM's linear models (1.8 to 1.92 fitted the two channel runs,
+  and the result changes fast with it), and the channel runs needed 1.4
+  to 1.8 times the reported slope. k–ε blew up under waves breaking over
+  a submerged breakwater; k–ω (`kOmegaLF`) ran. Behind that breakwater
+  the waves come out 0.59 H_i with the default breaking set against a
+  measured 0.75 H_i, 0.65 with `persistence crest` and ten layers, and
+  0.74 with twenty layers, which break too late on the crest. Behind the
+  3D porous block the highest crests come out 10–19% high, and gauge 15
+  of that test is placed from its arrival time. Steep irregular waves
+  need the blended or the TVD convection scheme. A dam break of 0.35 m
+  onto 2 cm of water fails with ten layers on 5 mm columns. Not compared:
+  the vortex shed from a block of spheres (Wu & Hsiao 2013).
 - **Stratified flows** (5.13, 6.21). The equation of state is linear in
   one scalar, the Boussinesq approximation is used, and the scalar is
   explicit in the pressure step (solved after it). The channel
@@ -5745,9 +5943,12 @@ Next:
    linear and quadratic terms, heat exchange through the surface, and a
    measured case with temperature (5.16 and 6.28 have exact answers and a
    comparison of two runs only).
-6. Vegetation and porous structures: a canopy turbulence closure, the 3D
-   porous block of Lara et al. (2012), and breaking over a submerged
-   breakwater.
+6. Vegetation and porous structures (6.35): the fall of the waves over a
+   submerged breakwater and the height behind it with one set (the
+   persistence of breaking over a crest and the loss of ten layers behind
+   it), the crests behind the 3D porous block, the convective term
+   divided by n², flexible stems, and the vortex test of Wu & Hsiao
+   (2013).
 7. Overtopping and run-up against measurements (Van Gent's Petten tests,
    Saville's regular waves, the EurOtop data), and forces of bores on
    walls against flume tests.
@@ -5856,6 +6057,27 @@ Next:
   Eng.* 80, 68–78.
 - Ma, G., Shi, F., Hsiao, S.-C., Wu, Y.-T. (2014). Non-hydrostatic modeling
   of wave interactions with porous structures. *Coastal Eng.* 91, 84–98.
+- Shimizu, Y., Tsujimoto, T. (1994). Numerical analysis of turbulent
+  open-channel flow over a vegetation layer using a k–ε turbulence model.
+  *J. Hydrosci. Hydraul. Eng.* 11(2), 57–67.
+- López, F., García, M.H. (2001). Mean flow and turbulence structure of
+  open-channel flow through non-emergent vegetation. *J. Hydraul. Eng.*
+  127(5), 392–402. doi:10.1061/(ASCE)0733-9429(2001)127:5(392)
+- Lin, P., Liu, P.L.-F. (1998). A numerical study of breaking waves in the
+  surf zone. *J. Fluid Mech.* 359, 239–264. doi:10.1017/S002211209700846X
+- Nakayama, A., Kuwahara, F. (1999). A macroscopic turbulence model for
+  flow in a porous medium. *J. Fluids Eng.* 121(2), 427–433.
+  doi:10.1115/1.2822227
+- Hsu, T.-J., Sakakiyama, T., Liu, P.L.-F. (2002). A numerical model for
+  wave motions and turbulence flows in front of a composite breakwater.
+  *Coastal Eng.* 46(1), 25–50. doi:10.1016/S0378-3839(02)00045-5
+- Lara, J.L., del Jesus, M., Losada, I.J. (2012). Three-dimensional
+  interaction of waves and porous coastal structures. Part II: Experimental
+  validation. *Coastal Eng.* 64, 26–46. doi:10.1016/j.coastaleng.2012.01.009
+- Higuera, P., Lara, J.L., Losada, I.J. (2014). Three-dimensional
+  interaction of waves and porous coastal structures using OpenFOAM. Part
+  II: Application. *Coastal Eng.* 83, 259–270.
+  doi:10.1016/j.coastaleng.2013.09.002
 - Benjamin, T.B. (1968). Gravity currents and related phenomena. *J. Fluid
   Mech.* 31, 209–248.
 - Lloyd, P.M., Stansby, P.K. (1997). Shallow-water flow around model conical

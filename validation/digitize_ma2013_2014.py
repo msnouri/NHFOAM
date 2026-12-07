@@ -20,6 +20,13 @@ written here are not part of the repository.
     hieu_g<k>_{lab,nhwave}.txt          Fig. 18: t, eta at the six gauges
                                         (40 layers)
     hieu_height_{lab,nhwave}.txt        Fig. 19: x/L, H/H_i
+    lara_g<k>_{lab,nhwave}.txt          Figs. 4-5 of 2014: t, eta at the 15
+                                        gauges of the 3D porous block (Lara
+                                        et al. 2012; NHWAVE, 10 layers)
+    st_<run>_{u,uw}_{lab,nhwave}.txt    Figs. 1 (R31) and 4 (R32) of 2013:
+                                        u/u0 or -u'w'/u0^2, z/h (Shimizu &
+                                        Tsujimoto 1994; NHWAVE with
+                                        C_fe = 1.28 for R31, 1.33 for R32)
 
 usage: digitize_ma2013_2014.py <2013.pdf> <2014.pdf> <output directory>
 """
@@ -85,6 +92,59 @@ def vegetation(pdf, out):
                  "x [m], H_m0 [m], no kelp (NHWAVE)")
 
 
+def refit_x(p):
+    """x axis from the tick labels that lie on one line (a superscript in
+    the axis title can pass for a label)."""
+    v = np.array([a for a, _ in p.xticks], float)
+    x = np.array([b for _, b in p.xticks], float)
+    keep = np.ones(len(v), bool)
+    while keep.sum() > 2:
+        c = np.polyfit(x[keep], v[keep], 1)
+        r = np.abs(np.polyval(c, x) - v)
+        r[~keep] = 0
+        if r.max() < 1e-3 * np.ptp(v[keep]):
+            break
+        keep[np.argmax(r)] = False
+    p.ax = np.polyfit(x[keep], v[keep], 1)
+
+
+def channel(pdf, out):
+    for run, page, (iu, iw) in (("R31", 4, (0, 1)), ("R32", 5, (2, 3))):
+        ps = figdig.panels(pdf, page)
+        for q, i in (("u", iu), ("uw", iw)):
+            p = ps[i]
+            refit_x(p)
+            what = "u/u0" if q == "u" else "-u'w'/u0^2"
+            lab = p.circles()
+            save(out, f"st_{run}_{q}_lab.txt", lab[np.argsort(lab[:, 1])],
+                 f"{what}, z/h (Shimizu & Tsujimoto 1994, run {run})")
+            c = curve(p, min_points=20, color=(0, 0, 1))
+            c = c[np.argsort(c[:, 1])]
+            save(out, f"st_{run}_{q}_nhwave.txt", thin(c, 150),
+                 f"{what}, z/h (NHWAVE, Ma et al. 2013)")
+
+
+def refit_y(p):
+    """y axis without the tick positions that carry two labels (a label
+    such as "0. 1" set in two pieces)."""
+    v = np.array([a for a, _ in p.yticks], float)
+    y = np.array([b for _, b in p.yticks], float)
+    _, inv, cnt = np.unique(np.round(y, 1), return_inverse=True, return_counts=True)
+    keep = cnt[inv] == 1
+    p.ay = np.polyfit(y[keep], v[keep], 1)
+
+
+def lara(pdf, out):
+    ps = figdig.panels(pdf, 7)
+    assert len(ps) == 15, len(ps)
+    for k, p in enumerate(ps, 1):
+        refit_y(p)
+        lab = curve(p, solid=False, min_points=30, color=(0, 0, 1))
+        save(out, f"lara_g{k}_lab.txt", by_x(lab), "t [s], eta [m] (Lara et al. 2012, gauge %d)" % k)
+        nh = curve(p, solid=True, min_points=20, color=(1, 0, 0))
+        save(out, f"lara_g{k}_nhwave.txt", thin(by_x(nh), 400), "t [s], eta [m] (NHWAVE, Ma et al. 2014)")
+
+
 def porous(pdf, out):
     for tag, page, n in (("liu25", 5, 12), ("liu35", 6, 6)):
         ps = figdig.panels(pdf, page)
@@ -126,4 +186,6 @@ def porous(pdf, out):
 if __name__ == "__main__":
     os.makedirs(sys.argv[3], exist_ok=True)
     vegetation(sys.argv[1], sys.argv[3])
+    channel(sys.argv[1], sys.argv[3])
     porous(sys.argv[2], sys.argv[3])
+    lara(sys.argv[2], sys.argv[3])

@@ -2186,7 +2186,28 @@ with $\alpha = 200$, $\beta = 1.1$ and $\gamma = 0.34$ as defaults and
 $KC$ the Keulegan--Carpenter number. Where the free surface is inside a
 porous structure it moves with $n\,\partial\eta/\partial t$, so that the
 water volume in the pores is conserved. The convective term is not divided
-by $n^2$, and stems and stones produce no turbulence in the model.
+by $n^2$.
+
+With a $k$--$\varepsilon$ or $k$--$\omega$ model the stems and stones also
+make turbulence, through sources that the solver adds to the equations of
+the model. Stems turn the work of their drag, $P_v = b\,|\mathbf{u}|^3$,
+into turbulence \citep{lopez2001,ma2013veg},
+\begin{equation}
+  \frac{Dk}{Dt} = \ldots + C_{fk} P_v , \qquad
+  \frac{D\varepsilon}{Dt} = \ldots + C_{f\varepsilon}\,\frac{\varepsilon}{k}\,P_v ,
+\end{equation}
+with $C_{fk} = 1$ and $C_{f\varepsilon} = 1.85$ by default. Stones hold
+$k$ and $\varepsilon$ at the values of a uniform flow through the pores
+\citep{nakayama1999,hsu2002},
+\begin{equation}
+  \frac{Dk}{Dt} = \ldots + \varepsilon_\infty , \qquad
+  \frac{D\varepsilon}{Dt} = \ldots + C_2\,\frac{\varepsilon_\infty^2}{k_\infty} ,
+  \qquad
+  k_\infty = 3.7\,\frac{1-n}{\sqrt{n}}\,|\mathbf{u}|^2 , \quad
+  \varepsilon_\infty = 39\,\frac{(1-n)^{5/2}}{n}\,\frac{|\mathbf{u}|^3}{D_{50}} ,
+\end{equation}
+as in \citet{ma2014}. A $k$--$\omega$ model gets the same sources through
+$\omega = \varepsilon/(C_\mu k)$.
 
 The first two tests of this section are against theory
 (\code{validation/resistance.py}, Fig.~\ref{fig:resistance}). The
@@ -2276,9 +2297,7 @@ other two the signal was 0.29 s out of phase, which is not explained, and
 fitted within 3 and 9 mm when shifted. The wave height along the flume had
 an rms difference of 0.069 $H_i$ (NHWAVE 0.060). Behind the breakwater the
 height was 0.61 $H_i$ against a measured 0.75 and 0.68 for NHWAVE, and
-0.68 $H_i$ without the breaking model. The open-channel flow through stems
-\citep{ma2013veg} and the 3D and vortex tests of \citet{ma2014} were not
-run.
+0.68 $H_i$ without the breaking model.
 
 \begin{figure}[!htbp]
 \centering
@@ -2289,6 +2308,141 @@ waves breaking over a submerged rubble breakwater \citep{hieu2006}.
 Bottom: wave height along that flume. Circles: measured; dashed: NHWAVE
 \citep{ma2014}; solid: \NHFOAM.}
 \label{fig:ma-por}
+\end{figure}
+
+\paragraph{Turbulence of stems: channel flow through a canopy.} Runs R31
+and R32 of \citet{shimizu1994} have wooden cylinders of 1 mm,
+$\lambda = 0.1$ cm$^{-1}$ of frontal area per volume and 4.1 cm high in
+6.31 and 7.47 cm of water, with depth-averaged velocities $u_0$ of 11.21
+and 13.87 cm/s, and $C_D = 1.2$ \citep{ma2013veg}. A periodic column of 16
+cells of 2 cm and 50 layers ran with the $k$--$\varepsilon$ model of
+OpenFOAM and wall functions at the bed to a steady state
+(\code{validation/canopy.py}). Driven by $gS$ with the reported energy
+slope, R31 reached 6.7 cm/s instead of 11.21 cm/s. The measured profiles
+do not balance that slope: the measured stress at the top of the canopy,
+$0.058\,u_0^2$, equals $gS(h-h_v)$ only for $S \approx 3.4\cdot10^{-3}$.
+The runs were therefore driven to the measured $u_0$, as the NHWAVE
+profiles imply \citet{ma2013veg} did, and needed 1.8 (R31) and 1.4 (R32)
+times the reported slope. With $C_{f\varepsilon} = 1.33$, the value of
+\citet{lopez2001} used by \citet{ma2013veg}, the eddy viscosity reached
+$7.8\cdot10^{-4}$ m$^2$/s against $1.4\cdot10^{-4}$ m$^2$/s in NHWAVE, and
+the profiles were worse than without canopy terms
+(Table~\ref{tab:canopy}). In a uniform canopy the two sources balance only
+for $C_{f\varepsilon} = C_2 C_{fk} = 1.92$; with a smaller ratio $k$ grows
+until diffusion carries it out. R31 fitted best at 1.8 and R32 at 1.92,
+and at 2.05 the turbulence of the canopy died out. With the default 1.85
+the velocity came within 0.081 and $0.083\,u_0$ rms, most of which is the
+offset of the measured profiles, whose depth mean is $1.066\,u_0$, and the
+stress within 0.0067 and $0.0087\,u_0^2$ (Fig.~\ref{fig:canopy}).
+$k$--$\omega$ SST with the sources converted to $\omega$ came within
+$0.003\,u_0$ and $0.0005\,u_0^2$ of $k$--$\varepsilon$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Channel flow through submerged stems: rms difference to the
+measured profiles (mean difference in brackets) and the slope that the
+force driving the flow to $u_0$ needed.}
+\label{tab:canopy}
+\begin{tabular}{llccc}
+\toprule
+run & closure & slope [$10^{-3}$] & $u/u_0$ & $-\overline{u'w'}/u_0^2$ \\
+\midrule
+R31 & $C_{f\varepsilon} = 1.85$ & 2.97 & 0.081 ($-0.066$) & 0.0067 ($-0.0038$) \\
+R31 & $C_{f\varepsilon} = 1.33$ & 4.42 & 0.255 ($-0.078$) & 0.0166 ($+0.0155$) \\
+R31 & no canopy terms & 4.06 & 0.208 ($-0.070$) & 0.0105 ($+0.0094$) \\
+R31 & NHWAVE, $C_{f\varepsilon} = 1.28$ & & 0.049 & 0.0044 \\
+R32 & $C_{f\varepsilon} = 1.85$ & 3.02 & 0.083 ($-0.061$) & 0.0087 ($+0.0076$) \\
+R32 & $C_{f\varepsilon} = 1.33$ & 4.91 & 0.259 ($-0.069$) & 0.0324 ($+0.0304$) \\
+R32 & no canopy terms & 4.52 & 0.227 ($-0.065$) & 0.0267 ($+0.0248$) \\
+R32 & NHWAVE, $C_{f\varepsilon} = 1.33$ & & 0.154 & 0.0054 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{canopy_channel.pdf}
+\caption{Mean velocity and Reynolds stress through submerged stems, runs
+R31 and R32 of \citet{shimizu1994}. Circles: measured; dashed: NHWAVE
+\citep{ma2013veg}; horizontal line: top of the canopy.}
+\label{fig:canopy}
+\end{figure}
+
+\paragraph{A solitary wave at a 3D porous block.} In the basin of
+\citet{lara2012} (17.8 $\times$ 8.6 m, 0.4 m of water) a block of rubble
+0.5 m wide and 4.0 m long ($n = 0.51$, $D_{50} = 15$ mm) stands against
+one side wall 10.5 m from the paddle and reaches above the water; the
+solitary wave is 9 cm high. \citet{ma2014} used 3.8 million cells and 352
+CPU hours. Here 245\,000 cells (columns of 5 cm, four layers) took 25 min
+on two cores (\code{validation/lara\_block.py}), with $k$--$\varepsilon$
+and the turbulence of the pores. The gauge layout of their Fig.~3, a
+raster image, was located by image processing; gauge 15, drawn beside
+gauges 3 and 4, has its measured crest 0.64 s after theirs and is placed
+1.4 m further on. Over the first passage ($t < 9$ s) the mean rms
+difference to the measured surface was 0.41 cm (NHWAVE 0.46 cm), closer
+than NHWAVE at 10 of the 15 gauges (Fig.~\ref{fig:lara}). Over 20 s it was
+1.11 cm (NHWAVE 0.91 cm): the waves reflected from the end wall arrive
+0.3--0.7 s before the measured ones in both models, and behind the block
+the highest crests came out 10--19\% above the measured ones. Without a
+turbulence model the gauges changed by at most 1.1 mm.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{lara_block.pdf}
+\caption{Surface elevation at the 15 gauges ($x$, $y$ in m) around the
+porous block of \citet{lara2012}. Black: measured; dashed: NHWAVE
+\citep{ma2014}; blue: \NHFOAM\ with $k$--$\varepsilon$ and the turbulence
+of the pores.}
+\label{fig:lara}
+\end{figure}
+
+\paragraph{Breaking over the submerged breakwater, again.} The flume of
+\citet{hieu2006} was run with the breaking options and turbulence models
+of the solver (\code{validation/breakwater.py}, Table~\ref{tab:bw},
+Fig.~\ref{fig:bw}). All runs put the height over the crest at
+1.30--1.36~$H_i$ (measured 1.31--1.34) and differ behind it. The default
+keeps a broken wave hydrostatic from its front to the next one, and over
+the deep water behind the breakwater that lost 0.06--0.09~$H_i$ more than
+\code{persistence crest}, which stops breaking in a column once the crest
+has passed and brought the rms along the flume from 0.080 to 0.054~$H_i$
+(NHWAVE 0.060). With ten layers the height still fell from $x/L = 0.3$ on,
+also without any breaking model, to 0.62--0.65~$H_i$ where the measured
+height stayed at 0.73--0.77~$H_i$. With twenty layers it stayed (0.739~$H_i$
+behind) but the waves broke later on the crest. The turbulence of the
+pores, with the stabilised $k$--$\omega$ model \citep{larsen2018} since
+$k$--$\varepsilon$ blew up under the breaking fronts, changed the height
+behind by 0.006~$H_i$. With the kinematic onset the waves broke at the
+wavemaker, in the partial standing wave in front of the structure.
+
+\begin{table}[!htbp]
+\centering
+\caption{Wave height along the flume of \citet{hieu2006}: rms difference
+to the measured $H/H_i$ (mean difference in brackets) and the mean height
+behind the breakwater ($x/L > 0.3$; measured 0.752).}
+\label{tab:bw}
+\begin{tabular}{lcc}
+\toprule
+run & $H/H_i$ & behind \\
+\midrule
+\code{persistence wave} (default), 10 layers & 0.080 ($-0.051$) & 0.587 \\
+default with $k$--$\omega$ and the pores & 0.083 ($-0.053$) & 0.581 \\
+\code{persistence threshold} & 0.061 ($-0.006$) & 0.660 \\
+\code{persistence crest} & 0.054 ($-0.020$) & 0.646 \\
+\code{persistence crest}, 20 layers & 0.090 ($+0.038$) & 0.739 \\
+no breaking model & 0.076 ($+0.011$) & 0.680 \\
+\code{onset kinematic} & 0.505 ($-0.496$) & 0.209 \\
+NHWAVE (40 layers) & 0.060 & 0.678 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{breakwater_breaking.pdf}
+\caption{Wave height along the flume of \citet{hieu2006} with breaking
+options and turbulence models. Circles: measured; dashed: NHWAVE
+\citep{ma2014}; grey: position of the breakwater.}
+\label{fig:bw}
 \end{figure}
 
 \subsection{Stratified flows and large-eddy simulation}
@@ -2859,7 +3013,7 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-seven short
+\paragraph{Regression suite.} \code{validation/regression.py} runs twenty-nine short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
@@ -2867,7 +3021,7 @@ run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets, with the blended convection scheme, with the vertical
 viscosity and roller stress of Section~\ref{sec:roller} and with these and
 the mass flux of the roller, the
-$k$--$\omega$ model, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
+$k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and
