@@ -1917,41 +1917,82 @@ convecting flux carries.
 With $M = 1$ the undertow at 6.67~m fell from 1.89 to 1.49 times the
 measured one with three layers and from 1.79 to 1.47 with ten
 (Table~\ref{tab:rollermomentum}, Fig.~\ref{fig:tkrollermomentum}), and the
-rms difference of all the profiles below the trough from 0.031 to
-0.022\,$\sqrt{gh}$ and from 0.032 to 0.026\,$\sqrt{gh}$. With three layers
-the waves kept their height for longer after the breaking point (16.7 and
-15.1~cm at 6.40 and 6.60~m against a measured 16.1 and 15.3~cm, before 14.4
-and 13.5~cm), and the rms difference of the heights from 6.0 to 7.0~m fell
-from 1.64 to 0.35~cm; after 7.5~m they came 0.1 to 0.3~cm higher, and the
-set-up rose later, 0.35~cm from 6.4 to 8.0~m and 1.07~cm from 8.0 to
-10.0~m against a measured 0.51 and 0.53~cm. The relative flux was 0.49 to
-0.66 of $Q c$, the surface cell under a rising front moving at 0.2 to
-$0.3\,c$. Twice the term fitted the undertow (1.03 at 6.67~m) but moved the
-breaking point by 0.9~m from wave to wave. The form \code{mean}, about
-twice the relative flux, drove an offshore surface current of 0.10 to
-0.15~m/s in the transition region, against which the waves grew and broke
-later, and the heights after 7~m came 0.9~cm high.
+rms difference of the profile there from 0.054 to 0.030\,$\sqrt{gh}$ and
+from 0.042 to 0.024\,$\sqrt{gh}$. The rms difference of all the profiles
+below the trough fell from 0.031 to 0.022\,$\sqrt{gh}$ and from 0.032 to
+0.026\,$\sqrt{gh}$. From 7.28~m on the ratios changed by 0.12 or less, and
+from 8.49~m on the undertow is still 0.63 to 0.88 of the measured one with
+three layers and 0.51 to 0.67 with ten.
+
+With three layers the term also changed the breaking. Without it the waves
+lost height at once after the breaking point, to 14.4 and 13.5~cm at 6.40
+and 6.60~m against a measured 16.1 and 15.3~cm; with it they kept 16.7 and
+15.1~cm, and at the three measured points from 6.0 to 7.0~m the rms
+difference of the heights fell from 1.64 to 0.35~cm. After 7.5~m the
+heights came 0.1 to 0.3~cm higher than without the term (1.3~cm above the
+measured height at 7.5~m), and the breaking point moved by up to 0.27~m
+from wave to wave. The set-up rose 0.35~cm from 6.4 to 8.0~m and 1.07~cm
+from 8.0 to 10.0~m, against a measured 0.51 and 0.53~cm (0.62 and 0.86~cm
+without the term): the roller delays it, as in the undertow models, but
+too much further in. With ten layers, which break 0.6 to 0.9~m early, the
+term changed the heights by 0.1~cm or less on average after 7~m.
+
+The relative flux was 0.49 to 0.66 of $Q c$ at the six stations: with three
+layers the surface cell under a rising front moved at 0.2 to $0.3\,c$ along
+it. Twice the term brought 6.67~m to 1.03 times the measured undertow and
+all the profiles to 0.017\,$\sqrt{gh}$, but moved the breaking point by
+0.9~m from wave to wave and raised the heights after 7~m by 0.3~cm. The
+form \code{mean} takes the whole $Q c$ and subtracts a mean surface velocity
+that is offshore in the transition region, about twice the relative flux.
+Its offshore push in the surface layer where the roller grows, between 6.0
+and 7.3~m, drove an offshore surface current of 0.10 to 0.15~m/s there
+(0.05~m/s offshore to 0.07~m/s onshore without the term), against which
+the waves grew to 17--18~cm and broke later, and the heights after 7~m
+came 0.9~cm high. Its ratio of 0.92 at 6.67~m comes with that current.
+
+A first version replaced $\mathbf{u}$ by $c\,\mathbf{n}$ in the whole
+convection of the roller flux, so that it also removed the product of the
+mean roller flux with the wave velocity. With three layers and $M = 1$ it
+gave nearly the same as the form \code{mean}: 0.92, 0.88, 1.30, 1.00, 1.24
+and 0.82 of the measured undertow at the six stations, the breaking point
+moving between 6.17 and 7.07~m, the heights after 7~m 1.27~cm rms from the
+measured ones ($+0.90$~cm on average) and the mean level 0.45~cm rms. With
+$M = 0.5$ it gave 1.56, 1.03, 1.28, 0.71, 0.87 and 0.63, the breaking point
+between 6.37 and 6.60~m, the heights 0.51~cm rms ($+0.14$~cm) and the mean
+level 0.32~cm. The change of the waves came from the mean force and not
+from the oscillating part, and this version was replaced by the two forms
+above.
+
+The regression case \code{tkm} (\code{tkq} with \code{rollerMomentum 1})
+repeats the continuous run to $4\cdot10^{-11}$~m after a restart, the
+running mean being written with the fields as \code{rollerMomentum}, and
+the serial run to $2\cdot10^{-7}$~m on two processors; the other 29 cases
+are unchanged. The term is off by default and was tested on Ting \&
+Kirby's beach with regular waves only.
 
 \begin{table}[!htbp]
 \centering
 \caption{Undertow on Ting \& Kirby's beach with the momentum flux of the
 roller: rms and mean difference of the profiles below the trough after
-6.5~m, ratio of the mean velocity below $z/h = -0.25$ to the measured one at
-6.67, 7.88 and 9.72~m, and the rms difference of the heights after 7~m (mean
-in brackets).}
+6.5~m [$\sqrt{gh}$], ratio of the mean velocity below $z/h = -0.25$ to the
+measured one at the six stations, breaking edge [m], rms difference of the
+heights after 7~m [cm] (mean in brackets) and of the mean level [cm].}
 \label{tab:rollermomentum}
-\begin{tabular}{lccccccc}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccc}
 \toprule
-run & rms & mean & 6.67 & 7.88 & 9.72 & $H$, $x > 7$ m [cm] \\
+run & rms & mean & 6.67 & 7.28 & 7.88 & 8.49 & 9.11 & 9.72 & edge & $H$, $x > 7$ m & mean level \\
 \midrule
-3 layers, \code{rollerFlux 0.9} & 0.031 & $+0.002$ & 1.89 & 1.17 & 0.59 & 0.39 ($-0.02$) \\
-with \code{rollerMomentum 1} & 0.022 & $+0.002$ & 1.49 & 1.27 & 0.63 & 0.49 ($+0.13$) \\
-with \code{rollerMomentum 2} & 0.017 & $+0.001$ & 1.03 & 1.33 & 0.73 & 0.60 ($+0.32$) \\
-with the form \code{mean} & 0.020 & $-0.002$ & 0.92 & 1.24 & 0.85 & 1.19 ($+0.86$) \\
-10 layers, \code{rollerFlux 0.9} & 0.032 & $+0.011$ & 1.79 & 0.93 & 0.48 & 0.68 ($-0.59$) \\
-with \code{rollerMomentum 1} & 0.026 & $+0.011$ & 1.47 & 0.97 & 0.51 & 0.80 ($-0.72$) \\
+3 layers, \code{rollerFlux 0.9} & 0.031 & $+0.002$ & 1.89 & 1.11 & 1.17 & 0.64 & 0.76 & 0.59 & 6.32--6.37 & 0.39 ($-0.02$) & 0.28 \\
+with \code{rollerMomentum 1} & 0.022 & $+0.002$ & 1.49 & 1.02 & 1.27 & 0.71 & 0.88 & 0.63 & 6.35--6.62 & 0.49 ($+0.13$) & 0.33 \\
+with \code{rollerMomentum 2} & 0.017 & $+0.001$ & 1.03 & 0.97 & 1.33 & 0.84 & 1.06 & 0.73 & 6.12--7.05 & 0.60 ($+0.32$) & 0.40 \\
+with the form \code{mean} & 0.020 & $-0.002$ & 0.92 & 0.88 & 1.24 & 0.99 & 1.27 & 0.85 & 6.17--7.07 & 1.19 ($+0.86$) & 0.45 \\
+first version, $M = 1$ & & & 0.92 & 0.88 & 1.30 & 1.00 & 1.24 & 0.82 & 6.17--7.07 & 1.27 ($+0.90$) & 0.45 \\
+first version, $M = 0.5$ & & & 1.56 & 1.03 & 1.28 & 0.71 & 0.87 & 0.63 & 6.37--6.60 & 0.51 ($+0.14$) & 0.32 \\
+10 layers, \code{rollerFlux 0.9} & 0.032 & $+0.011$ & 1.79 & 1.01 & 0.93 & 0.51 & 0.60 & 0.48 & 5.55--5.90 & 0.68 ($-0.59$) & 0.23 \\
+with \code{rollerMomentum 1} & 0.026 & $+0.011$ & 1.47 & 1.01 & 0.97 & 0.52 & 0.67 & 0.51 & 5.45--5.80 & 0.80 ($-0.72$) & 0.24 \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -2378,55 +2419,100 @@ Bottom: wave height along that flume. Circles: measured; dashed: NHWAVE
 and R32 of \citet{shimizu1994} have wooden cylinders of 1 mm,
 $\lambda = 0.1$ cm$^{-1}$ of frontal area per volume and 4.1 cm high in
 6.31 and 7.47 cm of water, with depth-averaged velocities $u_0$ of 11.21
-and 13.87 cm/s, and $C_D = 1.2$ \citep{ma2013veg}. A periodic column of 16
-cells of 2 cm and 50 layers ran with the $k$--$\varepsilon$ model of
-OpenFOAM and wall functions at the bed to a steady state
-(\code{validation/canopy.py}). Driven by $gS$ with the reported energy
-slope, R31 and R32 reached 8.28 and 11.64 cm/s instead of 11.21 and
-13.87 cm/s. The measured profiles
-do not balance that slope: the measured stress at the top of the canopy,
-$0.058\,u_0^2$, equals $gS(h-h_v)$ only for $S \approx 3.4\cdot10^{-3}$.
-The runs were therefore driven to the measured $u_0$, as the NHWAVE
-profiles imply \citet{ma2013veg} did, and needed 1.8 (R31) and 1.4 (R32)
-times the reported slope. With $C_{f\varepsilon} = 1.33$, the value of
-\citet{lopez2001} used by \citet{ma2013veg}, the eddy viscosity reached
-$7.8\cdot10^{-4}$ m$^2$/s against $1.4\cdot10^{-4}$ m$^2$/s in NHWAVE, and
-the profiles were worse than without canopy terms
-(Table~\ref{tab:canopy}). In a uniform canopy the two sources balance only
-for $C_{f\varepsilon} = C_2 C_{fk} = 1.92$; with a smaller ratio $k$ grows
-until diffusion carries it out. R31 fitted best at 1.8 and R32 at 1.92,
-and at 2.05 the turbulence of the canopy died out. With the default 1.85
-the velocity came within 0.081 and $0.083\,u_0$ rms, most of which is the
-offset of the measured profiles, whose depth mean is $1.066\,u_0$, and the
-stress within 0.0067 and $0.0087\,u_0^2$ (Fig.~\ref{fig:canopy}).
+and 13.87 cm/s, energy slopes of $1.63\cdot10^{-3}$ and $2.13\cdot10^{-3}$,
+and $C_D = 1.2$ \citep{ma2013veg}. A periodic column of 16 cells of 2 cm
+and 50 layers ran with the $k$--$\varepsilon$ model of OpenFOAM and wall
+functions at the bed for 180 s, to a steady state
+(\code{validation/canopy.py}, 1--2 min a run). The measured profiles and
+the NHWAVE curves were read from Figs.~1 and 4 of \citet{ma2013veg}.
+
+Driven by $gS$ with the reported slope and $C_{f\varepsilon} = 1.85$, R31 and
+R32 reached depth-averaged velocities of 8.28 and 11.64 cm/s instead of
+11.21 and 13.87 cm/s, 26\% and 16\% slow. The measured profiles do not
+balance that slope: the measured stress at the top of the canopy,
+$0.058\,u_0^2$ in R31, equals $gS(h-h_v)$ only for $S \approx 3.4\cdot10^{-3}$,
+and the drag $\tfrac{1}{2} C_D \lambda u^2$ of the measured velocities in
+the canopy needs about the same. With the reported slope the stress at the
+top of the canopy came out at 0.027 and $0.035\,u_0^2$ against the measured
+0.058 and $0.046\,u_0^2$. The runs were therefore driven to the measured
+$u_0$ (\code{meanVelocityForce}), as the NHWAVE profiles imply
+\citet{ma2013veg} did, and the pressure gradient this takes is reported as a
+slope (Table~\ref{tab:canopy}). With the canopy terms they needed 1.8 (R31)
+and 1.4 (R32) times the reported slope.
+
+With $C_{f\varepsilon} = 1.33$, the value of \citet{lopez2001} used by
+\citet{ma2013veg}, the eddy viscosity reached $7.8\cdot10^{-4}$ m$^2$/s
+against $1.4\cdot10^{-4}$ m$^2$/s in NHWAVE, the velocity profile came out
+nearly uniform and the stress 1.3 to 1.8 times the measured one, worse than
+without canopy terms. In a uniform canopy the two sources balance only for
+$C_{f\varepsilon} = C_2 C_{fk} = 1.92$. With a smaller ratio $k$ grows until
+diffusion carries it out of the canopy, with a larger one it dies away.
+Over $C_{f\varepsilon} = 1.33$ to 2.3, R31 fitted best at 1.8 ($0.106\,u_0$
+and $0.0044\,u_0^2$ rms) and R32 at 1.92 ($0.081\,u_0$ and $0.0045\,u_0^2$),
+and from 2.05 on the turbulence of the canopy died out and the peak stress
+fell to 0.011--$0.017\,u_0^2$. 1.85 is the default; with it the velocity came
+within 0.081 and $0.083\,u_0$ rms and the stress within 0.0067 and
+$0.0087\,u_0^2$ (Fig.~\ref{fig:canopy}). The velocity errors are mostly the
+mean offset: the measured profiles average $1.066\,u_0$ over the depth, and
+the rms difference about that offset is $0.047\,u_0$ (R31) and $0.056\,u_0$
+(R32). \citet{ma2013veg} used the nonlinear $k$--$\varepsilon$ model of
+\citet{lin1998}, which fitted with 1.28 and 1.33, and the linear model of
+OpenFOAM needs the larger value.
+
 $k$--$\omega$ SST with the sources converted to $\omega$ came within
-$0.003\,u_0$ and $0.0005\,u_0^2$ of $k$--$\varepsilon$.
-The stabilised $k$--$\omega$ model \citep{larsen2018} lost the turbulence of
-the canopy in R31 and gave the closest profiles of all in R32 ($0.071\,u_0$
-and $0.0069\,u_0^2$), and the coefficients of \citet{shimizu1994}
-($C_{fk} = 0.07$, $C_{f\varepsilon} = 0.16$) gave velocity errors of 0.16
-to $0.19\,u_0$ (README 6.35 lists all the runs).
+$0.003\,u_0$ and $0.0005\,u_0^2$ of $k$--$\varepsilon$. The stabilised
+$k$--$\omega$ model \code{kOmegaLF} \citep{larsen2018}, which limits the eddy
+viscosity where the strain exceeds the rotation, lost the turbulence of the
+canopy in R31 ($\nu_t = 6\cdot10^{-7}$ m$^2$/s, a laminar profile) and gave
+the closest profiles of all in R32 ($0.071\,u_0$ and $0.0069\,u_0^2$): its
+limiter decides between the two, and it is not a closure for canopy flows.
+The coefficients of \citet{shimizu1994} ($C_{fk} = 0.07$,
+$C_{f\varepsilon} = 0.16$, ratio 2.3) gave velocity errors of 0.16 to
+$0.19\,u_0$, between those of 1.33 and 1.85.
 
 \begin{table}[!htbp]
 \centering
-\caption{Channel flow through submerged stems: rms difference to the
-measured profiles (mean difference in brackets) and the slope that the
-force driving the flow to $u_0$ needed.}
+\caption{Channel flow through submerged stems, every run: slope that the
+force driving the flow to $u_0$ needed, rms difference to the measured
+profiles (mean difference in brackets), peak of the Reynolds stress
+(measured 0.058 in R31 and 0.046 in R32) and the largest eddy viscosity.
+$k$--$\varepsilon$ unless stated; the runs driven by $gS$ have the reported
+slope and the depth-averaged velocity in brackets.}
 \label{tab:canopy}
-\begin{tabular}{llccc}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llccccc}
 \toprule
-run & closure & slope [$10^{-3}$] & $u/u_0$ & $-\overline{u'w'}/u_0^2$ \\
+run & closure & slope [$10^{-3}$] & $u/u_0$ & $-\overline{u'w'}/u_0^2$ & peak & $\nu_t$ [m$^2$/s] \\
 \midrule
-R31 & $C_{f\varepsilon} = 1.85$ & 2.97 & 0.081 ($-0.066$) & 0.0067 ($-0.0038$) \\
-R31 & $C_{f\varepsilon} = 1.33$ & 4.42 & 0.255 ($-0.078$) & 0.0166 ($+0.0155$) \\
-R31 & no canopy terms & 4.06 & 0.208 ($-0.070$) & 0.0105 ($+0.0094$) \\
-R31 & NHWAVE, $C_{f\varepsilon} = 1.28$ & & 0.049 & 0.0044 \\
-R32 & $C_{f\varepsilon} = 1.85$ & 3.02 & 0.083 ($-0.061$) & 0.0087 ($+0.0076$) \\
-R32 & $C_{f\varepsilon} = 1.33$ & 4.91 & 0.259 ($-0.069$) & 0.0324 ($+0.0304$) \\
-R32 & no canopy terms & 4.52 & 0.227 ($-0.065$) & 0.0267 ($+0.0248$) \\
-R32 & NHWAVE, $C_{f\varepsilon} = 1.33$ & & 0.154 & 0.0054 \\
+R31 & no canopy terms & 4.06 & 0.208 ($-0.070$) & 0.0105 ($+0.0094$) & 0.068 & $4.7\cdot10^{-4}$ \\
+R31 & $C_{f\varepsilon} = 1.33$ & 4.42 & 0.255 ($-0.078$) & 0.0166 ($+0.0155$) & 0.074 & $7.8\cdot10^{-4}$ \\
+R31 & $C_{f\varepsilon} = 1.6$ & 4.09 & 0.210 ($-0.073$) & 0.0115 ($+0.0105$) & 0.068 & $4.7\cdot10^{-4}$ \\
+R31 & $C_{f\varepsilon} = 1.8$ & 3.32 & 0.106 ($-0.067$) & 0.0044 ($+0.0003$) & 0.055 & $1.9\cdot10^{-4}$ \\
+R31 & $\mathbf{C_{f\varepsilon} = 1.85}$ & 2.97 & 0.081 ($-0.066$) & 0.0067 ($-0.0038$) & 0.049 & $1.3\cdot10^{-4}$ \\
+R31 & $C_{f\varepsilon} = 1.92$ & 2.41 & 0.129 ($-0.064$) & 0.0128 ($-0.0101$) & 0.040 & $8.4\cdot10^{-5}$ \\
+R31 & $C_{f\varepsilon} = 2.05$ & 1.74 & 0.322 ($-0.069$) & 0.0289 ($-0.0233$) & 0.012 & $2.3\cdot10^{-5}$ \\
+R31 & $C_{f\varepsilon} = 2.3$ & 1.69 & 0.339 ($-0.069$) & 0.0298 ($-0.0239$) & 0.011 & $2.3\cdot10^{-5}$ \\
+R31 & $C_{fk} = 0.07$, $C_{f\varepsilon} = 0.16$ & 3.75 & 0.161 ($-0.066$) & 0.0065 ($+0.0049$) & 0.063 & $3.3\cdot10^{-4}$ \\
+R31 & $k$--$\omega$ SST, 1.85 & 3.03 & 0.084 ($-0.065$) & 0.0063 ($-0.0035$) & 0.050 & $1.3\cdot10^{-4}$ \\
+R31 & \code{kOmegaLF}, 1.85 & 0.98 & 0.591 ($-0.114$) & 0.0323 ($-0.0270$) & 0.000 & $6.0\cdot10^{-7}$ \\
+R31 & 1.85, $gS$ (8.28 cm/s) & 1.63 & 0.351 ($-0.334$) & 0.0175 ($-0.0143$) & 0.027 & $9.8\cdot10^{-5}$ \\
+R31 & NHWAVE, 1.28 & & 0.049 & 0.0044 & & \\
+\midrule
+R32 & no canopy terms & 4.52 & 0.227 ($-0.065$) & 0.0267 ($+0.0248$) & 0.076 & $7.1\cdot10^{-4}$ \\
+R32 & $C_{f\varepsilon} = 1.33$ & 4.91 & 0.259 ($-0.069$) & 0.0324 ($+0.0304$) & 0.082 & $9.2\cdot10^{-4}$ \\
+R32 & $C_{f\varepsilon} = 1.6$ & 4.30 & 0.201 ($-0.066$) & 0.0243 ($+0.0227$) & 0.072 & $5.6\cdot10^{-4}$ \\
+R32 & $C_{f\varepsilon} = 1.8$ & 3.36 & 0.109 ($-0.062$) & 0.0126 ($+0.0115$) & 0.056 & $2.8\cdot10^{-4}$ \\
+R32 & $\mathbf{C_{f\varepsilon} = 1.85}$ & 3.02 & 0.083 ($-0.061$) & 0.0087 ($+0.0076$) & 0.050 & $2.3\cdot10^{-4}$ \\
+R32 & $C_{f\varepsilon} = 1.92$ & 2.48 & 0.081 ($-0.058$) & 0.0045 ($+0.0016$) & 0.041 & $1.6\cdot10^{-4}$ \\
+R32 & $C_{f\varepsilon} = 2.05$ & 1.67 & 0.201 ($-0.047$) & 0.0150 ($-0.0109$) & 0.017 & $1.1\cdot10^{-4}$ \\
+R32 & $C_{f\varepsilon} = 2.3$ & 1.68 & 0.261 ($-0.056$) & 0.0209 ($-0.0152$) & 0.014 & $7.9\cdot10^{-5}$ \\
+R32 & $C_{fk} = 0.07$, $C_{f\varepsilon} = 0.16$ & 4.15 & 0.188 ($-0.063$) & 0.0219 ($+0.0202$) & 0.069 & $5.4\cdot10^{-4}$ \\
+R32 & $k$--$\omega$ SST, 1.85 & 3.04 & 0.085 ($-0.061$) & 0.0089 ($+0.0076$) & 0.051 & $2.0\cdot10^{-4}$ \\
+R32 & \code{kOmegaLF}, 1.85 & 2.88 & 0.071 ($-0.055$) & 0.0069 ($+0.0051$) & 0.048 & $2.0\cdot10^{-4}$ \\
+R32 & 1.85, $gS$ (11.64 cm/s) & 2.13 & 0.249 ($-0.226$) & 0.0048 ($-0.0003$) & 0.035 & $1.9\cdot10^{-4}$ \\
+R32 & NHWAVE, 1.33 & & 0.154 & 0.0054 & & \\
 \bottomrule
-\end{tabular}
+\end{tabular}}
 \end{table}
 
 \begin{figure}[!htbp]
@@ -2439,22 +2525,60 @@ R31 and R32 of \citet{shimizu1994}. Circles: measured; dashed: NHWAVE
 \end{figure}
 
 \paragraph{A solitary wave at a 3D porous block.} In the basin of
-\citet{lara2012} (17.8 $\times$ 8.6 m, 0.4 m of water) a block of rubble
-0.5 m wide and 4.0 m long ($n = 0.51$, $D_{50} = 15$ mm) stands against
-one side wall 10.5 m from the paddle and reaches above the water; the
-solitary wave is 9 cm high. \citet{ma2014} used 3.8 million cells and 352
-CPU hours. Here 245\,000 cells (columns of 5 cm, four layers) took 25 min
-on two cores (\code{validation/lara\_block.py}), with $k$--$\varepsilon$
-and the turbulence of the pores. The gauge layout of their Fig.~3, a
-raster image, was located by image processing; gauge 15, drawn beside
-gauges 3 and 4, has its measured crest 0.64 s after theirs and is placed
-1.4 m further on. Over the first passage ($t < 9$ s) the mean rms
-difference to the measured surface was 0.41 cm (NHWAVE 0.46 cm), closer
-than NHWAVE at 10 of the 15 gauges (Fig.~\ref{fig:lara}). Over 20 s it was
-1.11 cm (NHWAVE 0.91 cm): the waves reflected from the end wall arrive
-0.3--0.7 s before the measured ones in both models, and behind the block
-the highest crests came out 10--19\% above the measured ones. Without a
-turbulence model the gauges changed by at most 1.1 mm.
+\citet{lara2012} (17.8 $\times$ 8.6 m, 0.4 m of water, flat bed) a block of
+rubble 0.5 m wide and 4.0 m long ($n = 0.51$, $D_{50} = 15$ mm, $\alpha = 200$,
+$\beta = 1.1$) stands against one side wall with its seaward face 10.5 m
+from the paddle and reaches above the water; the solitary wave is 9 cm
+high. \citet{ma2014} used columns of 2 cm and ten layers (3.8 million
+cells, 352 CPU hours). Here columns of 5 cm and four layers (245\,000
+cells) took 25 min on two cores for 17.5 s (\code{validation/lara\_block.py}),
+with $k$--$\varepsilon$ and the turbulence of the pores, the exact solitary
+wave placed in the basin with its crest at $x = 3$ m and walls on all
+sides. The gauge records were read from Figs.~4 and 5 of \citet{ma2014}.
+Their Fig.~3 is a raster image; the gauge circles, located by image
+processing, lie within 3 cm of a 0.5 m grid, which was taken as the layout.
+One time shift puts the crest at gauge 1 at its measured time.
+
+Gauge 15 is drawn at $x = 9.5$ m, beside gauges 3 and 4, but its measured
+crest and the NHWAVE crest arrive 0.64 s after theirs; at the speed of the
+wave that is 1.4 m further on, and the comparison uses $x = 11.0$ m. Its
+second crest still comes 1.6 s earlier than the measured one and the
+NHWAVE one, so the position of that gauge remains uncertain.
+
+Over the first passage of the wave ($t < 9$ s) the mean rms difference to
+the measured surface was 0.41 cm (NHWAVE 0.46 cm), and \NHFOAM\ was closer
+to the measurement at 10 of the 15 gauges (Table~\ref{tab:lara},
+Fig.~\ref{fig:lara}). The crest in front of the block (gauge 5, 10.15 cm)
+and beside its end (gauge 6, 8.68 cm against 8.58 cm) came out within
+0.1 cm. Over the whole 20 s the mean was 1.11 cm (NHWAVE 0.91 cm): the
+waves reflected by the end wall arrive at gauges 1, 7 and 14 0.66, 0.60 and
+0.31 s before the measured ones, as in NHWAVE (within 0.04 s), the phase lag
+that \citet{ma2014} and \citet{higuera2014b} put down to the geometry and
+the positions in the basin. Behind the block the highest crests, those near
+12--13 s, came out 0.6 to 1.6 cm (10--19\%) above the measured ones and 0.2
+to 1.0 cm above NHWAVE (gauges 7--11 and 13). The same run without a
+turbulence model differed from the $k$--$\varepsilon$ run by at most 1.1 mm
+at any gauge: the turbulence of the pores changes the flow in the block,
+not the waves around it.
+
+\begin{table}[!htbp]
+\centering
+\caption{Solitary wave at the porous block of \citet{lara2012}: rms
+difference to the measured surface [cm] at the 15 gauges, over the first
+passage ($t < 9$ s) and over 0--20 s.}
+\label{tab:lara}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccccccccc}
+\toprule
+gauge & 1 & 2 & 3 & 4 & 5 & 6 & 7 & 8 & 9 & 10 & 11 & 12 & 13 & 14 & 15 \\
+\midrule
+$t < 9$ s, \NHFOAM & 0.52 & 0.46 & 0.67 & 0.52 & 0.50 & 0.32 & 0.15 & 0.21 & 0.57 & 0.57 & 0.42 & 0.16 & 0.19 & 0.41 & 0.51 \\
+$t < 9$ s, NHWAVE & 0.27 & 0.50 & 0.32 & 0.53 & 0.38 & 0.59 & 0.29 & 0.22 & 0.66 & 0.56 & 0.45 & 0.56 & 0.42 & 0.84 & 0.30 \\
+0--20 s, \NHFOAM & 1.40 & 0.55 & 0.59 & 0.71 & 0.88 & 1.24 & 1.49 & 1.12 & 0.79 & 1.10 & 0.98 & 0.90 & 1.22 & 1.45 & 2.25 \\
+0--20 s, NHWAVE & 1.30 & 0.54 & 0.38 & 0.68 & 0.80 & 1.14 & 1.24 & 0.93 & 0.58 & 0.63 & 0.70 & 0.87 & 1.03 & 1.39 & 1.40 \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \begin{figure}[!htbp]
 \centering
@@ -2467,41 +2591,67 @@ of the pores.}
 \end{figure}
 
 \paragraph{Breaking over the submerged breakwater, again.} The flume of
-\citet{hieu2006} was run with the breaking options and turbulence models
-of the solver (\code{validation/breakwater.py}, Table~\ref{tab:bw},
-Fig.~\ref{fig:bw}). All runs put the height over the crest at
-1.30--1.36~$H_i$ (measured 1.31--1.34) and differ behind it. The default
-keeps a broken wave hydrostatic from its front to the next one, and over
-the deep water behind the breakwater that lost 0.06--0.09~$H_i$ more than
+\citet{hieu2006} ($H = 9.2$ cm, $T = 1.6$ s, $h = 0.376$ m, a rubble
+breakwater 0.33 m high with 4.6 cm of water over its crest,
+$\Delta x = 2$ cm) was run with the breaking options and turbulence models
+of the solver (\code{validation/breakwater.py}, 9 min a run with ten
+layers; Table~\ref{tab:bw}, Fig.~\ref{fig:bw}). Behind the breakwater
+($x/L > 0.3$) the measured height is 0.752~$H_i$; NHWAVE had 0.678.
+
+All runs put the height over the crest at 1.30--1.36~$H_i$ (measured 1.31
+to 1.34) and fit the gauges equally well; the mean of about 17 mm comes
+from the two gauges that are 0.29 s out of phase. They differ behind the
+crest. The default keeps a broken wave hydrostatic from its front to the
+next one (\code{persistence wave}), and over the deep water behind the
+breakwater that lost a further 0.06 to 0.09~$H_i$ against
 \code{persistence crest}, which stops breaking in a column once the crest
-has passed and brought the rms along the flume from 0.080 to 0.054~$H_i$
-(NHWAVE 0.060). With ten layers the height still fell from $x/L = 0.3$ on,
-also without any breaking model, to 0.62--0.65~$H_i$ where the measured
-height stayed at 0.73--0.77~$H_i$. With twenty layers it stayed (0.739~$H_i$
-behind) but the waves broke later on the crest. The turbulence of the
-pores, with the stabilised $k$--$\omega$ model \citep{larsen2018} since
-$k$--$\varepsilon$ blew up under the breaking fronts, changed the height
-behind by 0.006~$H_i$. With the kinematic onset the waves broke at the
-wavemaker, in the partial standing wave in front of the structure.
+has passed. With that rule the rms along the flume fell from 0.080 to
+0.054~$H_i$ (NHWAVE 0.060), and the height behind rose from 0.587 to
+0.646~$H_i$. With ten layers the waves still lost height from $x/L = 0.3$ on,
+to 0.62--0.65~$H_i$ at the end, while the measured height stayed at
+0.73--0.77~$H_i$, and the run without any breaking model lost it as well
+(0.68 to 0.65). With twenty layers that loss went away (0.74 to 0.81~$H_i$
+at the end, 0.739 on average behind), but the waves broke later on the
+crest and kept 0.98~$H_i$ to $x/L = 0.11$, where the measured height had
+fallen to 0.86, so the rms along the flume rose to 0.090. The blended
+convection scheme changed the height behind by less than 0.01. No single
+run reproduced both the fall over the crest and the height behind it, and
+the best overall was \code{persistence crest} with ten layers.
+
+The turbulence of the pores changed the height behind by 0.006~$H_i$, so
+what passes the breakwater is set by the breaking over the crest, not by
+the turbulence in the stones. $k$--$\varepsilon$ blew up at 9.7 s, with and
+without the breaking model ($k$ and $\varepsilon$ grew without bound under
+the steep fronts), and these runs use the stabilised $k$--$\omega$ model
+\code{kOmegaLF} \citep{larsen2018}, which takes the sources through
+$\omega$. With the kinematic onset the waves started to break at the
+wavemaker: in the partial standing wave in front of the breakwater the
+surface velocity at a crest exceeds 0.85 of the crest speed found from the
+front faces, so \code{onset kinematic} does not suit waves that a structure
+reflects.
 
 \begin{table}[!htbp]
 \centering
 \caption{Wave height along the flume of \citet{hieu2006}: rms difference
-to the measured $H/H_i$ (mean difference in brackets) and the mean height
-behind the breakwater ($x/L > 0.3$; measured 0.752).}
+to the measured $H/H_i$ (mean difference in brackets), the mean height
+behind the breakwater ($x/L > 0.3$; measured 0.752) and the mean rms
+difference at the six gauges. Ten layers unless stated.}
 \label{tab:bw}
-\begin{tabular}{lcc}
+\begin{tabular}{lccc}
 \toprule
-run & $H/H_i$ & behind \\
+run & $H/H_i$ & behind & gauges [mm] \\
 \midrule
-\code{persistence wave} (default), 10 layers & 0.080 ($-0.051$) & 0.587 \\
-default with $k$--$\omega$ and the pores & 0.083 ($-0.053$) & 0.581 \\
-\code{persistence threshold} & 0.061 ($-0.006$) & 0.660 \\
-\code{persistence crest} & 0.054 ($-0.020$) & 0.646 \\
-\code{persistence crest}, 20 layers & 0.090 ($+0.038$) & 0.739 \\
-no breaking model & 0.076 ($+0.011$) & 0.680 \\
-\code{onset kinematic} & 0.505 ($-0.496$) & 0.209 \\
-NHWAVE (40 layers) & 0.060 & 0.678 \\
+\code{persistence wave} (the default) & 0.080 ($-0.051$) & 0.587 & 16.9 \\
+the default with $k$--$\omega$ and the pores & 0.083 ($-0.053$) & 0.581 & 16.9 \\
+\code{persistence threshold} & 0.061 ($-0.006$) & 0.660 & 17.6 \\
+\code{persistence crest} & 0.054 ($-0.020$) & 0.646 & 17.5 \\
+\code{model HFA}, \code{persistence crest} & 0.059 ($-0.029$) & 0.631 & 17.4 \\
+\code{persistence crest}, blended convection & 0.057 ($-0.024$) & 0.638 & 17.5 \\
+\code{persistence crest}, 20 layers & 0.090 ($+0.038$) & 0.739 & 18.5 \\
+no breaking model & 0.076 ($+0.011$) & 0.680 & 17.5 \\
+$k$--$\omega$ and the pores, no breaking model & 0.076 ($+0.010$) & 0.678 & 17.5 \\
+\code{onset kinematic} & 0.505 ($-0.496$) & 0.209 & 20.0 \\
+NHWAVE (40 layers) & 0.060 & 0.678 & \\
 \bottomrule
 \end{tabular}
 \end{table}
