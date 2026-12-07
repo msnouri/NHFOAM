@@ -64,6 +64,11 @@
         rollerForce.primitiveFieldRef() = Zero;
     }
 
+    // Columns that started to break in this step: by the onset itself,
+    // and by joining a breaking neighbour (for the log)
+    label nOnsetNew = 0, nJoinNew = 0;
+    boundBox bbOnsetNew, bbJoinNew;
+
     if (nEtaLevels >= 2)
     {
         const scalar dt0 = runTime.deltaT0Value();
@@ -721,6 +726,23 @@
             }
         }
 
+        forAll(colBreaking, coli)
+        {
+            if (colBreaking[coli] && !wasBreaking[coli])
+            {
+                if (onset[coli])
+                {
+                    ++nOnsetNew;
+                    bbOnsetNew.add(columns.columnCentre()[coli]);
+                }
+                else
+                {
+                    ++nJoinNew;
+                    bbJoinNew.add(columns.columnCentre()[coli]);
+                }
+            }
+        }
+
         // Breaking eddy viscosity: the mixing length of SWASH's BREAK
         // command, nu_b = nufac D^2 |S_h| with the horizontal strain rate of
         // the column, S_h^2 = c (u_x^2 + v_y^2) + (u_y + v_x)^2, c = 2 (c = 1
@@ -774,6 +796,37 @@
 
                     colNuB[coli] = B*sqr(brkDelta)*Dc[coli]*etaT[coli];
                 }
+            }
+        }
+
+        // Eddy viscosity of a steepening front before the onset
+        // (alphaVisc): in the columns that do not break, the ramp of
+        // Kennedy et al. (2000) from alphaVisc sqrt(g D),
+        //     nu = B delta^2 D d(eta)/dt,
+        //     B = min(max(d(eta)/dt/(alphaVisc sqrt(g D)) - 1, 0), 1),
+        // so that the crest of a wave that steepens towards the onset
+        // loses energy before it turns hydrostatic
+        if (breakingVisc && brkAlphaVisc > 0)
+        {
+            forAll(colNuB, coli)
+            {
+                if
+                (
+                    colBreaking[coli]
+                 || (wet.size() && !wet[coli])
+                 || etaT[coli] <= 0
+                )
+                {
+                    continue;
+                }
+                const scalar ts = brkAlphaVisc*cc[coli];
+                const scalar B =
+                (
+                    ts > VSMALL
+                  ? min(max(etaT[coli]/ts - 1, scalar(0)), scalar(1))
+                  : scalar(0)
+                );
+                colNuB[coli] = B*sqr(brkDelta)*Dc[coli]*etaT[coli];
             }
         }
 
@@ -1072,6 +1125,20 @@
         {
             Info<< ", capped in " << nCapped;
         }
+    }
+    reduce(nOnsetNew, sumOp<label>());
+    reduce(nJoinNew, sumOp<label>());
+    if (nOnsetNew)
+    {
+        bbOnsetNew.reduce();
+        Info<< ", new by onset " << nOnsetNew << " in " << bbOnsetNew.min()
+            << " - " << bbOnsetNew.max();
+    }
+    if (nJoinNew)
+    {
+        bbJoinNew.reduce();
+        Info<< ", joined " << nJoinNew << " in " << bbJoinNew.min()
+            << " - " << bbJoinNew.max();
     }
     Info<< endl;
 

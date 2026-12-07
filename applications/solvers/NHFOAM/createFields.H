@@ -521,7 +521,7 @@ const scalar brkSlopeOn(breakingDict.getOrDefault<scalar>("slopeOn", 0.3));
 // Onset: 0.6 (Smit et al. 2013) with persistence threshold or crest, 0.4
 // with a single layer (README 6.17).  With persistence wave a wave starts
 // breaking where its own front meets the onset (newWave): 0.6 with three
-// or more layers and 0.5 with two put the breaking point of Ting & Kirby's
+// layers and 0.5 with two put the breaking point of Ting & Kirby's
 // (on the measured bed) and of Hansen & Svendsen's spilling breakers where
 // it was measured.  With one layer those need 0.5, the irregular waves of
 // the three flume tests 0.35, which is kept (README 6.27, 6.31)
@@ -531,6 +531,13 @@ forAll(columns.columnCells(), coli)
     brkLayers = max(brkLayers, columns.columnCells()[coli].size());
 }
 reduce(brkLayers, maxOp<label>());
+// With more layers the fronts steepen further before they break: the
+// model with ten layers follows the shoaling of steady (stream-function)
+// waves and its fronts reach 0.6 sqrt(g D) 0.5 to 0.8 m before the
+// measured breaking point of Ting & Kirby.  The default with persistence
+// wave therefore grows with the layers, 0.7 with five and 1.0 with ten or
+// more, which puts the onset at the measured breaking point on both beaches
+// (README 6.38; values between 5 and 10 layers interpolated)
 const scalar hfaAlpha
 (
     breakingDict.getOrDefault<scalar>
@@ -540,7 +547,12 @@ const scalar hfaAlpha
             breakingDict.getOrDefault<word>("persistence", "wave") == "wave"
          && breakingDict.getOrDefault<bool>("newWave", true)
         )
-      ? (brkLayers == 1 ? 0.35 : brkLayers == 2 ? 0.5 : 0.6)
+      ? (
+            brkLayers == 1 ? 0.35
+          : brkLayers == 2 ? 0.5
+          : brkLayers <= 5 ? 0.6 + 0.05*(brkLayers - 3)
+          : min(0.7 + 0.06*(brkLayers - 5), 1.0)
+        )
       : (brkLayers == 1 ? 0.4 : 0.6)
     )
 );
@@ -588,6 +600,12 @@ const scalar brkBetaFinal
 );
 const scalar brkTstar(breakingDict.getOrDefault<scalar>("Tstar", 5));
 const scalar brkDelta(breakingDict.getOrDefault<scalar>("delta", 1.2));
+// Eddy viscosity of steepening fronts before the onset, from
+// d(eta)/dt > alphaVisc sqrt(g D) (0: none)
+const scalar brkAlphaVisc
+(
+    breakingDict.getOrDefault<scalar>("alphaVisc", 0)
+);
 
 // Breaking eddy viscosity: Kennedy et al. (2000), or the mixing length of
 // SWASH's BREAK command, nu_b = nufac D^2 |S_h| in the breaking columns

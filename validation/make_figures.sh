@@ -428,3 +428,16 @@ python3 okayasu1992.py plot ${OKL:-/home/claude/data_ok92/fig2_undertow.csv} \
     "$OK/reg_mom:with the roller momentum" \
     "$OK/ran_none:no roller flux" "$OK/ran_flux:roller mass flux" \
     "$OK/ran_mom:with the roller momentum"
+# the onset with five and ten layers (README 6.38): wetdry.tingkirby runs on
+# the measured bed with alpha 0.7 (5 layers) and 1.0 (10 layers) in $OB,
+# hansen_svendsen_case(..., theory="streamFunction") with the same in $OB,
+# the runs with alpha 0.6 of README 6.31 in $BD
+OB=${OB:-/home/claude/runs_ob}
+python3 onset_layers.py $OUT/onset_layers.png $TK94 \
+    /home/claude/ext/BENCHMARK_FUNWAVE/car_hansen_svendsen/postprocessing/ht_setup_061071.txt \
+    "tk:$BD/n_L3_a6:0.55-:3 layers, 0.6" "tk:$BD/n_L5_a6:#1f5fa8--:5 layers, 0.6 (before)" \
+    "tk:$OB/a7_L5:#1f5fa8-:5 layers, 0.7 (now)" "tk:$BD/n_L10_a6:#e67e22--:10 layers, 0.6 (before)" \
+    "tk:$OB/a10_L10:#e67e22-:10 layers, 1.0 (now)" \
+    "hs:$BD/hs_sf_L3_a6:0.55-:3 layers, 0.6" "hs:$BD/hs_sf_L5_a6:#1f5fa8--:5 layers, 0.6 (before)" \
+    "hs:$OB/hs_a7_L5:#1f5fa8-:5 layers, 0.7 (now)" "hs:$BD/hs_sf_L10_a6:#e67e22--:10 layers, 0.6 (before)" \
+    "hs:$OB/hs_a10_L10:#e67e22-:10 layers, 1.0 (now)"

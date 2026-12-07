@@ -189,7 +189,8 @@ For breaking that is limited by steepness, in deep water or on an opposing
 current, `onset slope` starts it where the front is steeper than `slopeOn`
 (0.3; 6.25). A column starts breaking when ∂η/∂t > α√(gD) (Smit, Zijlema &
 Stelling 2013; α = 0.6, and 0.4 by default with one layer, with which the
-fronts steepen later, 6.17), or optionally when the horizontal velocity of its surface
+fronts steepen later, 6.17; with `persistence wave` α grows with the
+layers, 6.27, 6.31, 6.38), or optionally when the horizontal velocity of its surface
 cell in the direction of propagation exceeds B_k C (kinematic onset after
 Barthelemy et al. 2018, `onset kinematic`). The crest speed C and the
 direction n come from the front faces in the column and its two rings of
@@ -530,9 +531,15 @@ breaking
                              // the entries below are the defaults
     onset       etaT;        // etaT | kinematic
     alpha       0.6;         // onset:       d(eta)/dt > alpha sqrt(g D);
-                             //   default with persistence wave 0.6, 0.5
-                             //   with two layers, 0.35 with one (6.31);
-                             //   otherwise 0.6, 0.4 with one layer
+                             //   default with persistence wave 0.6 with
+                             //   three layers, 0.7 with five, 1.0 with
+                             //   ten or more (6.38), 0.5 with two, 0.35
+                             //   with one (6.31); otherwise 0.6, 0.4
+                             //   with one layer
+    alphaVisc   0;           // > 0: eddy viscosity before the onset, the
+                             //   ramp of Kennedy et al. from alphaVisc
+                             //   sqrt(g D) in the columns that do not
+                             //   break (6.38; off)
     newWave     yes;         // with persistence wave: a wave that arrives
                              //   from non-breaking columns has to meet
                              //   the onset itself (6.27); no: the rules
@@ -2151,6 +2158,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the surf zone with five and ten layers on a finer grid, the crests and troughs before breaking, a hydrostatic front that grows after the onset and a roller carried at the wave speed (tests, not kept) | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.33 |
 | the mass flux of the roller and the undertow, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979), Svendsen (1984a, b) | 6.34 |
 | the mass and momentum fluxes of the roller with regular and random waves on a 1/20 slope | Okayasu & Katayama (1992) | 6.37 |
+| why five and ten layers broke early: where the onset fires, the fronts without an onset, the shoaling of steady waves, and an onset that grows with the layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.38 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -5952,6 +5960,141 @@ undertow with both kinds of wave. Only one random record was run (seed 1,
 240 s of averaging), and all the runs have three layers, so the early
 breaking of five and ten layers (6.31) was not tested on this beach.
 
+### 6.38 Why five and ten layers broke early, and an onset that grows with the layers
+
+With five and ten layers the waves broke 0.1 to 0.8 m before the measured
+breaking point of Ting & Kirby and 0.1 to 0.4 m before that of Hansen &
+Svendsen, their crests stood above the measured ones on the slope on every
+grid, and at the breaking point the crest fell at once (6.31, 6.33). The
+three points were taken apart on Ting & Kirby's beach (measured bed,
+default set, Δx = 2.5 cm, Δt = 5 ms, 60 s) and checked on Hansen &
+Svendsen's.
+
+**Where the onset fires.** The log line of the breaking columns now also
+gives the columns that started to break in the step, by the onset itself
+and by joining a breaking neighbour (`new by onset ... joined ...`). With
+ten layers each wave started to break in one column at 5.35 to 5.85 m,
+the place moving from wave to wave, and the breaking region then grew
+shorewards by joining. The column that met the onset rose at 0.600 to
+0.614 √(gD) while its two neighbours rose at 0.54 to 0.59 √(gD). The rise
+is smooth from column to column and from step to step (the largest
+∂η/∂t of a period at the gauges, 4 cm apart, differs from that of the
+record smoothed over five steps by less than 3%), so the onset is not
+set off by noise.
+
+**How the fronts steepen without an onset.** With α = 5 (no breaking) the
+largest rise of a period, ∂η/∂t/√(gD), grows along the slope as follows
+(16 to 22 s):
+
+| x [m] | 4.4 | 5.0 | 5.4 | 5.8 | 6.0 | 6.2 | 6.4 | 6.6 | 7.0 |
+|---|---|---|---|---|---|---|---|---|---|
+| measured H [cm] | 14.5 | 15.3 | 15.9 | 16.3 | 16.5 | 16.3 | 16.1 | 15.3 | 12.5 |
+| 3 layers: H [cm] | 15.1 | 15.8 | 16.3 | 16.7 | 16.9 | 17.1 | 17.5 | 17.9 | 18.9 |
+| 3 layers: rise | 0.38 | 0.46 | 0.51 | 0.60 | 0.66 | 0.73 | 0.81 | 0.91 | 1.20 |
+| 10 layers: H [cm] | 15.7 | 16.3 | 17.0 | 18.0 | 18.6 | 19.4 | 20.1 | 20.9 | 23.7 |
+| 10 layers: rise | 0.39 | 0.49 | 0.60 | 0.80 | 0.97 | 1.22 | 1.60 | 2.14 | 3.89 |
+
+The front of three layers reaches 0.6 √(gD) at 5.8 m and steepens slowly
+after it. That of ten layers reaches 0.6 at 5.4 m and then steepens fast,
+1.0 at 6.0 m and 1.6 at the measured breaking point, as a front that turns
+vertical. α = 0.6 therefore measures something different with ten layers:
+it fires 0.5 to 1 m before the front of the model is near breaking. A
+fully nonlinear potential flow model with the same onset, ∂η/∂t >
+0.6√(gh), also started to break about 0.5 m before the measured point of
+this experiment (Papoutsellis et al. 2019). The hydrostatic front
+approximation was made for coarse vertical resolutions (Smit et al.
+2013), where the fronts stay gentle, and 0.6 is a value for those and not
+for a model whose fronts converge.
+
+**The crests on the slope.** Ten layers carry a steady stream-function
+wave of H/d = 0.6 over 22 m of flat bed without growth (14.6 to 14.8 cm
+from a target of 15 cm, three layers 14.2 falling to 13.8 cm). On the
+slope ten layers follow the shoaling of steady stream-function waves with
+the energy flux of their incident height within about 2% up to x = 4.5 m
+(from 12.25 cm at the toe: 13.3, 14.0 and 15.1 cm at 2.5, 3.5 and 4.5 m).
+The measured heights lie 3 to 8% below that curve from 1.5 to 4.5 m, and
+the measured mean level rises by 0.5 cm between 4.5 and 5.5 m, before the
+largest height (6.0 m) and the breaking point. The flume waves lost energy
+before they broke, which the model does not have. Laminar layers on the
+side walls of the 0.6 m flume, 2√(νω/2)/b = 0.0042 s⁻¹ as a linear drag
+(a porosity region with n = 1), took 0.0 to 0.7 cm from the heights and
+are not the cause. The incident height at the toe was 12.2 to 12.8 cm in
+the runs and 12.2 to 12.4 cm in the flume. So the higher crests are the
+shoaling of an inviscid wave, which three layers hide by steepening less.
+
+**An onset that grows with the layers** (persistence wave, the default):
+
+| run | α | edge [m] | H at 5.99 / 6.40 / 6.99 m [cm] | rms of H, all stations | rms of H, 5.9–7.6 m | after 7 m: rms (mean) |
+|---|---|---|---|---|---|---|
+| measured | | 6.40 | 16.5 / 16.2 / 12.6 | | | |
+| 3 layers | 0.6 | 6.30–6.37 | 16.5 / 14.2 / 12.3 | 0.94 | 1.51 | 0.37 (+0.01) |
+| 5 layers, before | 0.6 | 6.00–6.32 | 17.1 / 13.7 / 11.9 | 1.07 | 1.73 | 0.29 (−0.07) |
+| **5 layers, now** | 0.7 | 6.22–6.62 | 18.1 / 16.1 / 12.5 | 0.80 | 0.92 | 0.38 (+0.11) |
+| 5 layers | 0.8 | 6.37–6.75 | 18.2 / 17.6 / 13.1 | | | 0.51 (+0.24) |
+| 10 layers, before | 0.6 | 5.62–6.42 | 15.6 / 13.2 / 11.6 | 1.23 | 2.07 | 0.31 (−0.08) |
+| **10 layers, now** | 1.0 | 5.90–6.55 | 18.9 / 15.7 / 12.2 | 0.97 | 1.28 | 0.33 (−0.05) |
+
+On Hansen & Svendsen's beach (stream-function waves; measured 10.4 cm at
+8.22 m; rms and mean error of H after 8.3 m):
+
+| run | α | edge [m] | largest H, at | H at 8.22 m | after 8.3 m |
+|---|---|---|---|---|---|
+| 3 layers | 0.6 | 8.21–8.23 | 10.2 cm, 8.20 m | 9.8 | 0.62 (−0.13) |
+| 5 layers, before | 0.6 | 8.05–8.13 | 10.1 cm, 7.80 m | 8.3 | 0.72 (−0.37) |
+| **5 layers, now** | 0.7 | 8.21–8.29 | 10.4 cm, 7.90 m | 9.3 | 0.55 (−0.14) |
+| 10 layers, before | 0.6 | 7.85–8.07 | 9.8 cm, 7.60 m | 8.3 | 0.83 (−0.48) |
+| **10 layers, now** | 1.0 | 8.13–8.47 | 10.0 cm, 7.80 m | 9.8 | 0.45 (−0.11) |
+
+![onset with five and ten layers](doc/figures/onset_layers.png)
+
+*Wave height with three layers and with five and ten layers before (α =
+0.6, dashed) and now (0.7 and 1.0). The dotted lines mark the measured
+breaking points.*
+
+The default of `alpha` with `persistence wave` is now 0.6 with three
+layers, 0.6 + 0.05 (N − 3) up to five layers and 0.7 + 0.06 (N − 5) up to
+1.0 with ten or more layers (0.35 with one and 0.5 with two as before).
+It puts the seaward edge of the breaking columns of five and ten layers at
+the measured breaking point of both beaches, and with it the crest keeps
+its height to the measured breaking point: 16.1 and 15.7 cm at 6.40 m
+(measured 16.2 cm) where it was 13.7 and 13.2 cm. The rms difference of
+the heights on Ting & Kirby's beach fell from 1.07 to 0.80 cm (five
+layers) and from 1.23 to 0.97 cm (ten), and on Hansen & Svendsen's beach
+after the breaking point from 0.72 to 0.55 and from 0.83 to 0.45 cm. The
+values between five and ten layers are interpolated, and more than ten
+layers were not run. Runs that give `alpha` keep it, and all 30
+regression cases are unchanged (they give `alpha` or have fewer layers).
+
+**What is left.** On Ting & Kirby's beach the crest of five and ten
+layers now reaches 18.1 and 18.9 cm at 6.0 m before it breaks, against a
+measured 16.5 cm, since the inviscid wave keeps growing where the flume
+wave had stopped. On Hansen & Svendsen's beach the largest heights are
+right (10.0 to 10.4 cm against 10.4 cm). With three layers the crest
+still falls at once at the breaking point (14.2 cm at 6.40 m).
+
+**Other fixes tested.**
+
+- *An eddy viscosity before the onset* (`alphaVisc`, new, off by
+  default): in the columns that do not break, the ramp of Kennedy et al.
+  (2000), ν = B δ² D ∂η/∂t with B growing from 0 at alphaVisc √(gD) to 1
+  at twice that, through the side faces like the breaking viscosity. With
+  ten layers, `alphaVisc 0.4; alpha 0.55;` gave the measured plateau of
+  the height (16.6, 16.2 and 15.9 cm at 5.5, 6.0 and 6.4 m, measured
+  16.0, 16.5 and 16.2 cm) and the smallest rms of all runs on Ting &
+  Kirby's beach (0.85 cm), but the viscosity holds the fronts below the
+  onset until 6.7 to 7.1 m, whatever α from 0.55 to 0.75, so that the
+  height falls 0.5 m late (13.6 cm at 6.99 m, measured 12.6 cm; +0.51 cm
+  after 7 m), and on Hansen & Svendsen's beach it gave 0.73 cm after
+  8.3 m. With three layers it stopped the onset altogether (`alphaVisc
+  0.35`) or moved it to 7.8 m (0.45).
+- *The kinematic onset with the velocity of the surface* (u extrapolated
+  from the two top cells, B_k = 0.85, ten layers): the first wave broke
+  at 6.42 to 6.47 m, but then the onset crept seawards one column per
+  step from the edge of the breaking region (6.2 to 5.6 m in 0.5 s), as
+  the onset on ∂η/∂t did before 6.27, and after 13 s it fired all over
+  the flume. It was not kept.
+- *Walls of the flume* (above): 0.0 to 0.7 cm.
+
 
 ## 7. Limitations (this version)
 
@@ -5979,14 +6122,20 @@ breaking of five and ten layers (6.31) was not tested on this beach.
   foreshore to 0.2–0.4 m. One layer keeps the onset of those flume tests
   (0.35), with which these regular spilling breakers break 1 to 2 m
   early; with 0.5 they break at the measured point but the flume tests
-  are 0.4 to 1.5 cm worse. Open with it: with five and ten layers the
-  waves grow higher than measured before they break and break 0.1 to
-  0.8 m early on both beaches; at the breaking point the crest falls at
-  once where the measured one keeps its height for 0.1 to 0.3 m (a
-  hydrostatic front that grows after the onset kept 1.3 cm of it with
-  three layers but moved the breaking point of five layers 0.2 m
-  seawards; the higher crests of five and ten layers do not depend on
-  Δx; 6.33); with
+  are 0.4 to 1.5 cm worse. With five and ten layers the onset of 0.6
+  broke the waves 0.1 to 0.8 m early, since their fronts steepen
+  further before they break; the default now grows with the layers (0.7
+  with five, 1.0 with ten), which puts the breaking point of both beaches
+  where it was measured and keeps the crest to it (6.38). Open with it:
+  the crests of five and ten layers follow the shoaling of an inviscid
+  wave and reach 18.1 and 18.9 cm before they break on Ting & Kirby's
+  beach (measured 16.5 cm), since the flume waves lost energy before
+  breaking, which the model has no term for (an eddy viscosity before
+  the onset, `alphaVisc`, gives the measured plateau but delays the
+  onset by 0.5 m; 6.38); with three layers the crest falls at once at
+  the breaking point where the measured one keeps its height for 0.1 to
+  0.3 m (a hydrostatic front that grows after the onset kept 1.3 cm of
+  it, 6.33); with
   five and ten layers the default undertow is twice the measured one,
   since nothing mixes the mean flow between the layers (6.31). The
   eddy viscosity that grows after breaking and the roller stress
@@ -6177,10 +6326,11 @@ Next:
    times the measured one with the momentum flux of the roller on Ting &
    Kirby's beach and with regular and random waves on a 1/20 slope (6.36,
    6.37), and that of the inner surf zone (6.32–6.36), with the roller on
-   Hansen & Svendsen's beach; the early breaking with five
-   and ten layers, whose crests rise above the measured ones on the slope
-   on any grid (6.31, 6.33); the quick fall of the crest at the breaking
-   point; the reruns of the Petten tests, the longshore
+   Hansen & Svendsen's beach; the energy the flume waves lose before
+   they break, which leaves the crests of five and ten layers 1.5 to
+   2.5 cm high before the breaking point on Ting & Kirby's beach (6.38),
+   and the onset of more than ten layers; the quick fall of the crest at
+   the breaking point with three layers; the reruns of the Petten tests, the longshore
    current and the basins with the rules of 6.27 and the onset of 6.31;
    what
    makes alternating breaking columns at a large bore front grow without
@@ -6281,6 +6431,9 @@ Next:
 - Okayasu, A., Katayama, H. (1992). Distribution of undertow and
   long-wave component velocity due to random waves. *Proc. 23rd Int. Conf.
   Coastal Eng.*, ASCE, 883–893 (Fig. 2: the undertow of cases 1 and 2).
+- Papoutsellis, C.E., Yates, M.L., Simon, B., Benoit, M. (2019). Modelling
+  of depth-induced wave breaking in a fully nonlinear free-surface
+  potential flow model. *Coastal Engineering* 154, 103579.
 - Schäffer, H.A., Madsen, P.A., Deigaard, R. (1993). A Boussinesq model
   for waves breaking in shallow water. *Coastal Engineering* 20(3–4),
   185–202. doi:10.1016/0378-3839(93)90001-O
