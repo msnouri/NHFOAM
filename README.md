@@ -5631,6 +5631,18 @@ offshore push in the surface layer where the roller grows, between 6.0 and
 the waves grew to 17–18 cm and broke later, and the heights after 7 m
 came 0.9 cm high. Its ratio of 0.92 at 6.67 m comes with that current.
 
+A first version replaced U by c n in the whole convection of the roller
+flux, so that it also removed the product of the mean roller flux with the
+wave velocity. With three layers and M = 1 it gave nearly the same as the
+form `mean`: 0.92, 0.88, 1.30, 1.00, 1.24 and 0.82 of the measured
+undertow at the six stations, the breaking point moving between 6.17 and
+7.07 m, the heights after 7 m 1.27 cm rms from the measured ones (+0.90 cm
+on average) and the mean level 0.45 cm rms. With M = 0.5 it gave 1.56,
+1.03, 1.28, 0.71, 0.87 and 0.63, the breaking point between 6.37 and
+6.60 m, the heights 0.51 cm rms (+0.14 cm) and the mean level 0.32 cm. The
+change of the waves came from the mean force and not from the oscillating
+part, and this version was replaced by the two forms above.
+
 The regression case `tkm` (`tkq` with `rollerMomentum 1`) repeats the
 continuous run to 4·10⁻¹¹ m after a restart and the serial run to
 2·10⁻⁷ m on two processors; the other 29 cases are unchanged. The term is
@@ -5659,8 +5671,9 @@ functions at the bed and 180 s to a steady state (`validation/canopy.py`,
 1–2 min a run). The measured profiles and the NHWAVE curves are read from
 Figs. 1 and 4 of Ma et al. (2013).
 
-Driven by g S with the reported slope, R31 reached a depth-averaged
-velocity of 6.7 cm/s instead of 11.21 cm/s. The measured profiles do not
+Driven by g S with the reported slope and C_fε = 1.85, R31 and R32
+reached depth-averaged velocities of 8.28 and 11.64 cm/s instead of 11.21
+and 13.87 cm/s. The measured profiles do not
 balance that slope. The measured stress at the top of the canopy,
 0.058 u₀², equals g S (h − h_v) only for S ≈ 3.4·10⁻³, and the drag
 ½ C_D λ u² of the measured velocities in the canopy needs about the same.
@@ -5704,6 +5717,49 @@ fitted with 1.28 and 1.33, and OpenFOAM's linear model needs the larger
 value. k–ω SST, with the sources converted to ω, came within 0.003 u₀ and
 0.0005 u₀² of k–ε. Even with the canopy terms the runs needed 1.8 (R31)
 and 1.4 (R32) times the reported slope.
+
+All the closures and coefficients that were run (the same columns, 180 s
+each; slope as above, ν_t the largest eddy viscosity of the column):
+
+| run | closure | slope needed [10⁻³] | rms of u/u₀ (mean) | rms of −u′w′/u₀² (mean) | peak of −u′w′/u₀² | ν_t [m²/s] |
+|---|---|---|---|---|---|---|
+| R31 | k–ε, no canopy terms | 4.06 | 0.208 (−0.070) | 0.0105 (+0.0094) | 0.068 | 4.7·10⁻⁴ |
+| R31 | C_fε = 1.33 | 4.42 | 0.255 (−0.078) | 0.0166 (+0.0155) | 0.074 | 7.8·10⁻⁴ |
+| R31 | C_fε = 1.6 | 4.09 | 0.210 (−0.073) | 0.0115 (+0.0105) | 0.068 | 4.7·10⁻⁴ |
+| R31 | C_fε = 1.8 | 3.32 | 0.106 (−0.067) | 0.0044 (+0.0003) | 0.055 | 1.9·10⁻⁴ |
+| R31 | **C_fε = 1.85** | 2.97 | 0.081 (−0.066) | 0.0067 (−0.0038) | 0.049 | 1.3·10⁻⁴ |
+| R31 | C_fε = 1.92 | 2.41 | 0.129 (−0.064) | 0.0128 (−0.0101) | 0.040 | 8.4·10⁻⁵ |
+| R31 | C_fε = 2.05 | 1.74 | 0.322 (−0.069) | 0.0289 (−0.0233) | 0.012 | 2.3·10⁻⁵ |
+| R31 | C_fε = 2.3 | 1.69 | 0.339 (−0.069) | 0.0298 (−0.0239) | 0.011 | 2.3·10⁻⁵ |
+| R31 | C_fk = 0.07, C_fε = 0.16 (Shimizu & Tsujimoto) | 3.75 | 0.161 (−0.066) | 0.0065 (+0.0049) | 0.063 | 3.3·10⁻⁴ |
+| R31 | k–ω SST, C_fε = 1.85 | 3.03 | 0.084 (−0.065) | 0.0063 (−0.0035) | 0.050 | 1.3·10⁻⁴ |
+| R31 | `kOmegaLF`, C_fε = 1.85 | 0.98 | 0.591 (−0.114) | 0.0323 (−0.0270) | 0.000 | 6.0·10⁻⁷ |
+| R31 | C_fε = 1.85, driven by g S (8.28 cm/s) | 1.63 | 0.351 (−0.334) | 0.0175 (−0.0143) | 0.027 | 9.8·10⁻⁵ |
+| R32 | k–ε, no canopy terms | 4.52 | 0.227 (−0.065) | 0.0267 (+0.0248) | 0.076 | 7.1·10⁻⁴ |
+| R32 | C_fε = 1.33 | 4.91 | 0.259 (−0.069) | 0.0324 (+0.0304) | 0.082 | 9.2·10⁻⁴ |
+| R32 | C_fε = 1.6 | 4.30 | 0.201 (−0.066) | 0.0243 (+0.0227) | 0.072 | 5.6·10⁻⁴ |
+| R32 | C_fε = 1.8 | 3.36 | 0.109 (−0.062) | 0.0126 (+0.0115) | 0.056 | 2.8·10⁻⁴ |
+| R32 | **C_fε = 1.85** | 3.02 | 0.083 (−0.061) | 0.0087 (+0.0076) | 0.050 | 2.3·10⁻⁴ |
+| R32 | C_fε = 1.92 | 2.48 | 0.081 (−0.058) | 0.0045 (+0.0016) | 0.041 | 1.6·10⁻⁴ |
+| R32 | C_fε = 2.05 | 1.67 | 0.201 (−0.047) | 0.0150 (−0.0109) | 0.017 | 1.1·10⁻⁴ |
+| R32 | C_fε = 2.3 | 1.68 | 0.261 (−0.056) | 0.0209 (−0.0152) | 0.014 | 7.9·10⁻⁵ |
+| R32 | C_fk = 0.07, C_fε = 0.16 (Shimizu & Tsujimoto) | 4.15 | 0.188 (−0.063) | 0.0219 (+0.0202) | 0.069 | 5.4·10⁻⁴ |
+| R32 | k–ω SST, C_fε = 1.85 | 3.04 | 0.085 (−0.061) | 0.0089 (+0.0076) | 0.051 | 2.0·10⁻⁴ |
+| R32 | `kOmegaLF`, C_fε = 1.85 | 2.88 | 0.071 (−0.055) | 0.0069 (+0.0051) | 0.048 | 2.0·10⁻⁴ |
+| R32 | C_fε = 1.85, driven by g S (11.64 cm/s) | 2.13 | 0.249 (−0.226) | 0.0048 (−0.0003) | 0.035 | 1.9·10⁻⁴ |
+
+The measured peak of −u′w′/u₀² is 0.058 (R31) and 0.046 (R32). The
+stabilised k–ω model `kOmegaLF` (Larsen & Fuhrman 2018), which limits the
+eddy viscosity where the strain exceeds the rotation, lost the turbulence
+of the canopy in R31 (ν_t 6·10⁻⁷ m²/s, a laminar profile) and gave the
+closest profiles of all in R32 (0.071 u₀ and 0.0069 u₀²): its limiter
+decides between the two, and it is not a closure for canopy flows. The
+coefficients of Shimizu & Tsujimoto (C_fk = 0.07, C_fε = 0.16, ratio 2.3)
+gave a velocity error of 0.16 to 0.19 u₀, between those of 1.33 and 1.85.
+Driven by the reported slope, the flow was 26% (R31) and 16% (R32) slower
+than measured, and the stress at the top of the canopy, which then
+balances g S (h − h_v), came out at 0.027 and 0.035 u₀² against the
+measured 0.058 and 0.046 u₀².
 
 **A solitary wave at a porous block in a basin** (Lara et al. 2012; Ma et
 al. 2014, section 5.2). A basin of 17.8 × 8.6 m with 0.4 m of water and a

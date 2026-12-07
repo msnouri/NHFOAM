@@ -2382,7 +2382,8 @@ and 13.87 cm/s, and $C_D = 1.2$ \citep{ma2013veg}. A periodic column of 16
 cells of 2 cm and 50 layers ran with the $k$--$\varepsilon$ model of
 OpenFOAM and wall functions at the bed to a steady state
 (\code{validation/canopy.py}). Driven by $gS$ with the reported energy
-slope, R31 reached 6.7 cm/s instead of 11.21 cm/s. The measured profiles
+slope, R31 and R32 reached 8.28 and 11.64 cm/s instead of 11.21 and
+13.87 cm/s. The measured profiles
 do not balance that slope: the measured stress at the top of the canopy,
 $0.058\,u_0^2$, equals $gS(h-h_v)$ only for $S \approx 3.4\cdot10^{-3}$.
 The runs were therefore driven to the measured $u_0$, as the NHWAVE
@@ -2400,6 +2401,11 @@ offset of the measured profiles, whose depth mean is $1.066\,u_0$, and the
 stress within 0.0067 and $0.0087\,u_0^2$ (Fig.~\ref{fig:canopy}).
 $k$--$\omega$ SST with the sources converted to $\omega$ came within
 $0.003\,u_0$ and $0.0005\,u_0^2$ of $k$--$\varepsilon$.
+The stabilised $k$--$\omega$ model \citep{larsen2018} lost the turbulence of
+the canopy in R31 and gave the closest profiles of all in R32 ($0.071\,u_0$
+and $0.0069\,u_0^2$), and the coefficients of \citet{shimizu1994}
+($C_{fk} = 0.07$, $C_{f\varepsilon} = 0.16$) gave velocity errors of 0.16
+to $0.19\,u_0$ (README 6.35 lists all the runs).
 
 \begin{table}[!htbp]
 \centering
