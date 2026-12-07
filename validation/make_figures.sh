@@ -418,3 +418,13 @@ DMA=${DMA:-/home/claude/data_ma}
 python3 canopy.py plot $OUT/canopy_channel.png ${CAN:-/home/claude/runs_can} $DMA
 python3 lara_block.py plot $OUT/lara_block.png ${LARA:-/home/claude/runs_lara}/rans $DMA
 python3 breakwater.py plot $OUT/breakwater_breaking.png ${BW:-/home/claude/runs_bw}
+# the roller fluxes with random waves (README 6.37): okayasu1992.py build
+# $OK/<reg|ran>_<none|flux|mom> <regular|random> <none|flux|mom>, writeInterval
+# 6000 for the restarts; Fig. 2 of Okayasu & Katayama (1992) read into $OKL
+OK=${OK:-/home/claude/runs_ok}
+python3 okayasu1992.py plot ${OKL:-/home/claude/data_ok92/fig2_undertow.csv} \
+    $OUT/okayasu1992_undertow.png \
+    "$OK/reg_none:no roller flux" "$OK/reg_flux:roller mass flux" \
+    "$OK/reg_mom:with the roller momentum" \
+    "$OK/ran_none:no roller flux" "$OK/ran_flux:roller mass flux" \
+    "$OK/ran_mom:with the roller momentum"

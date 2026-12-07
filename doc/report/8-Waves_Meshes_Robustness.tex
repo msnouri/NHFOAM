@@ -2005,6 +2005,98 @@ of the roller, with its momentum flux relative to the water under it
 \label{fig:tkrollermomentum}
 \end{figure}
 
+\paragraph{The roller fluxes with random waves.} The two terms were set and
+tested on the regular waves of \citet{ting1994}. \citet{okayasu1992}
+measured with an LDV the undertow of regular waves and of random waves of
+nearly the same height and period on one 1/20 beach, which tests the terms
+with random waves, on a second beach and without retuning them. Their
+flume held 0.35~m of still water offshore, with a smooth slope from
+$x = -7$~m to the shoreline at $x = 0$. Case~1 had regular waves of
+$H = 7.85$~cm and $T = 1.20$~s, case~2 random waves of the
+Bretschneider--Mitsuyasu spectrum with $H_{1/3} = 8.28$~cm and
+$T_{1/3} = 1.26$~s, recorded for 3~min after 3~min of waves. The velocity
+was measured on seven lines from $x = -4$~m to the shoreline, from 2~mm
+above the bed to the level of the troughs.
+
+The model flume starts at $x = -12.5$~m, with a relaxation zone of 3.5~m
+and 2~m of flat bed before the slope, which goes on to $x = +1$~m, with
+$\Delta x = 2.5$~cm, three layers, $\Delta t = 5$~ms, $C_d = 0.006$ and the
+breaking set of the momentum flux (\code{hybrid}, $\alpha = 0.6$,
+$\beta = 0.3$, \code{verticalViscosity 0.01}, \code{rollerStress 1}).
+Case~1 is a stream-function wave over 60~s, averaged from 30~s. Case~2 is a
+JONSWAP spectrum with $\gamma = 1$ (the Pierson--Moskowitz shape of the
+Bretschneider--Mitsuyasu spectrum), $T_p = 1.32$~s ($1.05\,T_{1/3}$) and 400
+components from 0.5 to 3~$f_p$, over 330~s and averaged from 90~s. An input
+$H_{m0}$ of 8.28~cm gave $H_{1/3} = 7.2$ to 7.6~cm on the flat bed (the loss
+of Section~\ref{sec:loss} and of the relaxation zone), so the runs use
+9.4~cm, which gave 8.5 to 8.8~cm there, 3 to 6\% above the measured height.
+The profiles of Fig.~2 of the paper were read from the scan to about
+0.3~cm/s on six lines from $x = -4.0$ to $-0.6$~m
+(Table~\ref{tab:okayasu}, Fig.~\ref{fig:okayasu}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Undertow on the 1/20 slope of \citet{okayasu1992}, three layers:
+ratio of the mean model velocity at the measured points of each line to
+the measured mean, the same for all the points together, and the rms
+difference of all the points [cm/s].}
+\label{tab:okayasu}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccccccc}
+\toprule
+run & $-4.0$ m & $-3.0$ m & $-2.4$ m & $-1.8$ m & $-1.2$ m & $-0.6$ m & all points & rms \\
+\midrule
+regular, no roller flux & 0.83 & 1.08 & 1.69 & 0.65 & 0.76 & 0.39 & 0.84 & 5.22 \\
+regular, \code{rollerFlux 0.9} & 0.82 & 1.09 & 1.70 & 0.93 & 0.98 & 0.50 & 0.98 & 4.90 \\
+regular, with \code{rollerMomentum 1} & 0.82 & 1.05 & 1.45 & 0.89 & 1.11 & 0.55 & 0.96 & 3.78 \\
+random, no roller flux & 1.07 & 1.31 & 1.60 & 1.06 & 0.78 & 0.87 & 1.03 & 2.27 \\
+random, \code{rollerFlux 0.9} & 1.04 & 1.33 & 1.70 & 1.20 & 0.94 & 1.05 & 1.15 & 2.23 \\
+random, with \code{rollerMomentum 1} & 0.98 & 1.03 & 1.40 & 1.14 & 1.03 & 1.13 & 1.11 & 1.79 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{okayasu1992_undertow.pdf}
+\caption{Undertow of regular and random waves on the 1/20 slope of
+\citet{okayasu1992}, three layers, 10~cm/s drawn as 0.3~m.}
+\label{fig:okayasu}
+\end{figure}
+
+The regular waves broke at $x = -2.5$~m in the model and at $-2.45$~m in the
+flume. The random waves had their largest $H_{1/3}$ of 8.9 to 9.1~cm between
+$-4.0$ and $-3.0$~m, where the paper puts the breaking point of the
+significant wave ($-3.0$~m).
+
+With random waves the momentum flux gave the profiles that fit best, 0.98
+to 1.14 of the measured undertow on five of the six lines and 1.40 on the
+line at $-2.4$~m, and the rms difference of all the points fell from 2.27
+to 1.79~cm/s. The mass flux alone did not help (2.23~cm/s), since it raised
+the undertow at $-3.0$ to $-1.8$~m, which was already too strong, by 0.02
+to 0.14 of the measured one. The momentum flux took that back, from 1.33 to
+1.03 at $-3.0$~m and from 1.70 to 1.40 at $-2.4$~m.
+
+With regular waves the terms did what they did on the beach of
+\citet{ting1994}. The mass flux brought the undertow at $-1.8$ and
+$-1.2$~m from 0.65 and 0.76 to 0.93 and 0.98 of the measured one, and the
+momentum flux brought the line at $-2.4$~m, just after the breaking point,
+from 1.70 to 1.45. The profile there has the wrong shape. The measured
+undertow is strongest just below the troughs ($-7.8$~cm/s at $z = -3$~cm)
+and falls to $-1$~cm/s near the bed, while the bottom layer of the model
+carries $-15.6$~cm/s ($-11.7$~cm/s with the momentum flux) and the top
+layer flows onshore. On the line at $-0.6$~m, in 3~cm of still water, the
+model gives 0.39 to 0.55 of the measured undertow of about $-9$~cm/s. The
+undertow of the random waves on the first five lines is 0.52 to 0.80 of
+that of the regular waves in the flume and 0.57 to 0.79 in the runs with
+the momentum flux.
+
+The random waves need no other setting than the regular ones, and the
+momentum flux of the roller also gave the best undertow of random waves on
+this beach. The line just after the breaking point is still 1.4 times the
+measured undertow with both kinds of wave. One random record was run
+(240~s of averaging), and all the runs have three layers.
+
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
 

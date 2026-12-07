@@ -2150,6 +2150,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the undertow with an eddy viscosity that grows after breaking and the roller stress, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.32 |
 | the surf zone with five and ten layers on a finer grid, the crests and troughs before breaking, a hydrostatic front that grows after the onset and a roller carried at the wave speed (tests, not kept) | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.33 |
 | the mass flux of the roller and the undertow, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979), Svendsen (1984a, b) | 6.34 |
+| the mass and momentum fluxes of the roller with regular and random waves on a 1/20 slope | Okayasu & Katayama (1992) | 6.37 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -5538,8 +5539,8 @@ For the undertow, `verticalViscosity 0.01; rollerStress 1; rollerFlux
 0.9;` is now the set with the smallest error of the undertow. With two and
 three layers it keeps the breaking point and the heights of the default
 set, and with five and ten layers it shares the early breaking of 6.32. It
-was tested on these two beaches with regular waves only, and the options
-stay off by default.
+was tested on these two beaches with regular waves only (6.37 adds random
+waves on a third beach), and the options stay off by default.
 
 ### 6.36 The momentum flux of the roller
 
@@ -5648,8 +5649,8 @@ continuous run to 4·10⁻¹¹ m after a restart and the serial run to
 2·10⁻⁷ m on two processors; the other 29 cases are unchanged. The term is
 off by default. With the undertow set of 6.34 it is the version that
 fits the transition region and the breaking heights of three layers best
-without upsetting the waves; it was tested on Ting & Kirby's beach with
-regular waves only.
+without upsetting the waves. It was set on Ting & Kirby's beach with
+regular waves, and 6.37 tests it with random waves on another beach.
 
 ### 6.35 Turbulence of stems and stones: a canopy closure, the 3D porous block of Lara et al. (2012), and breaking over a submerged breakwater
 
@@ -5867,6 +5868,91 @@ breakwater the surface velocity at a crest exceeds 0.85 of the crest
 speed found from the front faces, so `onset kinematic` does not suit waves
 that a structure reflects.
 
+### 6.37 The roller fluxes with random waves: Okayasu & Katayama (1992)
+
+The mass and momentum fluxes of the roller (6.34, 6.36) were set and
+tested on the regular waves of Ting & Kirby. Okayasu and Katayama (1992)
+measured with an LDV the undertow of regular waves and of random waves of
+nearly the same height and period on one 1/20 beach, which tests the two
+terms with random waves, on a second beach and without retuning them.
+
+**Set-up.** The flume of the paper is 17 m long and 0.5 m wide, with 0.35 m
+of still water offshore and a smooth slope of 1/20 from x = −7 m to the
+shoreline at x = 0. Case 1 had regular waves of H = 7.85 cm and T = 1.20 s.
+Case 2 had random waves of the Bretschneider–Mitsuyasu spectrum with
+H1/3 = 8.28 cm and T1/3 = 1.26 s by the zero-down crossings offshore,
+recorded for 3 min after 3 min of waves. The velocity was measured on
+seven lines from x = −4 m to the shoreline, from 2 mm above the bed to the
+level of the troughs. Here the flume runs from x = −12.5 m, with a
+relaxation zone of 3.5 m and 2 m of flat bed before the slope, which goes
+on to x = +1 m. The grid has Δx = 2.5 cm and three layers, with Δt = 5 ms,
+Cd = 0.006 and the breaking set of 6.36 (`model hybrid; alpha 0.6;
+beta 0.3; verticalViscosity 0.01; rollerStress 1;`). Case 1 is a stream
+function wave over 60 s, averaged from 30 s. Case 2 is a JONSWAP spectrum
+with γ = 1 (the Pierson–Moskowitz shape of the Bretschneider–Mitsuyasu
+spectrum), Tp = 1.32 s (1.05 T1/3) and 400 components from 0.5 to 3 fp,
+over 330 s and averaged from 90 s. An input Hm0 of 8.28 cm gave H1/3 = 7.2
+to 7.6 cm on the flat bed (the loss of 6.18 and of the relaxation zone), so
+the runs use 9.4 cm, which gave H1/3 = 8.5 to 8.8 cm there from 90 to
+330 s, 3 to 6% above the measured height. The profiles of Fig. 2 of the
+paper were read from the scan to about 0.3 cm/s on six lines, from
+x = −4.0 to −0.6 m (the line at the shoreline has no profile that can be
+read). The script is `validation/okayasu1992.py`.
+
+| run | −4.0 m | −3.0 m | −2.4 m | −1.8 m | −1.2 m | −0.6 m | all points | rms [cm/s] |
+|---|---|---|---|---|---|---|---|---|
+| regular, no roller flux | 0.83 | 1.08 | 1.69 | 0.65 | 0.76 | 0.39 | 0.84 | 5.22 |
+| regular, `rollerFlux 0.9` | 0.82 | 1.09 | 1.70 | 0.93 | 0.98 | 0.50 | 0.98 | 4.90 |
+| regular, **with `rollerMomentum 1`** | 0.82 | 1.05 | 1.45 | 0.89 | 1.11 | 0.55 | 0.96 | 3.78 |
+| random, no roller flux | 1.07 | 1.31 | 1.60 | 1.06 | 0.78 | 0.87 | 1.03 | 2.27 |
+| random, `rollerFlux 0.9` | 1.04 | 1.33 | 1.70 | 1.20 | 0.94 | 1.05 | 1.15 | 2.23 |
+| random, **with `rollerMomentum 1`** | 0.98 | 1.03 | 1.40 | 1.14 | 1.03 | 1.13 | 1.11 | 1.79 |
+
+*Ratio of the mean model velocity at the measured points of each line to
+the measured mean, the same for all the points together, and the rms
+difference of all the points.*
+
+![undertow of regular and random waves](doc/figures/okayasu1992_undertow.png)
+
+*Undertow of regular and random waves on the 1/20 slope of Okayasu and
+Katayama (1992), three layers, 10 cm/s drawn as 0.3 m.*
+
+The regular waves broke at x = −2.5 m in the model (largest height
+9.75 cm) and at −2.45 m in the flume. The random waves had their largest
+H1/3 of 8.9 to 9.1 cm between −4.0 and −3.0 m, and the paper puts the
+breaking point of the significant wave at −3.0 m.
+
+With random waves the momentum flux of the roller gave the profiles that
+fit best. Its undertow is 0.98 to 1.14 of the measured one on five of the
+six lines and 1.40 on the line at −2.4 m, and the rms difference of all
+the points fell from 2.27 cm/s without the roller flux to 1.79 cm/s. The
+mass flux alone did not help here (2.23 cm/s), since it raised the
+undertow of the breaking region at −3.0 to −1.8 m, which was already too
+strong, by 0.02 to 0.14 of the measured one. Its momentum flux took that
+back, from 1.33 to 1.03 at −3.0 m and from 1.70 to 1.40 at −2.4 m.
+
+With regular waves the two terms did what they did on Ting & Kirby's
+beach. The mass flux brought the undertow at −1.8 and −1.2 m from 0.65 and
+0.76 to 0.93 and 0.98 of the measured one, and the momentum flux brought
+the line at −2.4 m, just after the breaking point, from 1.70 to 1.45. The
+profile there has the wrong shape. The measured undertow is strongest
+just below the troughs (−7.8 cm/s at z = −3 cm) and falls to −1 cm/s near
+the bed, while the bottom layer of the model carries −15.6 cm/s (−11.7 cm/s
+with the momentum flux) and the top layer flows onshore at 7.5 cm/s
+(2.7 cm/s). On the line at −0.6 m, in 3 cm of still water, the model gives
+0.39 to 0.55 of the measured undertow of about −9 cm/s. The undertow of the random waves on the first five lines is 0.52 to
+0.80 of that of the regular waves in the flume and 0.57 to 0.79 in the
+runs with the momentum flux.
+
+The random waves need no other setting than the regular ones, and the
+momentum flux of the roller, which 6.36 set on one beach with regular
+waves, also gave the best undertow of random waves on this beach. The
+line just after the breaking point is still 1.4 times the measured
+undertow with both kinds of wave. Only one random record was run (seed 1,
+240 s of averaging), and all the runs have three layers, so the early
+breaking of five and ten layers (6.31) was not tested on this beach.
+
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -5915,12 +6001,17 @@ that a structure reflects.
   brings the undertow to its measured strength at 7.3 to 7.9 m and to
   0.48 to 0.76 of it from 8.5 m on without changing the heights, but
   makes that of the transition region (6.67 m) 1.7 to 1.9 times the
-  measured one, and it has been tested with regular waves only (6.34).
+  measured one (6.34).
   The momentum flux of the roller (`rollerMomentum 1`) brings that to 1.5
   times with three and ten layers and the breaking heights of three layers
   within 0.4 cm of the measured ones, but delays the set-up, and the
   inner surf zone is still a third weaker than measured; twice the term
-  fits the undertow and moves the breaking point (6.36);
+  fits the undertow and moves the breaking point (6.36). With random
+  waves on the 1/20 beach of Okayasu & Katayama (1992) the momentum flux
+  gives 0.98 to 1.14 of the measured undertow on five of six lines, but
+  just after the breaking point the undertow is 1.4 times the measured
+  one with regular and random waves, with the wrong profile there for
+  regular waves (6.37);
   the onset needs
   Δx = 5 cm and Δt = 0.01 s for 1 s waves over a 6 cm deep bar (6.16); and
   without the cap runs at prototype scale stop at the front of the largest
@@ -6082,10 +6173,11 @@ and that breaking set as the default, with the onset for one layer (6.17).
 
 Next:
 
-1. Breaking: the undertow of the transition region, still 1.5 times the
-   measured one with the momentum flux of the roller (6.36), and that of
-   the inner surf zone (6.32–6.36), with the roller on irregular waves and
-   on Hansen & Svendsen's beach; the early breaking with five
+1. Breaking: the undertow of the transition region, still 1.4 to 1.5
+   times the measured one with the momentum flux of the roller on Ting &
+   Kirby's beach and with regular and random waves on a 1/20 slope (6.36,
+   6.37), and that of the inner surf zone (6.32–6.36), with the roller on
+   Hansen & Svendsen's beach; the early breaking with five
    and ten layers, whose crests rise above the measured ones on the slope
    on any grid (6.31, 6.33); the quick fall of the crest at the breaking
    point; the reruns of the Petten tests, the longshore
@@ -6186,6 +6278,9 @@ Next:
 - Deigaard, R., Fredsøe, J. (1989). Shear stress distribution in
   dissipative water waves. *Coastal Engineering* 13(4), 357–378.
   doi:10.1016/0378-3839(89)90042-2
+- Okayasu, A., Katayama, H. (1992). Distribution of undertow and
+  long-wave component velocity due to random waves. *Proc. 23rd Int. Conf.
+  Coastal Eng.*, ASCE, 883–893 (Fig. 2: the undertow of cases 1 and 2).
 - Schäffer, H.A., Madsen, P.A., Deigaard, R. (1993). A Boussinesq model
   for waves breaking in shallow water. *Coastal Engineering* 20(3–4),
   185–202. doi:10.1016/0378-3839(93)90001-O
