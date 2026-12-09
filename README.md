@@ -2175,6 +2175,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | why five and ten layers broke early: where the onset fires, the fronts without an onset, the shoaling of steady waves, and an onset that grows with the layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.38 |
 | the crest at the start of breaking with a front that stays non-hydrostatic, and why it does not change the undertow of the transition region | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.39 |
 | a Crank–Nicolson time scheme without damping: regular and irregular waves in a flume, the directional seas behind a shoal, breaking and run-up; the blended convection scheme on triangles | the expression for the backward scheme, linear shoaling, Vincent & Briggs (1989), Synolakis (1987) | 6.40 |
+| the Petten foreshore and the longshore current again with the present default breaking set | Van Gent & Doorn (2000) through Zijlema et al. (2011), Visser (1991) | 6.41 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -4711,11 +4712,12 @@ heights that are too low (−0.9 cm on average) where they were too high
 (+0.9 cm). One threshold does not put the breaking point right on both
 beaches.
 
-**Not rerun with the present rules:** the Petten foreshore and dike (6.15,
-6.19), Haller's basin and the rip channels (6.16), the longshore current
-and tutorial 4 of 6.17, and the composite beach, conical island and Monai
-valley, which use the earlier set and are not affected. The numbers of
-6.14 to 6.19 for `persistence wave` are those of the rules before.
+**Not rerun with the present rules** at the time: the Petten foreshore
+and dike (6.15, 6.19), Haller's basin and the rip channels (6.16), the
+longshore current and tutorial 4 of 6.17, and the composite beach,
+conical island and Monai valley, which use the earlier set and are not
+affected. The numbers of 6.14 to 6.19 for `persistence wave` are those
+of the rules before; 6.41 has the reruns.
 
 ### 6.28 A river that is warmer than the sea: the channel of Zhou et al. (2017) with temperature
 
@@ -6398,6 +6400,75 @@ columns on average, the dry beach and the wave, and the run takes 3%
 longer. The rings of neighbours of the switch are those of the columns,
 whatever their shape, so nothing had to be changed.
 
+### 6.41 The Petten foreshore, the longshore current and the basins with the present defaults
+
+Several tests still had the numbers of the breaking rules before 6.27
+(6.27 lists them). Since then a wave that arrives from columns that do not
+break has to meet the onset itself (`newWave`, 6.27), the onset is 0.35
+with one layer and 0.5 with two (6.31) and grows to 0.7 with five and 1.0
+with ten layers (6.38), and the cap of the breaking viscosity is part of
+the default (6.17). The tests below were run again with `breaking { model
+hybrid; }` and nothing else, on the grids and with the time step, the
+convection scheme (TVD) and the time scheme (backward) of their sections.
+
+**The foreshore of the Petten sea defence (6.15)**, two layers, so
+α = 0.5 where it was 0.6. Error of H_m0 at the five stations after the
+first (rms, mean; m):
+
+| | 1.04, 0.04–0.3 Hz | 1.04, long waves | 2.51, 0.04–0.3 Hz | 2.51, long waves |
+|---|---|---|---|---|
+| SWASH as published | 0.29, +0.04 | 0.33, +0.32 | 0.35, +0.25 | 0.10, −0.08 |
+| dike, rules before | 0.29, +0.23 | 0.21, −0.11 | 0.37, +0.32 | 0.57, +0.56 |
+| dike, present default | 0.37, +0.30 | 0.21, −0.14 | 0.25, +0.22 | 0.49, +0.49 |
+| no structure, rules before | 0.20, +0.10 | 0.49, −0.47 | 0.23, +0.18 | 0.11, +0.10 |
+| no structure, present default | 0.24, +0.16 | 0.50, −0.48 | 0.18, +0.13 | 0.08, +0.06 |
+
+![Petten foreshore with the present default](doc/figures/rerun_petten.png)
+
+The steep waves of test 2.51 are 0.05 to 0.12 m rms closer to the
+measured heights, the swell of test 1.04 is 0.04 to 0.08 m further from
+them. In test 1.04 half as many columns break on average as before (50
+against 97 with the dike), since the columns that the rules before held
+seawards of the breaking waves are gone, and the lower onset does not
+make up for them with waves of 16 s: from the bar on the short waves are
+0.2 to 0.5 m too high, where they were 0.1 to 0.4 m too high. In test
+2.51 41 columns break on average (48 before) and 30 without the structure
+(40). The conclusions of 6.15 stand. With two layers and the default
+set the short waves of test 2.51 are closer to the measured ones than in
+SWASH's published run (0.25 against 0.35 m rms with the dike) and those
+of test 1.04 further (0.37 against 0.29 m), the long waves of 1.04 need
+the dike and those of 2.51 the open end, and the wavemaker gives 95 to
+97% of the target at the first station. The cap of the viscosity was
+reached in 17 to 37% of the steps of the four runs, and no run stopped.
+
+**The longshore current (6.8, 6.17)**, Visser's case 4 on the grid of
+6.8 with five layers, so α = 0.7 where it was 0.6:
+
+| | H, rms | V, rms | largest V, distance from the shoreline | mean level, rms |
+|---|---|---|---|---|
+| default of 6.17 | 0.79 cm | 6.8 cm/s | 26.7 cm/s, 1.24 m | 0.31 cm |
+| present default | 1.11 cm | 7.2 cm/s | 26.6 cm/s, 1.16 m | 0.29 cm |
+| present default, blended convection scheme | 1.11 cm | 7.2 cm/s | 26.6 cm/s, 1.16 m | 0.29 cm |
+| NHWAVE | 1.32 cm | 8.2 cm/s | 25.0 cm/s, 1.26 m | 0.47 cm |
+
+![Longshore current with the present default](doc/figures/rerun_longshore.png)
+
+The current does not change (its largest value 26.6 cm/s against 26.7
+cm/s, 8 cm closer to the shoreline), and it is still too weak on this
+coarse grid. The wave heights are 0.3 cm rms further from the measured
+ones and 0.46 cm too high on average: with 0.7 the 1 s waves break later
+on columns of 4 cm, which are coarse for the onset (6.16). The onset of
+6.38 was set on two flumes with Δx = 2 and 2.5 cm, and this is the first
+test of it on a coarser grid. The blended convection scheme gives the
+same numbers to the last digit shown here, in a 3D run with oblique
+breaking waves, periodic sides and wetting and drying, and takes 1%
+longer. The figure is from that run.
+
+**Not rerun yet:** Haller's basin with the rip channels (6.16), SWASH's
+tutorial 4 in 3D (6.17) and the Petten tests with the dike (6.19). The
+composite beach, the conical island and the Monai valley use the earlier
+set by their scripts and are not affected.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -6487,6 +6558,10 @@ whatever their shape, so nothing had to be changed.
   times coarser alongshore than Ma et al.'s. There both NHFOAM and NHWAVE
   give two thirds of the measured current, at about the right place
   (`longshore.visser(..., dx=0.0343, ny=128, nproc=8)` writes the fine grid).
+  With the present default the current is the same and the wave heights
+  are 0.3 cm rms further from the measured ones than with the default of
+  6.17, since the onset of five layers (0.7) comes late on 4 cm columns
+  (6.41).
 - **Wave generation** is linear unless `secondOrder yes` adds the bound
   long waves of irregular waves (5.10); the bound superharmonics are not
   added, and with the option the long waves over the Petten foreshore are
@@ -6644,8 +6719,11 @@ Next:
    and the onset of more than ten layers; the front that stays non-hydrostatic
    (`hydrostaticDelay`, 6.39), which keeps the crest at the breaking
    point, as a default, once the surf zone it leaves 0.1 to 0.2 cm high
-   is dealt with; the reruns of the Petten tests, the longshore
-   current and the basins with the rules of 6.27 and the onset of 6.31;
+   is dealt with; the reruns of Haller's basin, tutorial 4 and
+   the Petten dike with the present default, and the onset of five layers
+   on coarse columns, which left the waves of the longshore test 0.5 cm
+   high, and that of two layers for long swell on the Petten foreshore
+   (6.41);
    what
    makes alternating breaking columns at a large bore front grow without
    the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an

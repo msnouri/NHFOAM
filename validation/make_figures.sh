@@ -239,6 +239,15 @@ python3 plot_tingkirby.py $TK94 $OUT/swash_tk_wave.png $SW/tk_L3:"NHFOAM, 3 laye
     $SW/tk_L5_wv:"NHFOAM, 5 layers, whole wave + mixing length"
 # the foreshore of the Petten sea defence (p104_*, p251_* of swash_flumes.py)
 python3 plot_swash_petten.py $OUT/swash_petten.png $OUT/swash_petten_spectra.png $FL
+# the same tests with the present default set (README 6.41): swash_flumes.petten(
+# case, test, nz=2, brk="default") and the same with open_at=-60.0, as
+# p<test>_L2_def and p<test>_L2_def_open in $FL (summary.txt and ok as the
+# queue of $FL writes them)
+python3 plot_swash_petten.py $OUT/rerun_petten.png /tmp/rerun_petten_spectra.png $FL \
+    L2_wv:"rules before, dike" L2_def:"present default, dike" \
+    L2_wv_open:"rules before, no structure (1.04)" \
+    L2_wvl_open:"rules before, no structure (2.51)" \
+    L2_def_open:"present default, no structure"
 # second-order generation (second_order.py build <dir>; runs b1b_L2_wv_so,
 # p104_L2_wv_so of swash_flumes.py)
 python3 second_order.py plot $OUT/second_order.png ${SO:-/home/claude/runs_so}
