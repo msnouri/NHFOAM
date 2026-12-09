@@ -248,6 +248,11 @@ python3 plot_swash_petten.py $OUT/rerun_petten.png /tmp/rerun_petten_spectra.png
     L2_wv_open:"rules before, no structure (1.04)" \
     L2_wvl_open:"rules before, no structure (2.51)" \
     L2_def_open:"present default, no structure"
+# the longshore current with the present default (README 6.41): ls_def_bl =
+# longshore.visser(brk_model="hybrid", film=0.005, brk_extra="", conv=blended)
+# with the breaking dictionary reduced to "model hybrid;"
+python3 plot_longshore.py $OUT/rerun_longshore.png ${RR:-/home/claude/runs_rr}/ls_def_bl:"NHFOAM, present default" \
+    nhwave:$BRK/nw_visser:NHWAVE
 # second-order generation (second_order.py build <dir>; runs b1b_L2_wv_so,
 # p104_L2_wv_so of swash_flumes.py)
 python3 second_order.py plot $OUT/second_order.png ${SO:-/home/claude/runs_so}
@@ -420,6 +425,9 @@ python3 plot_swash_flumes.py boers $OUT/default_boers.png $DF L1:"NHFOAM, 1 laye
     L2_def:"NHFOAM, 2 layers, default, second-order generation"
 # test B of Haller et al. (2002) (haller.py <dir>; <dir>/haller_B/Allrun)
 python3 plot_haller.py $OUT/swash_haller.png $OUT/swash_haller_currents.png ${HA:-/home/claude/runs_h}/haller_B
+# the same with the present default (README 6.41): haller.nhfoam(case, endTime=1000.0, brk="default")
+python3 plot_haller.py $OUT/rerun_haller.png $OUT/rerun_haller_currents.png \
+    ${RR:-/home/claude/runs_rr}/haller_B "NHFOAM, present default"
 # turbulence of stems and stones (README 6.35): canopy.py build $CAN,
 # lara_block.py build $LARA/rans (turbulence=True), breakwater.py build $BW;
 # measurements and NHWAVE curves read from Ma et al. (2013, 2014) by

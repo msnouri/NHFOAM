@@ -329,9 +329,16 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         With the TVD convection scheme and two layers irregular waves lose
         9\% of the height of their peak band in eight wavelengths
         (Section~\ref{sec:loss}). The blended convection scheme brings
-        that to 5.5\%, but the validation cases still run with the TVD
-        scheme, and the backward time scheme damps the tail of a spectrum
-        unless the time step suits it.
+        that to 5.5\%, and the backward time scheme damps the tail of a
+        spectrum unless the time step suits it. The Crank--Nicolson scheme
+        \code{nhCrankNicolson} does not have that damping: with it the
+        loss is 4.4\% and the directional seas behind the shoal are 1 to
+        8\% low. It overshoots the run-up of a bore on a dry beach, so the
+        validation cases still run with the TVD scheme and the backward
+        scheme. With the present default breaking set the basin with rip
+        channels has a weaker rip than with the rules before, and SWASH's
+        tutorial 4 and the tests with the dike have not been rerun
+        (Section~\ref{sec:reruns}).
   \item \textbf{Structures.} The discharge over a crest and the pressure
         force on walls are outputs of the solver
         (Section~\ref{sec:structures}). Overtopping and run-up have been

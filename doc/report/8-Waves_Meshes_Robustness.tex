@@ -2324,6 +2324,70 @@ viscosity from the onset (1.33), a slower growth of the roller,
 hydrostatic columns held after breaking and a filtered non-hydrostatic
 pressure were tried too and not kept.
 
+\subsection{The foreshore, the longshore current and the basins with the present default}
+\label{sec:reruns}
+
+Several tests still had the numbers of the breaking rules before
+Section~\ref{sec:edge}. Since then a wave that arrives from columns that
+do not break has to meet the onset itself, the onset is 0.35 with one
+layer, 0.5 with two, 0.7 with five and 1.0 with ten
+(Section~\ref{sec:onsetlayers}), and the cap of the breaking viscosity is
+part of the default. The tests of Table~\ref{tab:reruns} were run again
+with the default set alone, on the grids and with the schemes of their
+sections.
+
+\begin{table}[!htbp]
+\centering
+\caption{Reruns with the present default breaking set. Petten foreshore
+(two layers): rms and mean error of $H_{m0}$ at the five stations after
+the first [m], for the short waves (0.04--0.3 Hz) and the long waves.
+Longshore current of \citet{visser1991}, case 4 (five layers): rms
+differences and the largest current with its distance from the
+shoreline.}
+\label{tab:reruns}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Petten foreshore & 1.04, short & 1.04, long & 2.51, short & 2.51, long \\
+\midrule
+dike, rules before & 0.29, $+0.23$ & 0.21, $-0.11$ & 0.37, $+0.32$ & 0.57, $+0.56$ \\
+dike, present default & 0.37, $+0.30$ & 0.21, $-0.14$ & 0.25, $+0.22$ & 0.49, $+0.49$ \\
+no structure, rules before & 0.20, $+0.10$ & 0.49, $-0.47$ & 0.23, $+0.18$ & 0.11, $+0.10$ \\
+no structure, present default & 0.24, $+0.16$ & 0.50, $-0.48$ & 0.18, $+0.13$ & 0.08, $+0.06$ \\
+\midrule
+longshore current & $H$, rms & $V$, rms & largest $V$ & mean level, rms \\
+\midrule
+default before & 0.79 cm & 6.8 cm/s & 26.7 cm/s, 1.24 m & 0.31 cm \\
+present default & 1.11 cm & 7.2 cm/s & 26.6 cm/s, 1.16 m & 0.29 cm \\
+present default, blended scheme & 1.11 cm & 7.2 cm/s & 26.6 cm/s, 1.16 m & 0.29 cm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the Petten foreshore the steep waves of test 2.51 came 0.05 to 0.12~m
+rms closer to the measured heights and the swell of test 1.04 0.04 to
+0.08~m further from them. In test 1.04 half as many columns broke on
+average as before (50 against 97 with the dike): the columns that the
+rules before held seawards of the breaking waves are gone, and the lower
+onset does not make up for them with waves of 16~s. The longshore current
+did not change, and the wave heights of that test were 0.3~cm rms further
+from the measured ones, since the onset of five layers comes late for 1~s
+waves on columns of 4~cm. The blended convection scheme gave the same
+numbers in this run, with oblique breaking waves, periodic sides and
+wetting and drying.
+The basin of \citet{haller2002} with the rip channels
+(Section~\ref{sec:haller}; one layer, so an onset of 0.35 where it was 0.6)
+is worse with the present default. The waves over the bar and the set-up
+are as before (rms difference of $H$ 0.27~cm against 0.21~cm), but the
+rip is weaker in the neck of the channel (6.5~cm/s against a measured
+17~cm/s, 10~cm/s before) and reaches further offshore, the waves in the
+channel are 0.80~cm rms from the measured ones (0.56~cm), and the
+correlation of the cross-shore current with the measured one fell from
+0.74 to 0.53 (alongshore from 0.82 to 0.70). The onset of one layer was
+set on flumes with irregular waves, and why the rip is weaker with it has
+not been found. SWASH's tutorial 4 in 3D and the tests
+with the dike of Section~\ref{sec:structures} have not been rerun.
+
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
 

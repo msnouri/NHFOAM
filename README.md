@@ -2175,7 +2175,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | why five and ten layers broke early: where the onset fires, the fronts without an onset, the shoaling of steady waves, and an onset that grows with the layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.38 |
 | the crest at the start of breaking with a front that stays non-hydrostatic, and why it does not change the undertow of the transition region | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.39 |
 | a Crank–Nicolson time scheme without damping: regular and irregular waves in a flume, the directional seas behind a shoal, breaking and run-up; the blended convection scheme on triangles | the expression for the backward scheme, linear shoaling, Vincent & Briggs (1989), Synolakis (1987) | 6.40 |
-| the Petten foreshore and the longshore current again with the present default breaking set | Van Gent & Doorn (2000) through Zijlema et al. (2011), Visser (1991) | 6.41 |
+| the Petten foreshore, the longshore current and the basin with rip channels again with the present default breaking set | Van Gent & Doorn (2000) through Zijlema et al. (2011), Visser (1991), Haller et al. (2002) | 6.41 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -6464,10 +6464,41 @@ same numbers to the last digit shown here, in a 3D run with oblique
 breaking waves, periodic sides and wetting and drying, and takes 1%
 longer. The figure is from that run.
 
-**Not rerun yet:** Haller's basin with the rip channels (6.16), SWASH's
-tutorial 4 in 3D (6.17) and the Petten tests with the dike (6.19). The
-composite beach, the conical island and the Monai valley use the earlier
-set by their scripts and are not affected.
+**Haller's basin with the rip channels (6.16)**, one layer, so α = 0.35
+where it was 0.6, 1000 s with the means over 200 to 1000 s:
+
+| | rules before (rms, mean) | present default | SWASH as published |
+|---|---|---|---|
+| H over the bar, y = 11.23 m | 0.21, +0.07 cm | 0.27, −0.04 cm | 0.53, −0.19 cm |
+| H in the channel, y = 13.68 m | 0.56, +0.46 cm | 0.80, +0.49 cm | 0.26, +0.09 cm |
+| set-up over the bar | 0.04, +0.02 cm | 0.06, +0.04 cm | 0.04, +0.01 cm |
+| set-up in the channel | 0.03, +0.01 cm | 0.03, +0.02 cm | 0.03, 0.00 cm |
+| cross-shore current U, five sections | 3.3 cm/s, correlation 0.74 | 4.3 cm/s, 0.53 | 3.1 cm/s, 0.76 |
+| alongshore current V, five sections | 2.8 cm/s, correlation 0.82 | 3.3 cm/s, 0.70 | 3.6 cm/s, 0.69 |
+
+![Haller test B with the present default](doc/figures/rerun_haller.png)
+
+![Haller test B with the present default: mean currents](doc/figures/rerun_haller_currents.png)
+
+This test is worse with the present default. The waves over the bar and
+the set-up are as before, and 1080 columns break on average where 1200
+did. The circulation is still there, but the rip is weaker in the neck
+of the channel, 6.5 cm/s at x = 12.2 m against a measured 17 cm/s (10
+cm/s before), it reaches further offshore, 9.5 cm/s at x = 10 m where
+the gauges have less than 2 cm/s (7 cm/s before), and the waves in the
+channel are 0.8 cm rms from the measured ones (0.56 cm). The onset of
+one layer, 0.35, was set on three flumes with irregular waves (6.27,
+6.31), and this is its first test in a basin. Why the rip is weaker
+has not been found: the waves in the channel are as high on average as
+before (+0.49 against +0.46 cm). A run with 0.6 and the present rules,
+which would tell the onset from the rule for arriving waves, has not
+been made.
+
+**Not rerun:** SWASH's tutorial 4 in 3D (6.17, 3.3 h on two cores,
+nothing measured) and the Petten tests with the dike (6.19, six runs of
+50 min against design formulas). Their cases are built by the same calls
+with the default set. The composite beach, the conical island and the
+Monai valley use the earlier set by their scripts and are not affected.
 
 ## 7. Limitations (this version)
 
@@ -6719,8 +6750,10 @@ Next:
    and the onset of more than ten layers; the front that stays non-hydrostatic
    (`hydrostaticDelay`, 6.39), which keeps the crest at the breaking
    point, as a default, once the surf zone it leaves 0.1 to 0.2 cm high
-   is dealt with; the reruns of Haller's basin, tutorial 4 and
-   the Petten dike with the present default, and the onset of five layers
+   is dealt with; the reruns of tutorial 4 and the Petten dike
+   with the present default; the onset of one layer in Haller's basin,
+   where the present default weakens the rip and its correlation with the
+   measured currents falls from 0.74 to 0.53; the onset of five layers
    on coarse columns, which left the waves of the longshore test 0.5 cm
    high, and that of two layers for long swell on the Petten foreshore
    (6.41);
