@@ -372,12 +372,33 @@ zone of the breaking tests did not change. Plain central differencing
 
 ## 2. Building
 
-You need the ESI OpenFOAM line (openfoam.com).
+You need the ESI OpenFOAM line (openfoam.com). The code builds and the
+regression suite passes with v1912 and with v2412 (see *Compatibility*).
 
 ```sh
-source /usr/lib/openfoam/openfoam2512/etc/bashrc   # or your own installation
+source /usr/lib/openfoam/openfoam2412/etc/bashrc   # or your own installation
 ./Allwmake
 ```
+
+With the conda-forge package of v2412 (Linux), three settings are needed
+that the package does not make: its headers are in
+`include/OpenFOAM-2412/src`, its libraries look for the MPI version of
+`libPstream` in `lib/sys-mpich` while it is installed in `lib/mpich-3.3`,
+and the linker has to be told where that library is:
+
+```sh
+micromamba create -p ~/of2412 -c conda-forge openfoam=2412 gxx_linux-64 make
+micromamba activate ~/of2412
+ln -s include/OpenFOAM-2412/src $CONDA_PREFIX/src
+ln -s $(basename $CONDA_PREFIX/lib/mpich-*) $CONDA_PREFIX/lib/sys-mpich
+export FOAM_EXTRA_CXXFLAGS="-Wl,-rpath-link,$CONDA_PREFIX/lib/sys-mpich -Wl,-rpath,$CONDA_PREFIX/lib/sys-mpich"
+export LD_LIBRARY_PATH=$CONDA_PREFIX/lib/sys-mpich:$CONDA_PREFIX/lib
+./Allwmake       # libraries and solver go into $CONDA_PREFIX/lib and bin
+```
+
+Without the second line a parallel run takes the serial `libPstream` of
+the package, and without the third the link of the solver fails with
+undefined references to `Foam::reduce`.
 
 This builds:
 
@@ -388,22 +409,30 @@ This builds:
 | `NHFOAM` | the solver |
 | `nhSetWaves` | initial conditions: `standing`, `solitary`, `linear`, `circularMode` |
 
-*Compatibility.* The code was compiled and run with OpenFOAM v1912. The API
-calls were checked against the v2512 headers, and only calls present in both
-versions are used (the turbulence model follows the v1912 template of
-OpenFOAM's `kOmega`; its headers were not available to check). `./Allwclean`
+*Compatibility.* The code is built and run with OpenFOAM v1912 (from
+source) and v2412 (the conda-forge package, gcc 16), from the same
+sources. Two changes made the port: the solver performance of the
+interface pressure is stored through `mesh.data()` where the mesh has
+one (`meshState`, newer versions) and in the mesh itself otherwise,
+chosen at compile time, and the solver includes `unitConversion.H`,
+which v2412 no longer brings in. With v2412 the 31 regression cases give
+the stored gauge records of v1912 to the last digit written (one value
+of the turbulence of the pores, ν_t, differs by 3·10⁻⁸ m²/s), the seven
+restarts reproduce the continuous runs to 4·10⁻¹¹ m, and the seven
+parallel runs, with MPICH, the serial runs to 5·10⁻⁷ m, as with v1912
+and Open MPI. Releases after v2412 have not been tried. `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs thirty short cases (about
+*Tests.* `validation/regression.py <workDir>` runs thirty-one short cases (about
 5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
-restarted at half time reproduce the serial, continuous run. `--update`
-stores new references.
+restarted at half time reproduce the serial, continuous run (with Open
+MPI or MPICH). `--update` stores new references.
 
 ---
 
@@ -6283,6 +6312,9 @@ things were missing or wrong.
   (ak = 0.05) 6.9% with three, and a run with two outer correctors gave
   nonsense. The first runs of the irregular flume lost more with this
   scheme than with backward (2.3% against 1.1% of the peak band in 12 m).
+  In v2412 the scheme marks the rates itself when it evaluates them, so
+  this fault is gone there, but the coefficient of the flux correction is
+  still not read.
 
 `nhCrankNicolson` (in `libNHFOAM`) is OpenFOAM's scheme with the
 coefficient of the flux correction as a second entry and with the rates
@@ -6693,9 +6725,10 @@ Monai valley use the earlier set by their scripts and are not affected.
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
   have the waves behind the bar up to 0.08 s early (6.3), and with 10 layers
   all three models are 0.1–0.18 s early in case C (5.7).
-- **OpenFOAM version.** Compiled and run with v1912; the API calls were
-  checked against the v2512 headers, but the code has not been built with a
-  newer release.
+- **OpenFOAM version.** Built and tested with v1912 and v2412 (section
+  2). The releases after v2412 (v2506, v2512) have not been tried, and
+  the conda-forge package of v2412 needs three settings that it does not
+  make itself.
 
 ## 8. Roadmap
 
@@ -6800,7 +6833,8 @@ Next:
 8. The landslide: the measured motion of the slide in its first second in
    place of the fitted law, the gap under the slide, and the difference
    from NHWAVE above the slide in the first half second (6.29).
-9. A build and the regression suite with a current OpenFOAM release.
+9. A build and the regression suite with the releases after v2412
+   (v1912 and v2412 are done, section 2).
 10. Depth-integrated granular slides on a finite-area mesh for landslide
    tsunamis (NTHMP benchmarks 4–5).
 11. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation

@@ -55,6 +55,42 @@ Notation (one column, layers k = 0 at the surface to N-1 at the bottom)
 #include "EdgeMap.H"
 #include "lduMatrix.H"
 
+// * * * * * * * * * * * * * * * Local Functions  * * * * * * * * * * * * * //
+
+namespace
+{
+
+// The solver performance is kept by the mesh (OpenFOAM up to v2212 or so:
+// fvMesh is a Foam::data) or by mesh.data() (later versions: meshState).
+// Chosen at compile time, so that the code builds with both (tested with
+// v1912 and v2412).
+template<class Mesh>
+auto recordSolverPerformance
+(
+    const Mesh& mesh,
+    const Foam::word& name,
+    const Foam::solverPerformance& sp,
+    int
+) -> decltype(mesh.data().setSolverPerformance(name, sp), void())
+{
+    mesh.data().setSolverPerformance(name, sp);
+}
+
+template<class Mesh>
+void recordSolverPerformance
+(
+    const Mesh& mesh,
+    const Foam::word& name,
+    const Foam::solverPerformance& sp,
+    long
+)
+{
+    mesh.setSolverPerformance(name, sp);
+}
+
+} // End anonymous namespace
+
+
 // * * * * * * * * * * * * * Private Member Functions  * * * * * * * * * * * //
 
 Foam::vector Foam::interfacePressure::upwardSf(const label facei) const
@@ -825,7 +861,7 @@ Foam::solverPerformance Foam::interfacePressure::solve
         solverPerf.print(Info.masterStream(mesh_.comm()));
     }
 
-    mesh_.setSolverPerformance(pI.name(), solverPerf);
+    recordSolverPerformance(mesh_, pI.name(), solverPerf, 0);
 
     pI.primitiveFieldRef() = SubList<scalar>(x, nCells);
     ps = SubList<scalar>(x, nCols, nCells);

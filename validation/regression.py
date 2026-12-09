@@ -355,6 +355,18 @@ def last_gauges(case, start):
 
 
 # ------------------------------------------------------------------ checks
+def mpirun(nproc):
+    """mpirun with the options that Open MPI needs as root and on few cores;
+    the mpirun of MPICH (as in the conda-forge OpenFOAM) takes none of them."""
+    try:
+        v = subprocess.run(["mpirun", "--version"], capture_output=True, text=True)
+        v = v.stdout + v.stderr
+    except OSError:
+        v = ""
+    extra = ["--allow-run-as-root", "--oversubscribe"] if ("Open MPI" in v or "OpenRTE" in v) else []
+    return ["mpirun"] + extra + ["-np", str(nproc)]
+
+
 def check_parallel(work, base, nproc, build=None):
     """A tk case (breaking, wetting and drying) on nproc processors."""
     case = base + "_par"
@@ -377,8 +389,7 @@ structuredCoeffs
     if not run(case, ["decomposePar", "-force"], "log.decomposePar"):
         return False, "decomposePar failed"
     t0 = time.time()
-    ok = run(case, ["mpirun", "--allow-run-as-root", "--oversubscribe", "-np", str(nproc),
-                    "NHFOAM", "-parallel"], "log.NHFOAM")
+    ok = run(case, mpirun(nproc) + ["NHFOAM", "-parallel"], "log.NHFOAM")
     wall = time.time() - t0
     if not ok:
         return False, "parallel run failed"

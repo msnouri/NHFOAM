@@ -3,9 +3,13 @@
 
 \subsection{Building}
 
-\NHFOAM\ needs the ESI OpenFOAM line (\url{https://www.openfoam.com}). It was
-compiled and run with v1912, and the API calls were checked against the
-v2512 headers. With the OpenFOAM environment loaded, \code{./Allwmake} builds
+\NHFOAM\ needs the ESI OpenFOAM line (\url{https://www.openfoam.com}). It is
+built and tested with v1912 and v2412 from the same sources; with v2412 the
+regression cases give the stored records of v1912 to the last digit
+written, and its restarts and parallel runs (MPICH) reproduce the
+continuous and serial runs as with v1912. The conda-forge package of v2412
+needs three settings that it does not make (README, section 2). With the
+OpenFOAM environment loaded, \code{./Allwmake} builds
 \begin{itemize}[nosep]
   \item \code{libNHFOAM}: the $\sigma$-column structure, mesh motion, the
         interface pressure matrix and the \code{sigmaColumn} preconditioner,

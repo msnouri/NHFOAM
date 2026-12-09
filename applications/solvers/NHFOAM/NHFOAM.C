@@ -79,6 +79,7 @@ Description
 #include "midPoint.H"
 #include "gaussConvectionScheme.H"
 #include "syncTools.H"
+#include "unitConversion.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 

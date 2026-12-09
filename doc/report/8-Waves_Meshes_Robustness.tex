@@ -2541,7 +2541,9 @@ linear 2 Hz wave lost 1.9\% per 10 m with three or five pressure
 correctors and 30\% with two, four or six. The scheme
 \code{nhCrankNicolson} of the NHFOAM library is OpenFOAM's scheme with the
 coefficient as a second entry (\code{default nhCrankNicolson 1 1;}) and
-with the rates marked as evaluated after every call.
+with the rates marked as evaluated after every call. OpenFOAM v2412 marks
+them itself, but still does not read the coefficient, so the scheme is
+needed there as well.
 
 \begin{table}[htbp]
 \centering

@@ -1,7 +1,8 @@
 #!/bin/sh
 cd "${0%/*}" || exit 1
 # Build NHFOAM: support library, solver and initial-condition utility
-# (source your OpenFOAM environment first, e.g. ESI OpenFOAM v2512)
+# (source your OpenFOAM environment first: ESI OpenFOAM v1912 or v2412,
+# the versions it is tested with; README section 2)
 
 if [ -z "$WM_PROJECT_DIR" ]
 then
