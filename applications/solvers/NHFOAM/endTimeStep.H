@@ -6,6 +6,12 @@
     q = p_rgh - magg*eta;
     p = p_rgh + (g & mesh.C());
 
+    // Rate of the free surface at the new level (Crank-Nicolson)
+    if (crankNicolson)
+    {
+        etaDot = (etaCol - etaHat)/aEff;
+    }
+
     const scalarField depth(etaCol - columns.columnBottomZ());
     const scalar volume = gSum(columns.columnArea()*depth);
 
@@ -48,6 +54,12 @@
     {
         columns.setCellValues(etaN, etaOld.primitiveFieldRef());
         etaOld.correctBoundaryConditions();
+
+        if (crankNicolson)
+        {
+            columns.setCellValues(etaDot, etaDotPtr().primitiveFieldRef());
+            etaDotPtr().correctBoundaryConditions();
+        }
 
         if (breakingOn)
         {
@@ -205,8 +217,14 @@
             }
             reduce(Q, sumOp<scalar>());
 
+            // Crank-Nicolson: with the discharge of the last level
             const scalar V =
-                (c0*dischargeV[seci] - c00*dischargeV0[seci] + dt*Q)/c;
+            (
+                (crankNicolson && nEtaLevels >= 2)
+              ? dischargeV[seci]
+              + dt*(Q + cnPsi*dischargeQ[seci])/(1 + cnPsi)
+              : (c0*dischargeV[seci] - c00*dischargeV0[seci] + dt*Q)/c
+            );
 
             dischargeQ[seci] = Q;
             dischargeV0[seci] = dischargeV[seci];
@@ -228,6 +246,7 @@
         {
             nhState.set("dischargeVolume", dischargeV);
             nhState.set("dischargeVolume0", dischargeV0);
+            nhState.set("dischargeRate", dischargeQ);
             nhState.instance() = runTime.timeName();
             nhState.regIOobject::write();
         }

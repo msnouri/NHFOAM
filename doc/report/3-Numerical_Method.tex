@@ -214,7 +214,10 @@ The first step after the start (or a restart) is Euler. OpenFOAM's Rhie--Chow
 type time-derivative flux correction (\code{ddtCorr}) is used with its
 coefficient set to one (\code{backward 1} in \code{ddtSchemes}); with the
 default limiter, standing waves lost 3.9\% of their amplitude over 4.5
-periods instead of 0.09\%.
+periods instead of 0.09\%. A third choice is the Crank--Nicolson scheme
+\code{nhCrankNicolson} of the NHFOAM library, which does not damp linear
+waves (Section~\ref{sec:loss}); the backward scheme is the one of the
+validation cases.
 
 \paragraph{Algorithm per time step.}
 \begin{enumerate}[nosep]

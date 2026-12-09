@@ -1,7 +1,8 @@
 // Shift the free-surface time levels and set the coefficients of
 //     d(eta)/dt = (eta^{n+1} - etaHat)/aEff
-// Euler on the first step (and after a restart), then backward (BDF2) if
-// ddt(U) is backward, with variable time-step coefficients.
+// Euler on the first step (and after a restart without the saved state),
+// then backward (BDF2) if ddt(U) is backward, with variable time-step
+// coefficients, or Crank-Nicolson with the rate of the last level.
 {
     etaNm1 = etaN;
     etaN = etaCol;
@@ -27,6 +28,7 @@
                 }
                 etaNm1[coli] = etaN[coli];
                 etaCol[coli] = etaN[coli];
+                etaDot[coli] = 0;
             }
         }
 
@@ -61,6 +63,12 @@
 
         aEff = dt/coefft;
         etaHat = (coefft0*etaN - coefft00*etaNm1)/coefft;
+        etaPred = etaN + (dt/dt0)*(etaN - etaNm1);
+    }
+    else if (crankNicolson && nEtaLevels >= 2)
+    {
+        aEff = dt/(1 + cnPsi);
+        etaHat = etaN + (cnPsi*aEff)*etaDot;
         etaPred = etaN + (dt/dt0)*(etaN - etaNm1);
     }
     else

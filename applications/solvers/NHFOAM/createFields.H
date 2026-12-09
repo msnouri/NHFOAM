@@ -174,10 +174,44 @@ if (moveMesh && !restartState)
 
 
 // Free-surface time integration: follows the ddt scheme of U
+//     backward         BDF2
+//     nhCrankNicolson  d(eta)/dt^{n+1} = (1 + psi)(eta^{n+1} - eta^n)/dt
+//                                      - psi d(eta)/dt^n   (psi = 1: the
+//                      trapezoidal rule, which does not damp linear waves)
+//     Euler
 bool bdf2 = false;
+bool crankNicolson = false;
+scalar cnPsi = 1;
 {
     ITstream& is = mesh.ddtScheme("ddt(U)");
     const word ddtName(is);
+
+    if (ddtName == "CrankNicolson")
+    {
+        FatalIOErrorInFunction(mesh.schemesDict())
+            << "Use nhCrankNicolson in place of CrankNicolson for ddt(U):"
+            << " e.g. 'default nhCrankNicolson 1 1;'." << nl
+            << "    OpenFOAM's scheme does not take the coefficient of the"
+            << " ddt flux correction, and in v1912 it evaluates the rates of"
+            << " the last time level again in every pressure corrector"
+            << " (nhCrankNicolsonDdtScheme.H)."
+            << exit(FatalIOError);
+    }
+
+    if (ddtName == "nhCrankNicolson")
+    {
+        crankNicolson = true;
+
+        token t(is);
+        if (!t.isNumber())
+        {
+            FatalIOErrorInFunction(mesh.schemesDict())
+                << "The off-centring coefficient of " << ddtName
+                << " for ddt(U) has to be a number (0 to 1)"
+                << exit(FatalIOError);
+        }
+        cnPsi = t.number();
+    }
 
     // Optional coefficient of the ddt flux correction (ddtPhiCoeff)
     scalar ddtPhiCoeff = -1;
@@ -190,12 +224,12 @@ bool bdf2 = false;
     {
         bdf2 = true;
     }
-    else if (ddtName != "Euler")
+    else if (!crankNicolson && ddtName != "Euler")
     {
         WarningInFunction
             << "ddt scheme " << ddtName << " is not supported for the free"
-            << " surface: using Euler for eta (use Euler or backward)"
-            << endl;
+            << " surface: using Euler for eta (use Euler, backward or"
+            << " nhCrankNicolson)" << endl;
     }
 
     if (ddtPhiCoeff < 0)
@@ -203,11 +237,53 @@ bool bdf2 = false;
         WarningInFunction
             << "No ddtPhiCoeff given for ddt(U): OpenFOAM then limits the"
             << " ddt flux correction, which damps waves noticeably." << nl
-            << "    Use e.g. 'default backward 1;' in ddtSchemes." << endl;
+            << "    Use e.g. 'default backward 1;' or 'default"
+            << " nhCrankNicolson 1 1;' in ddtSchemes." << endl;
     }
 
-    Info<< "Free-surface time integration: "
-        << (bdf2 ? "backward (BDF2)" : "Euler") << nl << endl;
+    Info<< "Free-surface time integration: ";
+    if (crankNicolson)
+    {
+        Info<< "Crank-Nicolson, off-centring " << cnPsi;
+    }
+    else
+    {
+        Info<< (bdf2 ? "backward (BDF2)" : "Euler");
+    }
+    Info<< nl << endl;
+}
+
+// Second order in time (flux extrapolation, moveSigmaMesh.H)
+const bool secondOrderTime(bdf2 || crankNicolson);
+
+// d(eta)/dt at time level n (Crank-Nicolson), written with the fields for
+// the restart
+scalarField etaDot(columns.nColumns(), 0);
+autoPtr<volScalarField> etaDotPtr;
+
+if (crankNicolson)
+{
+    etaDotPtr.reset
+    (
+        new volScalarField
+        (
+            IOobject
+            (
+                "etaDot",
+                runTime.timeName(),
+                mesh,
+                IOobject::READ_IF_PRESENT,
+                IOobject::AUTO_WRITE
+            ),
+            mesh,
+            dimensionedScalar(dimVelocity, Zero)
+        )
+    );
+
+    if (restartState)
+    {
+        etaDot = columns.columnValues(etaDotPtr().primitiveField());
+    }
 }
 
 

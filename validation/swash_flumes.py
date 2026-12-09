@@ -126,7 +126,7 @@ def spectrum_components(f, S, Hm0, depth_from, depth_to, T, fmin, fmax, seed=1):
 def flume(case, x, depth, wave, d0, nz=1, dx=0.05, dt=0.01, endTime=1260.0, tStat=60.0,
           film=0.005, brk="hfa", Cd=None, stations=(), gauge_dx=0.5,
           layerAverage=True, conv="Gauss limitedLinearV 1", pTol=1e-10, meta="",
-          zones="", gauge_end=None, nh_extra=""):
+          zones="", gauge_end=None, nh_extra="", ddt="backward 1"):
     """A 2DV flume with the bed (x, depth), a boundary wavemaker with active
     absorption at x = 0 (entries `wave` of the target wave) and gauges every
     gauge_dx and at the stations.  zones: entries of forcingZones (a sponge
@@ -165,7 +165,7 @@ wettingDrying
     mc.constant_files(case, nh_extra=extra)
     mc.system_files(case, endTime=endTime, deltaT=dt,
                     writeInterval=int(round(endTime / dt)), nCorr=3, nNonOrth=1,
-                    pTol=pTol, conv=conv)
+                    pTol=pTol, conv=conv, ddt=ddt)
     mc.blockmesh_profile(case, xs, hs, dy, dx, nz, ztop=zt)
     mc.common_fields(case)
     mc.set_patch(case, "U", "left", mc.wave_bc("left", wave + f"""

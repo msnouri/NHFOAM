@@ -757,7 +757,8 @@ def shoal_vb_plot(out, root):
     fig, axs = plt.subplots(2, 2, figsize=(7.2, 5.2), sharex=True)
     for ic, name in enumerate(("N1", "B1")):
       for pre, col, ls, lab in (("shoal_", "#c0392b", "--", "NHFOAM, TVD convection"),
-                                ("shoalb_", "#1f5fa8", "-", "NHFOAM, blended convection")):
+                                ("shoalb_", "#1f5fa8", "-", "NHFOAM, blended convection"),
+                                ("shoalc_", "#2e8b57", "-.", "blended, nhCrankNicolson")):
         case = os.path.join(root, pre + name)
         if not os.path.isdir(os.path.join(case, "postProcessing")):
             continue
@@ -768,9 +769,16 @@ def shoal_vb_plot(out, root):
         hm0 = {i: 4 * lines[i][2][s].std(axis=0) for i in lines}
         inc = hm0[2].mean()
         nb = 0
-        for l in open(os.path.join(case, "log.NHFOAM")):
-            if l.startswith("Breaking columns:"):
-                nb = max(nb, int(l.split()[2].rstrip(",")))
+        log = os.path.join(case, "log.NHFOAM")
+        if os.path.exists(log):
+            fh = open(log)
+        else:
+            import gzip
+            fh = gzip.open(log + ".gz", "rt")
+        with fh:
+            for l in fh:
+                if l.startswith("Breaking columns:"):
+                    nb = max(nb, int(l.split()[2].rstrip(",")))
         print(f"{name}: incident Hm0 at x = {SH_INC} m {100 * inc:.2f} cm (target {100 * p['Hs']:.2f} cm, "
               f"{100 * (inc / p['Hs'] - 1):+.1f}%); largest number of breaking columns {nb}")
         for ir, (li, sec) in enumerate(((1, 3), (0, 4))):
@@ -820,6 +828,11 @@ if __name__ == "__main__":
             for n in ("N1", "B1"):
                 shoal_build("shoal_" + n, n)
                 shoal_build("shoalb_" + n, n, conv=BLENDED)
+                # README 6.40: the blended scheme with nhCrankNicolson 1 1
+                shoal_build("shoalc_" + n, n, conv=BLENDED)
+                f = os.path.join("shoalc_" + n, "system", "fvSchemes")
+                txt = open(f).read().replace("backward 1", "nhCrankNicolson 1 1")
+                open(f, "w").write(txt)
     else:
         {"spread": spread_plot, "cross": cross_plot, "shoal": shoal_plot,
          "shoalvb": shoal_vb_plot}[sys.argv[4]](sys.argv[2], sys.argv[3])

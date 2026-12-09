@@ -249,9 +249,9 @@ python3 plot_swash_flumes.py boers $OUT/second_order_boers.png $FL \
 # build <dir>, and SWASH's tutorial 3 with the TVD scheme, with the blended
 # one (swash_tutorials.nhfoam_beach(Tp=5, nz=2, endTime=900, tStat=300,
 # conv="Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1")) and
-# the latter with dt = 0.025
+# the latter with dt = 0.025 and with ddt nhCrankNicolson 1 1 (README 6.40)
 python3 irregular_loss.py plot $OUT/irregular_loss.png ${LO:-/home/claude/runs_lo} \
-    $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt
+    $SW/nf_t3 $SW/nf_t3_bl $SW/nf_t3_bl_dt $SW/nf_t3_bl_cn
 # waves on a current, the submerged island (README 5.14, 6.22): wave_current.py build <dir>
 python3 wave_current.py plot ${WC:-/home/claude/runs_wc} $OUT/wave_current.png
 python3 wave_current.py island ${WC:-/home/claude/runs_wc}/island \
@@ -284,7 +284,8 @@ python3 breaking_edge.py $TK94 $OUT/breaking_edge.png $BE/old_L3 $BE/m_L3 \
     $BE/m_L2:"2 layers" $BE/m_L3:"3 layers" $BE/m_L5:"5 layers" $BE/m_L10:"10 layers"
 # short-crested waves in a basin (README 6.26): directional.py build <dir>, then every <dir>/*/Allrun
 for t in spread cross shoal; do python3 directional.py plot $OUT/directional_$t.png ${DIR:-/home/claude/runs_dir} $t; done
-# the spectral cases N1 and B1 behind the shoal (directional.py build <dir> shoalvb;
+# the spectral cases N1 and B1 behind the shoal (directional.py build <dir> shoalvb,
+# which also builds shoalc_N1 and shoalc_B1 with nhCrankNicolson, README 6.40;
 # measured transects in $DATA of directional.py, read from Nwogu & Demirbilek 2001)
 python3 directional.py plot $OUT/directional_shoal_spectra.png ${VB:-/home/claude/runs_vb} shoalvb
 # Ting & Kirby's beach on the measured bed and Hansen & Svendsen's beach

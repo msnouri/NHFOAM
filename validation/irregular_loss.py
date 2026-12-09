@@ -14,6 +14,8 @@ the components up to 1.5 f_p have reached at 40 m.
     tvd_L5        limitedLinearV 1, five layers
     filtered_L2   filteredLinear2V 0.2 0, two layers
     blended_L2    localBlended filteredLinear2V 0.2 0 limitedLinearV 1
+    filtered_L2_cn, blended_L2_cn  the last two with the time scheme
+                  nhCrankNicolson 1 1 in place of backward
 
 The time scheme (backward) multiplies the amplitude of a wave of angular
 frequency w by 1 - (w dt)^4/4 per step, so over a distance x
@@ -22,7 +24,8 @@ which is 390 (dt/T)^3 c/c_g per wavelength.
 
 usage: irregular_loss.py build <dir>
        irregular_loss.py plot <out.png> <dir> [<tutorial 3 with TVD>
-                         <the same blended> [<blended, half the time step>]]
+                         <the same blended> [<blended, half the time step>
+                         [<blended, Crank-Nicolson>]]]
 """
 import os
 import sys
@@ -35,12 +38,15 @@ LENGTH, SPONGE = 70.0, 50.0
 T0, T1 = 80.0, 160.0
 DX, DT = 0.04, 0.01
 BLENDED = "Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1"
+CN = "nhCrankNicolson 1 1"
 CASES = {
     "tvd_L2": dict(nz=2),
     "tvd_L2_small": dict(nz=2, scale=0.1),
     "tvd_L5": dict(nz=5),
     "filtered_L2": dict(nz=2, conv="Gauss filteredLinear2V 0.2 0"),
     "blended_L2": dict(nz=2, conv=BLENDED),
+    "filtered_L2_cn": dict(nz=2, conv="Gauss filteredLinear2V 0.2 0", ddt=CN),
+    "blended_L2_cn": dict(nz=2, conv=BLENDED, ddt=CN),
 }
 LABELS = {
     "tvd_L2": "TVD, 2 layers",
@@ -48,6 +54,8 @@ LABELS = {
     "tvd_L5": "TVD, 5 layers",
     "filtered_L2": "filtered central, 2 layers",
     "blended_L2": "blended, 2 layers",
+    "filtered_L2_cn": "filtered central, Crank--Nicolson",
+    "blended_L2_cn": "blended, Crank--Nicolson",
 }
 
 
@@ -75,7 +83,7 @@ def jonswap(Hs, Tp, gamma=3.3, seed=1):
     return list(zip(a, f, ph))
 
 
-def build(case, nz=2, conv="Gauss limitedLinearV 1", scale=1.0):
+def build(case, nz=2, conv="Gauss limitedLinearV 1", scale=1.0, ddt="backward 1"):
     c = "\n".join(f"            ({a:.8g} {1 / f:.10g} 0 {p:.8g})" for a, f, p in jonswap(scale * HS, TP))
     wave = f"""theory      irregular;
         rampTime    10;
@@ -95,7 +103,7 @@ def build(case, nz=2, conv="Gauss limitedLinearV 1", scale=1.0):
 """
     xs = np.arange(0.0, LENGTH + SPONGE + DX / 2, DX)
     sf.flume(case, xs, np.full(len(xs), H0), wave, H0, nz=nz, dx=DX, dt=DT, endTime=T1, tStat=T0,
-             film=0.005, brk="none", stations=[], gauge_dx=0.5, zones=zones, conv=conv,
+             film=0.005, brk="none", stations=[], gauge_dx=0.5, zones=zones, conv=conv, ddt=ddt,
              meta=f"test loss\nTp {TP:g}\nHm0 {scale * HS:g}\n")
 
 
@@ -140,7 +148,8 @@ def plot(out, root, tutorial=()):
     ax[0].set_ylabel(r"$H_{m0}$ of the peak band / value at 2 m")
     ax[0].legend(fontsize=7)
     fc = np.arange(0.75, 2.01, 0.125)
-    for name, mk in (("tvd_L2", "s"), ("tvd_L2_small", "^"), ("filtered_L2", "o")):
+    for name, mk in (("tvd_L2", "s"), ("tvd_L2_small", "^"), ("filtered_L2", "o"),
+                     ("filtered_L2_cn", "D")):
         if name not in data:
             continue
         x, f, V = data[name]
@@ -149,7 +158,7 @@ def plot(out, root, tutorial=()):
         ax[1].plot(fc, r, mk, ms=4, label=LABELS[name])
         print(f"  amplitude at 12 m over 2 m, {name}: " + " ".join(f"{c:g} Hz {v:.3f}" for c, v in zip(fc, r)))
     ff = np.linspace(0.7, 2.05, 100)
-    ax[1].plot(ff, time_scheme_decay(ff, 10.0), "k-", lw=1, label=r"time scheme, $\exp[-(\omega\Delta t)^4 x/(4c_g\Delta t)]$")
+    ax[1].plot(ff, time_scheme_decay(ff, 10.0), "k-", lw=1, label=r"backward, $\exp[-(\omega\Delta t)^4 x/(4c_g\Delta t)]$")
     print("  time scheme: " + " ".join(f"{c:g} Hz {time_scheme_decay(c, 10.0):.3f}" for c in fc))
     ax[1].set_xlabel(r"$f$ [Hz]")
     ax[1].set_ylabel("amplitude at 12 m / amplitude at 2 m")
@@ -158,7 +167,7 @@ def plot(out, root, tutorial=()):
         import swash_tutorials as st
         xs = np.arange(2.5, 760.0, 5.0)
         lin = st.linear_shoaling(xs, 0.5, 5.0)
-        labels = ["TVD", "blended", r"blended, $\Delta t/2$"]
+        labels = ["TVD", "blended", r"blended, $\Delta t/2$", "blended, Crank--Nicolson"]
         for case, lab in zip(tutorial, labels):
             b = st.band_heights(case, xs)
             ax[2].plot(xs, b[:, 0] / lin, label=lab)

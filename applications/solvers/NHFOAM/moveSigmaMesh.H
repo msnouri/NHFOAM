@@ -12,7 +12,7 @@
 
     columns.updateGeometry();
 
-    if (pimple.firstIter() && fluxExtrapolation && bdf2 && nEtaLevels >= 2)
+    if (pimple.firstIter() && fluxExtrapolation && secondOrderTime && nEtaLevels >= 2)
     {
         const scalar r = runTime.deltaTValue()/runTime.deltaT0Value();
         phi = mesh.Sf() & ((1 + r)*UfN - r*UfNm1);

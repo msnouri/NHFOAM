@@ -344,6 +344,11 @@ if (nhProperties.found("discharge"))
         {
             dischargeV = v;
             dischargeV0 = v0;
+
+            if (nhState.found("dischargeRate"))
+            {
+                dischargeQ = scalarField(nhState.lookup("dischargeRate"));
+            }
         }
     }
     Info<< endl;

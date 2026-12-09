@@ -110,6 +110,22 @@ if (resistanceOn)
         Uold -= c00*U.oldTime().oldTime()();
     }
 
+    // Crank-Nicolson: (1 + psi)(U - U^n)/dt - psi dU/dt^n, with the rate of
+    // the last level that the ddt scheme keeps (ddt0(U)); Euler on the
+    // first step, as the scheme
+    if
+    (
+        crankNicolson && nEtaLevels >= 2
+     && mesh.foundObject<volVectorField>("ddt0(U)")
+    )
+    {
+        c = 1 + cnPsi;
+        Uold =
+            c*U.oldTime()()
+          + (cnPsi*runTime.deltaT())
+           *mesh.lookupObject<volVectorField>("ddt0(U)")();
+    }
+
     // Horizontal velocity for the drag on upright stems; the vertical
     // part of that implicit term is given back explicitly
     const dimensionedVector up("up", dimless, -g.value()/mag(g.value()));

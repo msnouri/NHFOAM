@@ -133,10 +133,12 @@ on the surface patch, implemented through OpenFOAM's `mixed` patch field:
 Either way, each pressure solve delivers q and η^{n+1} together. There is
 no gravity-wave Courant limit, the matrix stays symmetric, and no pressure
 reference is needed. Volume is conserved to round-off in closed basins.
-Time integration follows `ddt(U)`: Euler, or backward (BDF2, with
-variable-Δt coefficients) for both U and η. Here
-η̂ = (c₀ ηⁿ − c₀₀ ηⁿ⁻¹)/c, a = Δt/c, and σ_z and η_t are the relaxation rate
-and target of the forcing zones.
+Time integration follows `ddt(U)`: Euler, backward (BDF2, with
+variable-Δt coefficients) or Crank–Nicolson (`nhCrankNicolson`, 6.40) for
+both U and η. With backward
+η̂ = (c₀ ηⁿ − c₀₀ ηⁿ⁻¹)/c and a = Δt/c, with Crank–Nicolson
+η̂ = ηⁿ + ψ a (∂η/∂t)ⁿ and a = Δt/(1 + ψ). σ_z and η_t are the relaxation
+rate and target of the forcing zones.
 
 **Algorithm per time step** (PIMPLE):
 
@@ -1106,6 +1108,8 @@ convection.**
 
 ```c++
 ddtSchemes { default backward 1; }        // "1" = ddtPhiCoeff
+//ddtSchemes { default nhCrankNicolson 1 1; }  // no damping of the waves:
+//                                         // psi and ddtPhiCoeff (6.40)
 divSchemes
 {
     div(phi,U)  Gauss filteredLinear2V 0.2 0;  // waves that do not break
@@ -1148,6 +1152,11 @@ far, except with bores. The backward scheme damps a wave by
 390 (Δt/T)³ c/c_g of its height per wavelength (6.18), which is 0.08% with
 T/Δt = 100 in deep water and 0.6% with T/Δt = 50, so the time step has to
 suit the shortest waves that matter, not the peak period.
+`nhCrankNicolson 1 1` does not have this damping (a 2 Hz wave with
+T/Δt = 50 loses 1.0% in 10 m where backward takes 17%, 6.40) and runs
+breaking waves as backward does, but it overshoots the run-up of a bore
+on a dry beach, so backward stays the scheme for those. OpenFOAM's own
+`CrankNicolson` is refused for `ddt(U)` (6.40).
 
 **Time step.** Resolve the shortest wave that matters, not only the peak
 period. Behind the submerged bar, halving Δt to 5 ms (T/400 in case A,
@@ -1210,7 +1219,7 @@ structuredCoeffs { method simple; patches (bottom); simpleCoeffs { n (2 1 1); } 
 | `breakingSlope` | Hansen & Svendsen (1979) spilling breakers on a 1:34 slope with the default breaking set, and a velocity-only sponge (about 8 min) |
 | `beachRunup` | solitary wave (H/d = 0.28) breaking and running up a 1:20 beach with **wetting and drying** (Synolakis 1987; NTHMP benchmark 4; about 40 s); prints the maximum run-up (R/d = 0.52, lab about 0.5) |
 | `longshoreCurrent` | **longshore current** on a 1:20 beach (Visser 1991, case 4; test 4.7 of Ma et al. 2012): oblique stream-function waves, periodic alongshore, the default breaking set, Smagorinsky model, log-law friction, wetting and drying, time-averaged velocity (48 000 cells, 100 s; about 1.5 h on one core) |
-| `irregularWaves` | **JONSWAP waves** (Hs = 3 cm, Tp = 1.5 s) from the **boundary wavemaker** `nhWaveVelocity` with active absorption, and an absorbing boundary at the other end, without relaxation zones (2DV flume, 120 s; about 10 min) |
+| `irregularWaves` | **JONSWAP waves** (Hs = 3 cm, Tp = 1.5 s) from the **boundary wavemaker** `nhWaveVelocity` with active absorption, and an absorbing boundary at the other end, without relaxation zones, with the blended convection scheme and the time scheme `nhCrankNicolson` (2DV flume, 120 s; about 8 min) |
 | `recordedWave` | solitary wave (H/h = 0.3) made by the boundary wavemaker from a **record of the surface elevation** (`theory timeSeries`, the table `constant/record.dat`), as from a wave gauge, with active absorption (2DV, 10.5 s; about 40 s); the crest is within 0.5% of H from 4 to 12 m |
 
 Each case runs with `./Allrun` and cleans with `./Allclean`. `validation/`
@@ -1714,10 +1723,10 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): thirty
-  short cases against stored references; the parallel runs of its six
+- **Regression suite** (`validation/regression.py`, section 2): thirty-one
+  short cases against stored references; the parallel runs of its seven
   breaking cases (`structured` decomposition, the boundary near the
-  breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34, one with the roller momentum of 6.36 too) match the serial ones to 2·10⁻⁷ m, the restarted runs
+  breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34, one with the roller momentum of 6.36 too, one with the blended scheme and the time scheme `nhCrankNicolson` of 6.40) match the serial ones to 2·10⁻⁷ m, the restarted runs
   to 10⁻¹² m.
 - **Run time on 1 and 2 cores** (`structured` decomposition, an otherwise
   idle 2-core machine): Ting & Kirby's beach with breaking and wetting and
@@ -2165,6 +2174,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the mass and momentum fluxes of the roller with regular and random waves on a 1/20 slope | Okayasu & Katayama (1992) | 6.37 |
 | why five and ten layers broke early: where the onset fires, the fronts without an onset, the shoaling of steady waves, and an onset that grows with the layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.38 |
 | the crest at the start of breaking with a front that stays non-hydrostatic, and why it does not change the undertow of the transition region | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.39 |
+| a Crank–Nicolson time scheme without damping: regular and irregular waves in a flume, the directional seas behind a shoal, breaking and run-up; the blended convection scheme on triangles | the expression for the backward scheme, linear shoaling, Vincent & Briggs (1989), Synolakis (1987) | 6.40 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -4528,7 +4538,8 @@ default set for two layers (up to 77 breaking columns on the shoal in N1,
 
 *H_m0 over the incident target along sections 3 and 4 for N1 (σ_m = 10°)
 and B1 (σ_m = 30°), with the TVD and the blended convection scheme
-(6.18).*
+(6.18), and with the blended scheme and the time scheme `nhCrankNicolson`
+(6.40).*
 
 | | N1, section 3 | N1, section 4 | B1, section 3 | B1, section 4 |
 |---|---|---|---|---|
@@ -4557,7 +4568,9 @@ and B1 (σ_m = 30°), with the TVD and the blended convection scheme
   and section 4 with the TVD scheme and 6 to 7% with the blended scheme.
   B1, with little breaking, lost as much as N1, so the breaking on the
   shoal is not the main part. Over the model's own incident height the
-  mean difference is −0.06 to −0.01 with the blended scheme.
+  mean difference is −0.06 to −0.01 with the blended scheme. With the
+  time scheme of 6.40, which does not damp the short components, the
+  level is 1 to 8% low.
 - *B1 at section 4* has a dip of the model to 0.86 at 2 m where the
   data stay at 1.01 to 1.04, which makes the correlation there
   meaningless for a section that the data show flat within ±0.04. With
@@ -6233,6 +6246,158 @@ roller set, 120 s; ratio at 6.67 m; none kept):
   *Filtering the non-hydrostatic pressure in time and space*: 1.41 to
   1.49, edge seawards.
 
+### 6.40 A time scheme that does not damp the waves: `nhCrankNicolson`
+
+The backward scheme takes 390 (Δt/T)³ c/c_g of the height of a wave per
+wavelength (6.18), which the short components of a spectrum pay for. The
+answer so far was a smaller time step. The alternative is the
+Crank–Nicolson scheme, which with its off-centring coefficient ψ = 1 is
+the trapezoidal rule and does not damp a linear wave at all.
+
+**What had to be done.** OpenFOAM has the scheme for `ddt(U)`. Three
+things were missing or wrong.
+
+- *The free surface.* η follows `ddt(U)` (section 2). With Crank–Nicolson
+  it is now advanced with
+  ∂η/∂t at the new level = (1 + ψ)(η^{n+1} − ηⁿ)/Δt − ψ (∂η/∂t)ⁿ,
+  so that â = Δt/(1 + ψ) and η̂ = ηⁿ + ψ â (∂η/∂t)ⁿ in the surface
+  condition. The rate of the last level is kept and written with the
+  fields (`etaDot`) for the restart. The inertia of porous structures and
+  the volume through the discharge sections take the same levels.
+- *The ddt flux correction.* OpenFOAM's `CrankNicolson` does not read the
+  coefficient that `backward 1` sets, and limits the correction, which
+  damps waves (section 3). With it a standing wave lost 3.3% of its
+  amplitude in 9.5 periods, more than with backward (2.7%).
+- *A fault of OpenFOAM v1912.* The scheme keeps the rates of the last
+  level in fields (`ddt0(U)`, `ddtCorrDdt0(U)`, `meshPhiCN_0`) and tells
+  by their time index whether they belong to the present step. In v1912
+  that index is no longer set when a field without old-time levels is
+  assigned, so the rates were worked out again at every call. With ψ = 1
+  the rate of the flux correction then alternates between its value and
+  zero from one pressure corrector to the next, the rate of the mesh flux
+  alternates with every call, and that of `ddt(U)` with every outer
+  corrector. A linear 2 Hz wave lost 1.9% per 10 m with three or five
+  pressure correctors and 30% with two, four or six, a steeper one
+  (ak = 0.05) 6.9% with three, and a run with two outer correctors gave
+  nonsense. The first runs of the irregular flume lost more with this
+  scheme than with backward (2.3% against 1.1% of the peak band in 12 m).
+
+`nhCrankNicolson` (in `libNHFOAM`) is OpenFOAM's scheme with the
+coefficient of the flux correction as a second entry and with the rates
+marked as evaluated after every call:
+
+```c++
+ddtSchemes { default nhCrankNicolson 1 1; }   // psi, ddtPhiCoeff
+```
+
+NHFOAM stops with a message if `CrankNicolson` itself is given for
+`ddt(U)`.
+
+**Linear and steep regular waves.** The flume of 6.18 (0.4 m deep,
+Δx = 4 cm, Δt = 0.01 s, two layers, the filtered central scheme), 30 m
+long, with one regular wave. Loss of amplitude per 10 m, from the mean
+amplitude over 2 to 5 m and over 8 to 11 m (60 to 80 s):
+
+| wave | backward | the expression of 6.18 | `nhCrankNicolson 1 1` |
+|---|---|---|---|
+| 1 Hz, a = 0.7 mm (T/Δt = 100) | −0.46% | −0.43% | −0.07% |
+| 2 Hz, a = 0.5 mm (T/Δt = 50) | −17.3% | −14.8% | −1.0% |
+| 2 Hz, a = 3 mm (ak = 0.05) | −17.7% | | −1.7% (−1.6% with two outer correctors) |
+
+A standing wave in a closed basin (a/h = 10⁻³, three layers, 32 columns
+per wavelength, T/Δt = 50) keeps 0.9999 of its amplitude over 9.5 periods
+with kh = 1 (backward 0.973) with a period 0.001% off (backward 0.39%
+long), and with kh = 3 its rms elevation over periods 16 to 20 is 0.999
+of that over the first four (backward 0.952).
+
+**The irregular flume of 6.18.** Loss of H_m0 of the peak band between
+2 m and the given distance, and of the band above 1.5 f_p:
+
+| scheme, 2 layers | peak band at 12 m | at 24 m | at 40 m | band above 1.5 f_p at 12 m | at 40 m |
+|---|---|---|---|---|---|
+| `limitedLinearV 1`, backward | −5.1% | −9.3% | −13.6% | −39% | −74% |
+| filtered or blended, backward | −1.1% | −2.2% | −3.7% | −14% | −42% |
+| filtered or blended, `nhCrankNicolson 1 1` | −0.3% | −0.6% | −1.0% | −5.6% | −25% |
+
+Between 2 and 12 m the amplitude at 1, 1.5 and 2 Hz is 0.997, 0.999 and
+0.982 of its value (backward 0.993, 0.957 and 0.839; panel b of the
+figure in 6.18). What is left above 1.5 Hz is no longer the time scheme.
+At 2 Hz a wavelength has ten columns and two layers have kd = 6.4.
+
+**SWASH's tutorial 3** (two layers, the blended scheme, Δt = 0.05 s;
+H_s over linear shoaling):
+
+| x [m] | 2.5 | 22.5 | 100 | 300 | 500 |
+|---|---|---|---|---|---|
+| backward | 0.964 | 0.938 | 0.929 | 0.913 | 0.905 |
+| backward, Δt/2 | 0.963 | 0.939 | 0.934 | 0.926 | 0.921 |
+| `nhCrankNicolson 1 1` | 0.964 | 0.940 | 0.935 | 0.928 | 0.924 |
+
+The scheme gives what half the time step gave. Of the 9.5% that H_s was
+below linear shoaling at 500 m, 1.9% were the time scheme. The 3.6% at
+the wavemaker and the 2.4% within the first 20 m are still there and are
+not explained, and the 1.6% from 22.5 to 500 m are left for the bed
+friction (Manning 0.02) and the columns.
+
+**The directional seas behind the shoal of Vincent & Briggs (6.26).**
+The two spectral cases with the blended scheme were 5 to 11% of the
+incident height low on average, most of it through the loss of the short
+components on the way. The same runs with `nhCrankNicolson 1 1`
+(H_m0 over the incident target at the nine measured points of each
+section):
+
+| | N1, section 3 | N1, section 4 | B1, section 3 | B1, section 4 |
+|---|---|---|---|---|
+| largest H/H₀, measured | 1.34 | 1.33 | 1.25 | 1.04 |
+| largest H/H₀, backward / `nhCrankNicolson` | 1.29 / 1.32 | 1.25 / 1.28 | 1.13 / 1.16 | 1.01 / 1.04 |
+| mean difference, backward / `nhCrankNicolson` | −0.11 / −0.08 | −0.09 / −0.06 | −0.08 / −0.05 | −0.05 / −0.01 |
+| rms difference, backward / `nhCrankNicolson` | 0.12 / 0.10 | 0.10 / 0.07 | 0.10 / 0.08 | 0.08 / 0.06 |
+
+The level is now 1 to 8% low, 3 to 4% of the incident height closer at
+every section, and the focus of N1 is 1.32 and 1.28 (measured 1.34 and
+1.33). The incident height at x = 1.5 m is 4.1% (N1) and 3.4% (B1) below
+the target where it was 4.6 and 3.9%, so most of what is left is lost
+within 1.5 m of the wavemaker, as in tutorial 3. The pattern does not
+change (correlation 0.98 for N1; the dip of B1 at section 4 is still
+there), and up to 97 columns break on the shoal in N1 where 77 did. A
+run takes 46 min against 40 min.
+
+**Where it can be used.** The eight regression cases that were run with
+it (solitary wave, dam break, run-up, three breaking cases, irregular
+and second-order generation, the bar) all ran, and its restart and
+parallel run reproduce the continuous and the serial run to 3·10⁻¹¹ and
+2·10⁻⁷ m. Ting & Kirby's breakers with three layers (60 s, the default
+set) come out as with backward: edge of the breaking columns at 6.27 to
+6.35 m (6.30 to 6.37 m), rms difference of the heights 0.86 cm (0.94 cm)
+and 0.35 cm after 7 m (0.37 cm). A bore on a dry bed is the exception.
+The solitary wave of H/d = 0.28 that breaks on the 1:20 beach ran up to
+R/d = 0.66 with ψ = 1 (backward 0.53, measured 0.49 to 0.55), with the
+surface of the tip 5 cm above the bed, since nothing damps the
+oscillations at the front. With ψ = 0.98 the run-up is 0.50 and with
+0.95 it is 0.53. Off-centring costs first-order damping, though: over 16
+periods of the standing wave (kh = 1, T/Δt = 50) the rms elevation falls
+to 0.941 with ψ = 0.98 and to 0.853 with 0.95, against 0.956 with
+backward. So `nhCrankNicolson 1 1` is for waves on the way and in the
+surf zone, and backward stays the scheme for bores that run over dry
+land. Backward is still the scheme of the validation cases and of all
+tutorials but `irregularWaves`, which now runs with the blended scheme
+and `nhCrankNicolson 1 1`. The 30 regression cases are unchanged, and
+a new one (`tkn`: breaking on a beach with the blended scheme and
+`nhCrankNicolson 1 1`, with its restart and parallel run) covers the
+scheme. The run-up case
+took 21% longer with the new scheme.
+
+**The convection scheme on triangles.** The blended scheme had been run
+in 2DV and, with the breaking set, in the basin of Vincent & Briggs
+(6.26), but not on an unstructured mesh. On the triangulated
+strip of 5.8 (2 cm triangles, 6662 columns, the breaking solitary wave
+with wetting and drying) the run-up is R/d = 0.495 with the blended
+scheme and 0.489 with the TVD scheme (structured 0.531, measured 0.49 to
+0.55), at the same time (6.64 and 6.63 s). The TVD scheme acts in 1830
+columns on average, the dry beach and the wave, and the run takes 3%
+longer. The rings of neighbours of the switch are those of the columns,
+whatever their shape, so nothing had to be changed.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -6339,11 +6504,16 @@ roller set, 120 s; ratio at 6.67 m; none kept):
   lose height on the way (SWASH's tutorial 3, kd = 1.7, 9% of the peak
   band in eight wavelengths with two layers and 6% with five). The
   limiter is the cause, and the blended scheme `localBlended` brings the
-  loss to 5.5% (6.18). The validation cases and the tutorials still run
-  with the TVD scheme. What is left is the time scheme (backward, 390
-  (Δt/T)³ c/c_g per wavelength), which damps the tail of a spectrum unless
-  the time step suits it, and 2–3% within some metres of the boundary
-  wavemaker.
+  loss to 5.5% (6.18). The backward time scheme takes a further 390
+  (Δt/T)³ c/c_g per wavelength, which damps the tail of a spectrum unless
+  the time step suits it; the scheme `nhCrankNicolson 1 1` does not have
+  this damping and brings the loss of tutorial 3 to 4.4% and the
+  directional seas behind a shoal from 5–11% to 1–8% below the measured
+  heights (6.40). It overshoots the run-up of a bore on a dry beach by a
+  quarter, so it is an option, and the validation cases and all tutorials
+  but `irregularWaves` still run with the TVD scheme and backward. What
+  is left is lost at the boundary wavemaker and within some metres of it,
+  2–4% of the height, and is not explained.
 - **Structures.** The discharge over a crest and the pressure force on
   walls are outputs now (5.11, 6.19). Overtopping and run-up have been
   set against design formulas only, not against measurements, in 2DV, on
@@ -6471,22 +6641,26 @@ Next:
    Hansen & Svendsen's beach; the energy the flume waves lose before
    they break, which leaves the crests of five and ten layers 1.5 to
    2.5 cm high before the breaking point on Ting & Kirby's beach (6.38),
-   and the onset of more than ten layers; the quick fall of the crest at
-   the breaking point with three layers; the reruns of the Petten tests, the longshore
+   and the onset of more than ten layers; the front that stays non-hydrostatic
+   (`hydrostaticDelay`, 6.39), which keeps the crest at the breaking
+   point, as a default, once the surf zone it leaves 0.1 to 0.2 cm high
+   is dealt with; the reruns of the Petten tests, the longshore
    current and the basins with the rules of 6.27 and the onset of 6.31;
    what
    makes alternating breaking columns at a large bore front grow without
    the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an
    onset that does not need 5 cm and 0.01 s for 1 s waves; the rip
    channels of 6.16 on SWASH's 5 cm grid for the 1638 s of the test.
-2. The level of the directional seas behind the shoal of Vincent & Briggs
-   (1989), 5 to 11% low through the loss of the short components (6.26),
-   and the outer lobes of the regular wave, 0.2 to 0.35 H₀ too high;
-   `layerAverage` as the default, also in the wave zones, with new
-   references for the regression suite; the blended convection scheme
-   (6.18) as the scheme of the breaking tests and tutorials, in 3D and on
-   unstructured meshes, and a time scheme that damps short waves less
-   than backward does.
+2. The 2 to 4% of the height that irregular waves lose at the boundary
+   wavemaker and within some metres of it (6.18, 6.40), which is most of
+   what the directional seas behind the shoal of Vincent & Briggs (1989)
+   are still low by, and the outer lobes of the regular wave there, 0.2
+   to 0.35 H₀ too high (6.26); `layerAverage` as the default, also in the
+   wave zones, with new references for the regression suite; the blended
+   convection scheme (6.18) and the time scheme `nhCrankNicolson` (6.40)
+   as the schemes of the breaking tests and the tutorials, which needs
+   the reruns of those tests, and a way to keep `nhCrankNicolson` from
+   overshooting where a bore runs over dry land.
 3. Sediment: the depression downstream of van Rijn's trenches (6.24),
    where the bed comes back too soon, and the adjustment of the pick-up
    flume, faster than measured; then a dam break over a mobile bed, a

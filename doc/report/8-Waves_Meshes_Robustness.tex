@@ -2346,8 +2346,9 @@ every frequency was taken over 80 s at gauges every 0.5 m
 \caption{Loss of irregular waves on the way: (a) $H_{m0}$ of the peak band
 (0.5--1.5 $f_p$) along the scaled flume, relative to its value at 2 m;
 (b) amplitude at 12 m relative to the amplitude at 2 m against frequency,
-with the damping of the time scheme; (c) $H_s$ of SWASH's tutorial 3
-relative to linear shoaling.}
+with the damping of the backward scheme, and the same with the scheme
+\code{nhCrankNicolson}; (c) $H_s$ of SWASH's tutorial 3 relative to linear
+shoaling.}
 \label{fig:loss}
 \end{figure}
 
@@ -2444,9 +2445,87 @@ the same, $H_s$ relative to linear shoaling at 500 m & 0.86 & 0.905 \\
 3.5\% below linear shoaling at the wavemaker (without \code{layerAverage}),
 6\% below it 20 m further and 9.5\% below it at 500 m, or 8\% with half
 the time step (Fig.~\ref{fig:loss}c). The 2.5\% within 20 m of the
-wavemaker are not explained. The blended scheme has been run in 2DV only,
-the validation cases and the tutorials keep the TVD scheme, and the two
-thresholds of the switch have not been varied.
+wavemaker are not explained. The validation cases and the tutorials keep
+the TVD scheme, and the two thresholds of the switch have not been varied.
+The blended scheme has since been run in a basin with breaking
+(the shoal of \citet{vincent1989}) and on triangles: on the triangulated
+strip of Section~\ref{sec:unstr} the run-up of the breaking solitary
+wave was $R/d = 0.495$ with it and 0.489 with the TVD scheme (measured
+0.49 to 0.55), and the run took 3\% longer.
+
+\paragraph{A time scheme that does not damp the waves.} The Crank--Nicolson
+scheme with the off-centring coefficient $\psi = 1$ is the trapezoidal rule
+and does not damp a linear wave. OpenFOAM has it for \code{ddt(U)}, but
+three things were missing or wrong. The free surface follows
+\code{ddt(U)}, and is now advanced with
+\begin{equation}
+  \left.\frac{\partial\eta}{\partial t}\right|^{n+1} =
+  (1+\psi)\,\frac{\eta^{n+1}-\eta^{n}}{\Delta t}
+  - \psi \left.\frac{\partial\eta}{\partial t}\right|^{n},
+\end{equation}
+with the rate of the last level kept and written for the restart.
+OpenFOAM's scheme does not read the coefficient of the ddt flux correction
+and limits that correction, which damps waves: a standing wave lost 3.3\%
+of its amplitude in 9.5 periods, more than with the backward scheme
+(2.7\%). And in OpenFOAM v1912 the scheme tells by the time index of the
+fields that hold the rates of the last level whether they belong to the
+present step, but that index is no longer set when a field without
+old-time levels is assigned. The rates were therefore evaluated again at
+every call, and with $\psi = 1$ the rate of the flux correction alternated
+between its value and zero from one pressure corrector to the next. A
+linear 2 Hz wave lost 1.9\% per 10 m with three or five pressure
+correctors and 30\% with two, four or six. The scheme
+\code{nhCrankNicolson} of the NHFOAM library is OpenFOAM's scheme with the
+coefficient as a second entry (\code{default nhCrankNicolson 1 1;}) and
+with the rates marked as evaluated after every call.
+
+\begin{table}[htbp]
+\centering
+\caption{The backward scheme and \code{nhCrankNicolson 1 1}. Regular waves
+in the flume of Fig.~\ref{fig:loss} (30 m long): loss of amplitude per
+10 m. Irregular waves: loss of $H_{m0}$ of the peak band from 2 m on, with
+the filtered or the blended scheme. Tutorial 3: $H_s$ relative to linear
+shoaling, blended scheme.}
+\label{tab:cn}
+\footnotesize
+\begin{tabular}{p{0.36\textwidth}p{0.17\textwidth}p{0.17\textwidth}p{0.17\textwidth}}
+\toprule
+ & backward & backward, $\Delta t/2$ & \code{nhCrankNicolson 1 1} \\
+\midrule
+1 Hz, $a = 0.7$ mm ($T/\Delta t = 100$), per 10 m & $-0.46$\% & & $-0.07$\% \\
+2 Hz, $a = 0.5$ mm ($T/\Delta t = 50$), per 10 m & $-17.3$\% & & $-1.0$\% \\
+2 Hz, $a = 3$ mm ($ak = 0.05$), per 10 m & $-17.7$\% & & $-1.7$\% \\
+irregular waves, peak band at 12, 24 and 40 m & $-1.1$, $-2.2$, $-3.7$\% & & $-0.3$, $-0.6$, $-1.0$\% \\
+the same, band above $1.5 f_p$ at 12 and 40 m & $-14$, $-42$\% & & $-5.6$, $-25$\% \\
+tutorial 3, $H_s$ over linear shoaling at 22.5, 300 and 500 m & 0.938, 0.913, 0.905 & 0.939, 0.926, 0.921 & 0.940, 0.928, 0.924 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With it the peak band of the irregular flume lost 0.3\% in 12 m where it
+had lost 1.1\%, the amplitude at 1.5 and 2 Hz stayed at 0.999 and 0.982 of
+its value over 10 m (0.957 and 0.839), and tutorial 3 came out as with
+half the time step (Table~\ref{tab:cn}, Fig.~\ref{fig:loss}). Of the 9.5\%
+that $H_s$ was below linear shoaling at 500 m, 1.9\% were the time scheme.
+Behind the shoal of \citet{vincent1989} the two directional seas, which
+were 5 to 11\% of the incident height low with the blended scheme, are 1 to
+8\% low with the new time scheme (mean difference at the nine points of
+sections 3 and 4: $-0.08$ and $-0.06$ for N1, $-0.05$ and $-0.01$ for B1),
+with the focus of N1 at 1.32 and 1.28 against a measured 1.34 and 1.33.
+The eight regression cases that were run with the scheme all ran, its
+restart and parallel run match the continuous and the serial run to
+$3\times10^{-11}$ and $2\times10^{-7}$ m, and the breakers of
+\citet{ting1994} with three layers came out as with the backward scheme
+(edge of the breaking columns at 6.27 to 6.35 m against 6.30 to 6.37 m,
+rms difference of the heights 0.86 against 0.94 cm). A bore on a dry bed
+is the exception: the breaking solitary wave of
+Section~\ref{sec:wd-runup} ran up to $R/d = 0.66$ with $\psi = 1$ (backward
+0.53, measured 0.49 to 0.55), since nothing damps the oscillations at the
+front. With $\psi = 0.98$ the run-up was 0.50, but off-centring costs
+first-order damping, more than the backward scheme has at
+$T/\Delta t = 50$. The backward scheme therefore stays the scheme for
+bores over dry land, and it is still the scheme of the validation cases.
+The 30 regression cases are unchanged, and a new one covers the scheme.
 
 
 \subsection{Structures: discharge over a crest, forces on walls, run-up and overtopping}
@@ -3298,7 +3377,8 @@ difference with the blended scheme was $-0.06$ to $-0.01$.
 \caption{$H_{m0}$ over the incident target along sections 3 and 4 behind
 the shoal of \citet{vincent1989} for the spectral cases N1
 ($\sigma_m = 10^\circ$) and B1 ($\sigma_m = 30^\circ$), with the TVD and
-the blended convection scheme.}
+the blended convection scheme, and with the blended scheme and the time
+scheme \code{nhCrankNicolson} (Section~\ref{sec:loss}).}
 \label{fig:dir-shoal-spectra}
 \end{figure}
 
@@ -3552,14 +3632,15 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs thirty short
+\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-one short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets, with the blended convection scheme, with the vertical
 viscosity and roller stress of Section~\ref{sec:roller}, with these and
-the mass flux of the roller and with its momentum flux too, the
+the mass flux of the roller and with its momentum flux too, with the
+blended scheme and the time scheme \code{nhCrankNicolson}, the
 $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
