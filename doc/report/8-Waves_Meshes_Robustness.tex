@@ -2232,6 +2232,98 @@ of ten layers at 6.42 to 6.47~m, but then crept seawards one column per
 step from the edge of the breaking region and after 13~s fired all over
 the flume. It was not kept.
 
+\subsection{The crest at the start of breaking}
+\label{sec:crestfront}
+
+With three layers the crest fell at once where the waves began to break,
+and the undertow just after the breaking point (6.67~m) was 1.44 times the
+measured one with the roller set of Section~\ref{sec:roller} (120~s runs
+averaged over the last 40~s). With that set the seaward edge of the
+breaking columns settled at 6.45~m on the beach of \citet{ting1994}, but
+the crest at the station at 6.40~m was already 11.7~cm high against a
+measured 13.5~cm. Without breaking the crest of three layers rises from
+13.8~cm at 6.0~m to 15.1~cm at 6.7~m, so the solver loses nothing on its
+own. The onset fires on the front face, a few columns ahead of the crest,
+and the hydrostatic front removes the non-hydrostatic pressure there
+before the crest arrives.
+
+The option \code{hydrostaticDelay} (new, off by default) keeps the
+non-hydrostatic pressure on the rising front of a breaker (phase~2 of the
+persistence wave) until the breaker is \code{hydrostaticDelay}\,$\sqrt{D/g}$
+old, counted from its onset and carried over by the columns that join it.
+The columns behind the crest turn hydrostatic at once, and the onset, the
+persistence rules and the breaking viscosity are unchanged. Delays of 2
+and 5 gave the same result to the last digit, and shorter delays were not
+settled. All 30 regression cases are unchanged, and a run with the delay
+restarts to $7\times10^{-12}$~m and runs in parallel to
+$2.4\times10^{-7}$~m. The crest kept 0.5 to 1.6~cm more of its height at
+6.48~m with three to ten layers, within 0.4 to 1.3~cm of the measured
+crest there (Table~\ref{tab:crestfront}, Figure~\ref{fig:crestfront}).
+The rms difference of the heights fell on both beaches with every
+resolution except ten layers on the beach of \citet{ting1994}, where the
+crest before the onset grew further (19.4~cm at 6.0~m, measured
+16.5~cm). The inner surf zone is now up to 0.2~cm too high on average.
+
+\begin{table}[!htbp]
+\centering
+\caption{The crest at the start of breaking without and with
+\code{hydrostaticDelay 2} (60~s runs, the defaults of
+Section~\ref{sec:onsetlayers}). Ting \& Kirby: edge of the breaking columns
+[m], crest elevation at 6.40, 6.48 and 6.99~m [cm], rms difference of $H$
+at all stations and from 5.9 to 7.6~m, rms (mean) after 7~m [cm]. Hansen
+\& Svendsen: edge [m], $H$ at 8.22~m, rms (mean) after 8.3~m [cm].}
+\label{tab:crestfront}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccccccc}
+\toprule
+& \multicolumn{5}{c}{Ting \& Kirby} & \multicolumn{3}{c}{Hansen \& Svendsen} \\
+run & edge & crest & all & 5.9--7.6~m & after 7~m & edge & $H$ & after 8.3~m \\
+\midrule
+measured & 6.40 & 13.5 / 13.4 / 10.0 & & & & 8.22 & 10.4 & \\
+3 layers & 6.30--6.37 & 11.1 / 10.5 / 9.2 & 0.94 & 1.51 & 0.37 ($+0.01$) & 8.21--8.23 & 9.8 & 0.62 ($-0.13$) \\
+3 layers, delay 2 & 6.32--6.37 & 12.3 / 12.1 / 9.7 & 0.68 & 0.78 & 0.45 ($+0.10$) & 8.21--8.23 & 10.0 & 0.41 ($+0.14$) \\
+5 layers & 6.22--6.62 & 13.0 / 12.3 / 9.5 & 0.80 & 0.92 & 0.38 ($+0.11$) & 8.21--8.29 & 9.3 & 0.55 ($-0.14$) \\
+5 layers, delay 2 & 6.15--6.50 & 13.2 / 12.8 / 9.7 & 0.76 & 0.84 & 0.43 ($+0.10$) & 8.29--8.33 & 9.8 & 0.43 ($+0.17$) \\
+10 layers & 5.90--6.40 & 12.6 / 11.9 / 9.2 & 0.97 & 1.28 & 0.33 ($-0.05$) & 8.13--8.47 & 9.8 & 0.45 ($-0.11$) \\
+10 layers, delay 2 & 5.97--6.30 & 13.6 / 13.0 / 9.6 & 1.04 & 1.44 & 0.41 ($+0.03$) & 8.03--8.49 & 10.0 & 0.34 ($+0.18$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{crest_front.pdf}
+\caption{Crest elevation on the beach of \citet{ting1994} and wave height
+on that of \citet{hansen1979}, with the whole breaking region hydrostatic
+(dashed) and with \code{hydrostaticDelay 2} (solid). The dotted lines mark
+the measured breaking points. The runs with the delay have gauges 1~m
+apart plus the measuring stations.}
+\label{fig:crestfront}
+\end{figure}
+
+\paragraph{The undertow did not change.} With the roller set the ratio
+of the model undertow below $z/h = -0.25$ to the measured one at 6.67,
+7.28, 7.88, 8.49, 9.11 and 9.72~m went from 1.44, 0.98, 1.28, 0.72, 0.91
+and 0.67 to 1.46, 1.04, 1.35, 0.75, 0.93 and 0.68 with the delay, while
+the crest at 6.40~m rose from 11.7 to 13.0~cm. The crest that fell too
+early is therefore not what drives the strong undertow at the start of
+the surf zone. Raising the vertical coefficient of the pressure equation
+only in the top one or two of three layers, so that the lower layers stay
+non-hydrostatic, gave 1.46 and 1.42, so the shear frozen in the
+hydrostatic columns is not the main cause either. Relaxing the shear of
+the breaking columns towards its running mean over 2\,$\sqrt{D/g}$ gave
+1.18 and the measured shape of the profile at 6.67~m, but the breaking
+point then wandered between 6.3 and 7.0~m. Where it wanders, the height
+of the incoming waves at 3 to 5~m swings by about 1~cm with the same
+period of six to seven waves. The moving breaking point sends long waves
+seawards, and they come back from the wavemaker zone and change the next
+breakers. An onset on the rise relative to the mean surface current did
+not steady it. Streaming in the bottom boundary layer (1.38), a larger
+roller momentum (1.03, with a wandering breaking point), a vertical
+viscosity from the onset (1.33), a slower growth of the roller,
+hydrostatic columns held after breaking and a filtered non-hydrostatic
+pressure were tried too and not kept.
+
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
 

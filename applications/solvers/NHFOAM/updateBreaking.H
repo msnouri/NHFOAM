@@ -56,6 +56,7 @@
     const label nCol = colBreaking.size();
 
     colBreaking = false;
+    colHydro = false;
     colAge = 0;
     colNuB = 0;
     colNuV = 0;
@@ -724,6 +725,20 @@
                     break;
                 }
             }
+        }
+
+        // Hydrostatic columns: with hydrostaticDelay the rising front of a
+        // young breaker keeps the non-hydrostatic pressure, which holds up
+        // its crest (README 6.39)
+        forAll(colBreaking, coli)
+        {
+            colHydro[coli] =
+                colBreaking[coli]
+             && (
+                    brkHydroDelay <= 0
+                 || colPhase[coli] != 2
+                 || colAge[coli] >= brkHydroDelay*Foam::sqrt(Dc[coli]/gMag)
+                );
         }
 
         forAll(colBreaking, coli)

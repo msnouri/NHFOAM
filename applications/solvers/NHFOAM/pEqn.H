@@ -48,7 +48,7 @@
 
         forAll(colBreaking, coli)
         {
-            if (colBreaking[coli])
+            if (colHydro[coli])
             {
                 anyBreaking = true;
                 rAUfs[coli] *= hfaFactor;
@@ -117,7 +117,7 @@
 
             forAll(colBreaking, coli)
             {
-                if (colBreaking[coli])
+                if (colHydro[coli])
                 {
                     const labelList& lf = layerFaces[coli];
                     forAll(lf, i)

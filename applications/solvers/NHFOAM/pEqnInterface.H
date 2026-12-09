@@ -77,7 +77,7 @@
     {
         forAll(colBreaking, coli)
         {
-            if (colBreaking[coli])
+            if (colHydro[coli])
             {
                 vFactor[coli] = hfaFactor;
             }

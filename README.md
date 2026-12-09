@@ -540,6 +540,11 @@ breaking
                              //   ramp of Kennedy et al. from alphaVisc
                              //   sqrt(g D) in the columns that do not
                              //   break (6.38; off)
+    hydrostaticDelay 0;      // > 0: the rising front of a breaker younger
+                             //   than this times sqrt(D/g) keeps the
+                             //   non-hydrostatic pressure, the columns
+                             //   behind the crest turn hydrostatic at once
+                             //   (6.39; off, 2 tested)
     newWave     yes;         // with persistence wave: a wave that arrives
                              //   from non-breaking columns has to meet
                              //   the onset itself (6.27); no: the rules
@@ -2159,6 +2164,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the mass flux of the roller and the undertow, on two beaches with 2 to 10 layers | Ting & Kirby (1994), Hansen & Svendsen (1979), Svendsen (1984a, b) | 6.34 |
 | the mass and momentum fluxes of the roller with regular and random waves on a 1/20 slope | Okayasu & Katayama (1992) | 6.37 |
 | why five and ten layers broke early: where the onset fires, the fronts without an onset, the shoaling of steady waves, and an onset that grows with the layers | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.38 |
+| the crest at the start of breaking with a front that stays non-hydrostatic, and why it does not change the undertow of the transition region | Ting & Kirby (1994), Hansen & Svendsen (1979) | 6.39 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -6096,6 +6102,137 @@ still falls at once at the breaking point (14.2 cm at 6.40 m).
 - *Walls of the flume* (above): 0.0 to 0.7 cm.
 
 
+### 6.39 The crest at the start of breaking: a front that stays non-hydrostatic
+
+With three layers the crest fell at once where the waves began to break
+(14.2 cm of height at 6.40 m on Ting & Kirby's beach against a measured
+16.1 cm, 6.38), and the undertow just after the breaking point was 1.44
+times the measured one (the mean below z/h = −0.25 at 6.67 m, roller set
+of 6.36, 120 s runs averaged over the last 40 s). The question was
+whether the switch to the hydrostatic front causes both.
+
+**Where the crest is lost.** With the roller set and three layers the
+seaward edge of the breaking columns settled at 6.45 m, but the crest at
+the station at 6.40 m was already 11.7 cm high against a measured 13.5 cm,
+and 11.3 cm at 6.48 m (13.4 cm). Without breaking (α = 5, gauges 0.1 m
+apart) the crest of three layers rises from 13.8 cm at 6.0 m to 15.1 cm at
+6.7 m, so the solver loses nothing on its own. The onset fires on the
+front face, where ∂η/∂t is largest, a few columns ahead of the crest. The
+hydrostatic front then removes the non-hydrostatic pressure in front of
+the crest before the crest gets there, and the crest drops within about
+0.1 m.
+
+**The fix** (`hydrostaticDelay`, new, off by default). The rising front of
+a breaker (the columns of phase 2 of the persistence wave) keeps the
+non-hydrostatic pressure until the breaker is `hydrostaticDelay` √(D/g)
+old, counted from its onset and carried over by the columns that join it.
+The columns behind the crest turn hydrostatic at once, and the breaking
+viscosity, the onset and the persistence rules are not changed. 2 and 5
+gave the same result to the last digit in the 120 s runs, so most fronts
+of a breaker pass before that age. Shorter delays (0.5 and 1, 60 s runs)
+did not give a clear trend and were not settled. With the delay the
+pressure matrix takes its hydrostatic factor from the new flag of the
+column, and with 0 that flag is the breaking flag as before. All 30
+regression cases are unchanged, and a run with the delay restarts to
+7e−12 m and runs in parallel to 2.4e−7 m.
+
+On Ting & Kirby's beach (measured bed, the defaults of 6.38, 60 s; crest
+elevation at the stations 6.40, 6.48 and 6.99 m, measured 13.5, 13.4 and
+10.0 cm; height at 5.99, 6.40 and 6.99 m, measured 16.5, 16.2 and
+12.6 cm):
+
+| run | edge [m] | crest [cm] | H [cm] | rms of H, all stations | rms of H, 5.9–7.6 m | after 7 m: rms (mean) |
+|---|---|---|---|---|---|---|
+| 3 layers | 6.30–6.37 | 11.1 / 10.5 / 9.2 | 16.5 / 14.2 / 12.3 | 0.94 | 1.51 | 0.37 (+0.01) |
+| 3 layers, delay 2 | 6.32–6.37 | 12.3 / 12.1 / 9.7 | 16.5 / 15.4 / 12.7 | 0.68 | 0.78 | 0.45 (+0.10) |
+| 5 layers | 6.22–6.62 | 13.0 / 12.3 / 9.5 | 18.1 / 16.1 / 12.5 | 0.80 | 0.92 | 0.38 (+0.11) |
+| 5 layers, delay 2 | 6.15–6.50 | 13.2 / 12.8 / 9.7 | 17.9 / 16.2 / 12.7 | 0.76 | 0.84 | 0.43 (+0.10) |
+| 10 layers | 5.90–6.40 | 12.6 / 11.9 / 9.2 | 18.9 / 15.7 / 12.2 | 0.97 | 1.28 | 0.33 (−0.05) |
+| 10 layers, delay 2 | 5.97–6.30 | 13.6 / 13.0 / 9.6 | 19.4 / 16.7 / 12.7 | 1.04 | 1.44 | 0.41 (+0.03) |
+
+On Hansen & Svendsen's beach (measured 10.4 cm at 8.22 m):
+
+| run | edge [m] | H at 8.22 m [cm] | after 8.3 m: rms (mean) |
+|---|---|---|---|
+| 3 layers | 8.21–8.23 | 9.8 | 0.62 (−0.13) |
+| 3 layers, delay 2 | 8.21–8.23 | 10.0 | 0.41 (+0.14) |
+| 5 layers | 8.21–8.29 | 9.3 | 0.55 (−0.14) |
+| 5 layers, delay 2 | 8.29–8.33 | 9.8 | 0.43 (+0.17) |
+| 10 layers | 8.13–8.47 | 9.8 | 0.45 (−0.11) |
+| 10 layers, delay 2 | 8.03–8.49 | 10.0 | 0.34 (+0.18) |
+
+![the crest at the start of breaking](doc/figures/crest_front.png)
+
+*Crest elevation on Ting & Kirby's beach and wave height on Hansen &
+Svendsen's, with the whole breaking region hydrostatic (dashed) and with
+hydrostaticDelay 2 (solid). The dotted lines mark the measured breaking
+points. The runs with the delay have gauges 1 m apart plus the measuring
+stations, hence the straight segments.*
+
+The crest now keeps more of its height where breaking starts with all
+three resolutions, 0.5 to 1.6 cm more at 6.48 m and within 0.4 to 1.3 cm
+of the measured crest there. With three layers the rms difference
+of the heights on Ting & Kirby's beach fell from 0.94 to 0.68 cm, and from
+1.51 to 0.78 cm around the breaking point. On Hansen & Svendsen's beach
+the rms after the breaking point fell by 0.11 to 0.21 cm with each
+resolution. The price is a wave that is now a little too high in the
+inner surf zone, by up to 0.2 cm on average after 7 m and after 8.3 m.
+With ten layers the crest before the onset is also higher (19.4 cm at
+6.0 m, measured 16.5 cm), and the rms on Ting & Kirby's beach rose from
+0.97 to 1.04 cm, so the overshoot before breaking of 6.38 is not touched.
+With the roller set of 6.36 (three layers, 120 s) the crest at 6.40, 6.48
+and 6.99 m went from 11.7, 11.3 and 9.3 cm to 13.0, 12.9 and 10.4 cm, the
+edge stayed at 6.47 m, and the rms of the height after 7 m rose from 0.43
+to 0.61 cm (mean +0.10 to +0.26 cm).
+
+**The undertow did not change.** With the roller set the ratio of the
+mean undertow below z/h = −0.25 to the measured one at 6.67, 7.28, 7.88,
+8.49, 9.11 and 9.72 m was 1.44, 0.98, 1.28, 0.72, 0.91 and 0.67, and with
+the delay 1.46, 1.04, 1.35, 0.75, 0.93 and 0.68. The profile at 6.67 m
+still has its strongest offshore flow at the bed (−0.071 √(gh), measured
+about −0.02, with the largest measured value, −0.051, just below the
+trough). The crest that fell too early is therefore not what drives the
+strong undertow at the start of the surf zone, and the delay is kept as
+an option for the crest and the heights.
+
+**Other tests on the undertow of the transition region** (three layers,
+roller set, 120 s; ratio at 6.67 m; none kept):
+
+- *Hydrostatic only in the top layers* (the vertical coefficient of the
+  pressure equation raised in the top one or two of three layers of a
+  breaking column, so that the lower layers keep the non-hydrostatic
+  pressure): 1.46 and 1.42, edge steady at 6.27 and 6.33 m. The shear
+  frozen in the hydrostatic columns is not the main cause either.
+- *Relaxing the shear in the breaking columns* towards its running mean
+  over 20 √(D/g) with a time scale of 2 √(D/g): 1.18, and the only test
+  that gave the measured shape at 6.67 m (−0.035 at the bed and mid-depth,
+  −0.065 near the trough), but the edge of the breaking region then
+  wandered between 6.3 and 7.0 m. With 4 √(D/g) the edge was steady and
+  the ratio 1.37, and with 0.5 and 1 the edge wandered and the profiles
+  turned over.
+- *The onset on the rise relative to the mean surface current*
+  (∂η/∂t + Ū_s·∇η): 1.43, and it did not steady the wandering edge of the
+  shear relaxation. The mean surface current there is about 0.02 √(gh),
+  too small to shift the onset.
+- *Why the edge wanders.* Where it wanders, the height of the incoming
+  waves at 3 to 5 m swings by about 1 cm with the same period of six to
+  seven waves, and the mean level with it. The moving breaking point sends
+  long waves seawards, they come back from the wavemaker zone and change
+  the next breakers. With the default set this loop is damped.
+- *Streaming in the bottom boundary layer* (an onshore force in the bottom
+  cell, 3 Cd |u|³/√(gD), taken back from the column): 1.38, and the
+  profiles before breaking matched the measured ones, but the edge moved
+  0.25 m shorewards.
+- *A larger roller momentum* (rollerMomentum 2): 1.03 (1.13 when only the
+  breaking columns carry it), but the edge wandered between 6.1 and 7.1 m,
+  and with five layers too.
+- *A vertical viscosity from the onset* (0.03, without the growth of
+  6.32): 1.33. *A slower growth of the roller* (rollerTstar 10 and 15): no
+  gain. *Keeping the columns hydrostatic for a while after they stop
+  breaking*: a uniform profile at 6.67 m, but the edge 0.5 m seawards.
+  *Filtering the non-hydrostatic pressure in time and space*: 1.41 to
+  1.49, edge seawards.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -6135,7 +6272,9 @@ still falls at once at the breaking point (14.2 cm at 6.40 m).
   onset by 0.5 m; 6.38); with three layers the crest falls at once at
   the breaking point where the measured one keeps its height for 0.1 to
   0.3 m (a hydrostatic front that grows after the onset kept 1.3 cm of
-  it, 6.33); with
+  it, 6.33; keeping the rising front non-hydrostatic, `hydrostaticDelay
+  2`, off by default, keeps most of it on both beaches with three to ten
+  layers and leaves the inner surf zone up to 0.2 cm high, 6.39); with
   five and ten layers the default undertow is twice the measured one,
   since nothing mixes the mean flow between the layers (6.31). The
   eddy viscosity that grows after breaking and the roller stress
@@ -6160,7 +6299,10 @@ still falls at once at the breaking point (14.2 cm at 6.40 m).
   gives 0.98 to 1.14 of the measured undertow on five of six lines, but
   just after the breaking point the undertow is 1.4 times the measured
   one with regular and random waves, with the wrong profile there for
-  regular waves (6.37);
+  regular waves (6.37). That excess is not caused by the crest falling at
+  once, nor by the shear frozen in the hydrostatic columns, and relaxing
+  the shear gives the measured profile but lets the breaking point
+  wander (6.39);
   the onset needs
   Δx = 5 cm and Δt = 0.01 s for 1 s waves over a 6 cm deep bar (6.16); and
   without the cap runs at prototype scale stop at the front of the largest

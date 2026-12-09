@@ -593,6 +593,14 @@ const scalar brkRise(breakingDict.getOrDefault<scalar>("riseFraction", 0.5));
 // rules before README 6.27, with which the seaward edge of a breaking
 // region moved one column seawards with every wave
 const bool brkNewWave(breakingDict.getOrDefault<bool>("newWave", true));
+// hydrostaticDelay: the rising front of a breaker younger than
+// hydrostaticDelay sqrt(D/g) keeps the non-hydrostatic pressure (phase 2
+// columns); the columns behind the crest turn hydrostatic at once.  0: the
+// whole breaking region is hydrostatic (README 6.39)
+const scalar brkHydroDelay
+(
+    breakingDict.getOrDefault<scalar>("hydrostaticDelay", 0)
+);
 const bool brkAgeing(breakingDict.found("betaFinal"));
 const scalar brkBetaFinal
 (
@@ -922,6 +930,10 @@ if (breakingOn && restartState)
         breaking.correctBoundaryConditions();
     }
 }
+
+// Columns with the hydrostatic front approximation (the breaking columns,
+// less the young fronts of hydrostaticDelay)
+boolList colHydro(colBreaking);
 
 // Age of the breaking front and surface at the last trough of each column
 // (verticalViscosity, rollerStress; updateBreaking.H), and the roller force

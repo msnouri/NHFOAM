@@ -441,3 +441,15 @@ python3 onset_layers.py $OUT/onset_layers.png $TK94 \
     "hs:$BD/hs_sf_L3_a6:0.55-:3 layers, 0.6" "hs:$BD/hs_sf_L5_a6:#1f5fa8--:5 layers, 0.6 (before)" \
     "hs:$OB/hs_a7_L5:#1f5fa8-:5 layers, 0.7 (now)" "hs:$BD/hs_sf_L10_a6:#e67e22--:10 layers, 0.6 (before)" \
     "hs:$OB/hs_a10_L10:#e67e22-:10 layers, 1.0 (now)"
+# the crest at the start of breaking (README 6.39): the runs of 6.38 (and
+# the three-layer runs of 6.31 in $BD) with hydrostaticDelay 2 in $OB
+# (hd_L3, hd_L5, hd_L10 on Ting & Kirby's bed, hsd_L3, hsd_L5, hsd_L10 on
+# Hansen & Svendsen's)
+python3 crest_front.py $OUT/crest_front.png $TK94 \
+    /home/claude/ext/BENCHMARK_FUNWAVE/car_hansen_svendsen/postprocessing/ht_setup_061071.txt \
+    "tk:$BD/n_L3_a6:0.55--:3 layers" "tk:$OB/hd_L3:0.35-:3 layers, delay 2" \
+    "tk:$OB/a7_L5:#1f5fa8--:5 layers" "tk:$OB/hd_L5:#1f5fa8-:5 layers, delay 2" \
+    "tk:$OB/a10_L10:#e67e22--:10 layers" "tk:$OB/hd_L10:#e67e22-:10 layers, delay 2" \
+    "hs:$BD/hs_sf_L3_a6:0.55--:3 layers" "hs:$OB/hsd_L3:0.35-:3 layers, delay 2" \
+    "hs:$OB/hs_a7_L5:#1f5fa8--:5 layers" "hs:$OB/hsd_L5:#1f5fa8-:5 layers, delay 2" \
+    "hs:$OB/hs_a10_L10:#e67e22--:10 layers" "hs:$OB/hsd_L10:#e67e22-:10 layers, delay 2"

@@ -262,7 +262,11 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         wave and stand 1.5 to 2.5 cm above the measured ones before the
         breaking point of \citet{ting1994}, since the flume waves lost
         energy before breaking. With three layers the crest falls at once
-        at the breaking point, and with five and ten layers the default
+        at the breaking point. Keeping the rising front of a young breaker
+        non-hydrostatic (\code{hydrostaticDelay}, off by default) keeps
+        most of the crest on both beaches with three to ten layers and
+        leaves the inner surf zone up to 0.2~cm high. With five and ten
+        layers the default
         undertow is twice the measured one. An
         eddy viscosity between the layers that grows after breaking and
         the roller stress (Section~\ref{sec:roller}) give the undertow to
@@ -287,7 +291,11 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         With random waves on a 1/20 slope \citep{okayasu1992} it gives
         0.98 to 1.14 of the measured undertow on five of six lines, and
         just after the breaking point the undertow is 1.4 times the
-        measured one with regular and random waves.
+        measured one with regular and random waves. That excess is not
+        caused by the falling crest or by the shear frozen in the
+        hydrostatic columns. Relaxing the shear of the breaking columns
+        gives the measured profile there but lets the breaking point
+        wander.
         Without the
         cap runs at prototype
         scale stop at the front of the largest bores for a reason that is
