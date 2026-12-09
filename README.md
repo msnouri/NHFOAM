@@ -6499,32 +6499,45 @@ longer. The figure is from that run.
 **Haller's basin with the rip channels (6.16)**, one layer, so α = 0.35
 where it was 0.6, 1000 s with the means over 200 to 1000 s:
 
-| | rules before (rms, mean) | present default | SWASH as published |
-|---|---|---|---|
-| H over the bar, y = 11.23 m | 0.21, +0.07 cm | 0.27, −0.04 cm | 0.53, −0.19 cm |
-| H in the channel, y = 13.68 m | 0.56, +0.46 cm | 0.80, +0.49 cm | 0.26, +0.09 cm |
-| set-up over the bar | 0.04, +0.02 cm | 0.06, +0.04 cm | 0.04, +0.01 cm |
-| set-up in the channel | 0.03, +0.01 cm | 0.03, +0.02 cm | 0.03, 0.00 cm |
-| cross-shore current U, five sections | 3.3 cm/s, correlation 0.74 | 4.3 cm/s, 0.53 | 3.1 cm/s, 0.76 |
-| alongshore current V, five sections | 2.8 cm/s, correlation 0.82 | 3.3 cm/s, 0.70 | 3.6 cm/s, 0.69 |
+| | rules before (rms, mean) | present default (α = 0.35) | present rules, α = 0.6 | SWASH as published |
+|---|---|---|---|---|
+| H over the bar, y = 11.23 m | 0.21, +0.07 cm | 0.27, −0.04 cm | 0.35, +0.22 cm | 0.53, −0.19 cm |
+| H in the channel, y = 13.68 m | 0.56, +0.46 cm | 0.80, +0.49 cm | 0.84, +0.79 cm | 0.26, +0.09 cm |
+| set-up over the bar | 0.04, +0.02 cm | 0.06, +0.04 cm | 0.05, +0.02 cm | 0.04, +0.01 cm |
+| set-up in the channel | 0.03, +0.01 cm | 0.03, +0.02 cm | 0.07, −0.04 cm | 0.03, 0.00 cm |
+| cross-shore current U, five sections | 3.3 cm/s, correlation 0.74 | 4.3 cm/s, 0.53 | 3.1 cm/s, 0.77 | 3.1 cm/s, 0.76 |
+| alongshore current V, five sections | 2.8 cm/s, correlation 0.82 | 3.3 cm/s, 0.70 | 3.5 cm/s, 0.74 | 3.6 cm/s, 0.69 |
+| rip at x = 12.2 m (measured 17 cm/s) and at x = 10 m (measured < 2 cm/s) | 10, 7 cm/s | 6.5, 9.5 cm/s | 9.6, 4.0 cm/s | |
+| breaking columns on average | 1200 | 1080 | 670 | |
 
 ![Haller test B with the present default](doc/figures/rerun_haller.png)
 
 ![Haller test B with the present default: mean currents](doc/figures/rerun_haller_currents.png)
 
-This test is worse with the present default. The waves over the bar and
-the set-up are as before, and 1080 columns break on average where 1200
-did. The circulation is still there, but the rip is weaker in the neck
-of the channel, 6.5 cm/s at x = 12.2 m against a measured 17 cm/s (10
-cm/s before), it reaches further offshore, 9.5 cm/s at x = 10 m where
-the gauges have less than 2 cm/s (7 cm/s before), and the waves in the
-channel are 0.8 cm rms from the measured ones (0.56 cm). The onset of
+This test is worse with the present default, and a run with the present
+rules and the onset of the rules before (α = 0.6) shows that the onset
+of one layer is the cause. With the present default the waves over the
+bar and the set-up are as before, but the rip is weaker in the neck of
+the channel (6.5 cm/s at x = 12.2 m against a measured 17 cm/s), it
+reaches further offshore (9.5 cm/s at x = 10 m, where the gauges have
+less than 2 cm/s), and the correlation of the cross-shore current with
+the measured one falls from 0.74 to 0.53. With α = 0.6 and the present
+rules the currents are as close as before or closer (cross-shore 3.1
+cm/s rms, correlation 0.77; the rip 9.6 cm/s in the neck and 4.0 cm/s
+at x = 10 m), but only 670 columns break on average and the waves are
+too high, by 0.22 cm on average over the bar and 0.79 cm in the
+channel. So the rule for arriving waves takes away the columns that
+broke ahead of the waves, as on the flumes (6.27), and the lower onset
+of one layer gives the heights back over the bar but weakens the rip.
+With it the waves are 0.26 to 0.30 cm lower over the bar and in the
+channel alike, and the set-up in the channel is higher relative to that
+behind the bar (the mean errors of the set-up are +0.04 and +0.02 cm,
+with 0.6 +0.02 and −0.04 cm). That the smaller difference in set-up
+drives the weaker rip is likely but has not been shown. The onset of
 one layer, 0.35, was set on three flumes with irregular waves (6.27,
-6.31), and this is its first test in a basin. Why the rip is weaker
-has not been found: the waves in the channel are as high on average as
-before (+0.49 against +0.46 cm). A run with 0.6 and the present rules,
-which would tell the onset from the rule for arriving waves, has not
-been made.
+6.31), this is its first test in a basin, and one basin is not reason
+enough to change it: the default stays, and a 3D case with one layer
+and regular waves may do better with `alpha 0.6`.
 
 **Not rerun:** SWASH's tutorial 4 in 3D (6.17, 3.3 h on two cores,
 nothing measured) and the Petten tests with the dike (6.19, six runs of
@@ -6785,8 +6798,9 @@ Next:
    point, as a default, once the surf zone it leaves 0.1 to 0.2 cm high
    is dealt with; the reruns of tutorial 4 and the Petten dike
    with the present default; the onset of one layer in Haller's basin,
-   where the present default weakens the rip and its correlation with the
-   measured currents falls from 0.74 to 0.53; the onset of five layers
+   where 0.35 weakens the rip (correlation of the cross-shore current
+   with the measured one 0.53, with 0.6 0.77) and 0.6 leaves the waves
+   too high (6.41); the onset of five layers
    on coarse columns, which left the waves of the longshore test 0.5 cm
    high, and that of two layers for long swell on the Petten foreshore
    (6.41);
