@@ -398,6 +398,9 @@ python3 unstructured.py force ${CYL:-/home/claude/runs_cyl/cylf}
 # build <dir>; the two last arguments are the runs without a structure
 python3 petten_dike.py plot $OUT/petten_dike.png ${OT:-/home/claude/runs_ot} \
     $FL/p104_L2_wv_open $FL/p251_L2_wvl_open
+# the same with the present default breaking set (README 6.41): petten_dike.py build <dir>
+python3 petten_dike.py plot $OUT/rerun_petten_dike.png ${RR:-/home/claude/runs_rr}/dike \
+    $FL/p104_L2_def_open $FL/p251_L2_def_open
 # the default breaking set (README 6.17).  $DF holds: tkd_L<n> =
 # wetdry.tingkirby(nz=n, brk_model="hybrid", brk_defaults=True), n = 10 with
 # averaging from 40 s; lsd = longshore.visser(brk_model="hybrid", film=0.005,

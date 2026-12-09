@@ -6539,11 +6539,39 @@ one layer, 0.35, was set on three flumes with irregular waves (6.27,
 enough to change it: the default stays, and a 3D case with one layer
 and regular waves may do better with `alpha 0.6`.
 
-**Not rerun:** SWASH's tutorial 4 in 3D (6.17, 3.3 h on two cores,
-nothing measured) and the Petten tests with the dike (6.19, six runs of
-50 min against design formulas). Their cases are built by the same calls
-with the default set. The composite beach, the conical island and the
-Monai valley use the earlier set by their scripts and are not affected.
+**Run-up and overtopping of the Petten dike (6.19)**, two layers, so
+α = 0.5, the runs of 6.19 with the default set:
+
+| 2% run-up above the still water [m] (highest) | rules before | present default | Van Gent (2001) | EurOtop (2018) |
+|---|---|---|---|---|
+| test 1.04, film 0.1 m | 3.84 (5.12) | 4.05 (5.33) | 4.99 | 5.08 |
+| test 1.04, film 0.02 m | 4.12 (5.60) | 4.33 (5.39) | | |
+| test 2.51, crest +12 m | 5.93 (7.19) | 5.29 (7.30) | 5.58 | 6.82 |
+
+| test 2.51, crest | R_c/H_m0 | q [l/s per m], rules before | q, present default | events, before / now | EurOtop, mean and 90% band |
+|---|---|---|---|---|---|
+| +12 m | 2.19 | 0 | 0.17 | 0 / 5 | 0.58 (0.13–2.3) |
+| +10 m | 1.59 | 5.47 | 3.70 | 28 / 17 | 7.8 (2.7–20.5) |
+| +10 m, film 0.02 m | 1.59 | 5.72 | 6.23 | 36 / 34 | |
+| +8 m | 0.99 | 111.6 | 92.3 | 191 / 215 | 78 (40–145) |
+
+![Petten dike with the present default](doc/figures/rerun_petten_dike.png)
+
+The run-up of the swell of test 1.04 is now 13 to 20% below the two
+formulas (17 to 24% before), and all four discharges of test 2.51 lie in
+the 90% band of EurOtop: the highest crest is now overtopped by 5 waves
+in an hour (0.17 l/s per m, the formula 0.58), and the lowest gives
+92 l/s per m where the formula gives 78 (112 before). The 2% run-up of
+test 2.51 fell from 5.93 to 5.29 m, between the two formulas (5.58 and
+6.82 m), while its highest run-up rose from 7.19 to 7.30 m. The film
+counts for more than before at the crest of +10 m (3.7 and 6.2 l/s per m
+with 0.1 and 0.02 m, before 5.5 and 5.7), which says how uncertain one
+hour of overtopping events is at this level: 17 and 34 events. As in
+6.19 this is a check against design formulas, not against measurements.
+
+**Not rerun yet:** SWASH's tutorial 4 in 3D (6.17, 3.3 h on two cores,
+nothing measured). The composite beach, the conical island and the Monai
+valley use the earlier set by their scripts and are not affected.
 
 ## 7. Limitations (this version)
 
@@ -6669,7 +6697,7 @@ Monai valley use the earlier set by their scripts and are not affected.
   walls are outputs now (5.11, 6.19). Overtopping and run-up have been
   set against design formulas only, not against measurements, in 2DV, on
   a 1 m grid and without friction, and the run-up of long waves on the
-  Petten dike is 17–24% below the formulas. The force has no friction
+  Petten dike is 13–20% below the formulas (6.41). The force has no friction
   part and has been tested for waves that do not break at the wall.
   Impact pressures of breaking waves are outside a model with a
   single-valued surface. Walls are boundaries of the mesh, so a structure
@@ -6796,8 +6824,8 @@ Next:
    and the onset of more than ten layers; the front that stays non-hydrostatic
    (`hydrostaticDelay`, 6.39), which keeps the crest at the breaking
    point, as a default, once the surf zone it leaves 0.1 to 0.2 cm high
-   is dealt with; the reruns of tutorial 4 and the Petten dike
-   with the present default; the onset of one layer in Haller's basin,
+   is dealt with; the rerun of tutorial 4 with the present
+   default; the onset of one layer in Haller's basin,
    where 0.35 weakens the rip (correlation of the cross-shore current
    with the measured one 0.53, with 0.6 0.77) and 0.6 leaves the waves
    too high (6.41); the onset of five layers
