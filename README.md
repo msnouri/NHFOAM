@@ -6569,9 +6569,26 @@ with 0.1 and 0.02 m, before 5.5 and 5.7), which says how uncertain one
 hour of overtopping events is at this level: 17 and 34 events. As in
 6.19 this is a check against design formulas, not against measurements.
 
-**Not rerun yet:** SWASH's tutorial 4 in 3D (6.17, 3.3 h on two cores,
-nothing measured). The composite beach, the conical island and the Monai
-valley use the earlier set by their scripts and are not affected.
+**SWASH's tutorial 4 in 3D (6.17)**, one layer, so α = 0.35 where it
+was 0.4, 1500 s with statistics from 600 s (the run was restarted from
+its fields at 1200 s after the machine restarted):
+
+| | H_s/(h + set-up) at h = 3, 2, 1.5, 1 m | largest H_s | largest longshore current | set-up at the shoreline |
+|---|---|---|---|---|
+| front only (`persistence crest`, 6.13) | 0.68, 0.87, 0.96, 1.06 | 2.05 m at h = 4.0 m | 0.43 m/s at h = 1.6 m | 18.4 cm |
+| default of 6.17 | 0.58, 0.65, 0.69, 0.77 | 2.04 m at h = 4.9 m | 0.54 m/s at h = 2.5 m | 17.0 cm |
+| present default | 0.56, 0.63, 0.68, 0.77 | 2.06 m at h = 5.2 m | 0.52 m/s at h = 2.5 m | 16.4 cm |
+
+![Tutorial 4 with the present default](doc/figures/rerun_oblique.png)
+
+The present default changes this case little: the inner surf zone is
+within 0.02 of the default of 6.17, the current 4% weaker at the same
+place, and the set-up 0.6 cm lower. Nothing measures this case.
+
+With these reruns every test of section 6 that uses the default breaking
+set has been run with the present one, and the composite beach, the
+conical island and the Monai valley use the earlier set by their scripts
+and are not affected.
 
 ## 7. Limitations (this version)
 
@@ -6824,8 +6841,7 @@ Next:
    and the onset of more than ten layers; the front that stays non-hydrostatic
    (`hydrostaticDelay`, 6.39), which keeps the crest at the breaking
    point, as a default, once the surf zone it leaves 0.1 to 0.2 cm high
-   is dealt with; the rerun of tutorial 4 with the present
-   default; the onset of one layer in Haller's basin,
+   is dealt with; the onset of one layer in Haller's basin,
    where 0.35 weakens the rip (correlation of the cross-shore current
    with the measured one 0.53, with 0.6 0.77) and 0.6 leaves the waves
    too high (6.41); the onset of five layers

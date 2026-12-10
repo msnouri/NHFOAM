@@ -421,6 +421,8 @@ python3 plot_longshore.py $OUT/default_longshore.png --snapshot $DF/lsd \
     $BRK/ls_hybh:"NHFOAM, front + Kennedy et al. (earlier set)" \
     $BRK/ls_hfa:"NHFOAM, front only" $DF/lsd:"NHFOAM, default" nhwave:$BRK/nw_visser:NHWAVE
 python3 plot_swash_oblique.py $OUT/default_oblique.png $DF/t4d
+# tutorial 4 with the present default (README 6.41): t4_def, built as t4d
+python3 plot_swash_oblique.py $OUT/rerun_oblique.png ${RR:-/home/claude/runs_rr}/t4_def
 python3 plot_swash_flumes.py bj $OUT/default_bj78.png $DF L1:"NHFOAM, 1 layer, front only" \
     L1_def:"NHFOAM, 1 layer, default" L2_def:"NHFOAM, 2 layers, default"
 python3 plot_swash_flumes.py boers $OUT/default_boers.png $DF L1:"NHFOAM, 1 layer, front only" \
