@@ -6499,16 +6499,16 @@ longer. The figure is from that run.
 **Haller's basin with the rip channels (6.16)**, one layer, so α = 0.35
 where it was 0.6, 1000 s with the means over 200 to 1000 s:
 
-| | rules before (rms, mean) | present default (α = 0.35) | present rules, α = 0.6 | SWASH as published |
-|---|---|---|---|---|
-| H over the bar, y = 11.23 m | 0.21, +0.07 cm | 0.27, −0.04 cm | 0.35, +0.22 cm | 0.53, −0.19 cm |
-| H in the channel, y = 13.68 m | 0.56, +0.46 cm | 0.80, +0.49 cm | 0.84, +0.79 cm | 0.26, +0.09 cm |
-| set-up over the bar | 0.04, +0.02 cm | 0.06, +0.04 cm | 0.05, +0.02 cm | 0.04, +0.01 cm |
-| set-up in the channel | 0.03, +0.01 cm | 0.03, +0.02 cm | 0.07, −0.04 cm | 0.03, 0.00 cm |
-| cross-shore current U, five sections | 3.3 cm/s, correlation 0.74 | 4.3 cm/s, 0.53 | 3.1 cm/s, 0.77 | 3.1 cm/s, 0.76 |
-| alongshore current V, five sections | 2.8 cm/s, correlation 0.82 | 3.3 cm/s, 0.70 | 3.5 cm/s, 0.74 | 3.6 cm/s, 0.69 |
-| rip at x = 12.2 m (measured 17 cm/s) and at x = 10 m (measured < 2 cm/s) | 10, 7 cm/s | 6.5, 9.5 cm/s | 9.6, 4.0 cm/s | |
-| breaking columns on average | 1200 | 1080 | 670 | |
+| | rules before (rms, mean) | present default (α = 0.35) | present rules, α = 0.45 | present rules, α = 0.6 | SWASH as published |
+|---|---|---|---|---|---|
+| H over the bar, y = 11.23 m | 0.21, +0.07 cm | 0.27, −0.04 cm | 0.23, 0.00 cm | 0.35, +0.22 cm | 0.53, −0.19 cm |
+| H in the channel, y = 13.68 m | 0.56, +0.46 cm | 0.80, +0.49 cm | 0.60, +0.50 cm | 0.84, +0.79 cm | 0.26, +0.09 cm |
+| set-up over the bar | 0.04, +0.02 cm | 0.06, +0.04 cm | 0.05, +0.04 cm | 0.05, +0.02 cm | 0.04, +0.01 cm |
+| set-up in the channel | 0.03, +0.01 cm | 0.03, +0.02 cm | 0.04, 0.00 cm | 0.07, −0.04 cm | 0.03, 0.00 cm |
+| cross-shore current U, five sections | 3.3 cm/s, correlation 0.74 | 4.3 cm/s, 0.53 | 3.1 cm/s, 0.74 | 3.1 cm/s, 0.77 | 3.1 cm/s, 0.76 |
+| alongshore current V, five sections | 2.8 cm/s, correlation 0.82 | 3.3 cm/s, 0.70 | 3.9 cm/s, 0.66 | 3.5 cm/s, 0.74 | 3.6 cm/s, 0.69 |
+| rip at x = 12.2 m (measured 17 cm/s) and at x = 10 m (measured < 2 cm/s) | 10, 7 cm/s | 6.5, 9.5 cm/s | 7.7, 3.7 cm/s | 9.6, 4.0 cm/s | |
+| breaking columns on average | 1200 | 1080 | 930 | 670 | |
 
 ![Haller test B with the present default](doc/figures/rerun_haller.png)
 
@@ -6535,9 +6535,31 @@ behind the bar (the mean errors of the set-up are +0.04 and +0.02 cm,
 with 0.6 +0.02 and −0.04 cm). That the smaller difference in set-up
 drives the weaker rip is likely but has not been shown. The onset of
 one layer, 0.35, was set on three flumes with irregular waves (6.27,
-6.31), this is its first test in a basin, and one basin is not reason
-enough to change it: the default stays, and a 3D case with one layer
-and regular waves may do better with `alpha 0.6`.
+6.31), and this is its first test in a basin.
+
+**An onset between the two, 0.45.** In the basin 0.45 gives the best
+wave heights of the three onsets, 0.23 cm rms over the bar with no mean
+error and 0.60 cm in the channel, and the cross-shore current of the
+rules before (correlation 0.74, the rip 7.7 cm/s in the neck and 3.7
+cm/s at x = 10 m); only the alongshore current is further from the
+measured one (correlation 0.66). On the three flumes, run again with the
+present code, it is worse than 0.35 everywhere (one layer, H_m0 rms and
+mean error):
+
+| one layer | α = 0.35 (the default) | α = 0.45 |
+|---|---|---|
+| Battjes & Janssen, run 15 | 1.03 (+0.38) cm | 1.52 (+1.13) cm |
+| Battjes & Janssen, run 13 | 0.51 (−0.29) cm | 0.66 (+0.27) cm |
+| Boers 1B | 0.49 (+0.04) cm | 1.44 (+1.28) cm |
+
+With 0.45 the irregular waves start to break too late and stay 1.1 to
+1.3 cm too high in the two strongly breaking flumes; with 0.35 the
+present code gives the numbers of 6.27 to the last digit. So no single
+onset fits the flumes with irregular waves and the basin with regular
+waves: the default stays at 0.35, which the flumes need, and a
+one-layer basin with regular waves and rip currents is better run with
+`alpha 0.45` (heights and the cross-shore circulation) or `alpha 0.6`
+(the currents alone).
 
 **Run-up and overtopping of the Petten dike (6.19)**, two layers, so
 α = 0.5, the runs of 6.19 with the default set:
@@ -6841,10 +6863,10 @@ Next:
    and the onset of more than ten layers; the front that stays non-hydrostatic
    (`hydrostaticDelay`, 6.39), which keeps the crest at the breaking
    point, as a default, once the surf zone it leaves 0.1 to 0.2 cm high
-   is dealt with; the onset of one layer in Haller's basin,
-   where 0.35 weakens the rip (correlation of the cross-shore current
-   with the measured one 0.53, with 0.6 0.77) and 0.6 leaves the waves
-   too high (6.41); the onset of five layers
+   is dealt with; an onset of one layer that fits both the
+   flumes with irregular waves (0.35) and Haller's basin with regular
+   waves (0.45 or 0.6; 0.45 is 0.15 to 0.95 cm rms worse on the flumes,
+   6.41); the onset of five layers
    on coarse columns, which left the waves of the longshore test 0.5 cm
    high, and that of two layers for long swell on the Petten foreshore
    (6.41);
