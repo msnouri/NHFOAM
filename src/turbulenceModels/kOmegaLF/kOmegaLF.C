@@ -383,6 +383,18 @@ void kOmegaLF<BasicTurbulenceModel>::correct()
       + fvOptions(alpha, rho, k_)
     );
 
+    // Turbulence that breaking fronts bring to the water through the surface
+    // (NHFOAM, breaking { kSurfaceFlux ...; }): a source in the surface cells
+    if (this->mesh_.template foundObject<volScalarField>("kBreakingSource"))
+    {
+        const volScalarField& kSrc =
+            this->mesh_.template lookupObject<volScalarField>
+            (
+                "kBreakingSource"
+            );
+        kEqn.ref() -= alpha()*rho()*kSrc();
+    }
+
     kEqn.ref().relax();
     fvOptions.constrain(kEqn.ref());
     solve(kEqn);

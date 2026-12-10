@@ -68,6 +68,11 @@ $\bm{\tau}_b/\rho = C_d\,|\bm{u}_b|\,\bm{u}_b$ with $\bm{u}_b$ the velocity of
 the bottom cell and $C_d$ constant, $g n^2/D^{1/3}$ from a Manning coefficient,
 or $[\kappa/\ln(30z_1/k_s)]^2$ from the log law at the centre $z_1$ of the
 bottom cell with roughness height $k_s$ (NHWAVE's \code{Zob}), can be added.
+At the free surface the velocity has a zero gradient by default, which in
+the columns is $\partial\bm{u}/\partial\sigma = 0$. The condition
+\code{nhStressFreeVelocity} sets the tangential part of the viscous
+traction $\nu_t(\nabla\bm{u} + \nabla\bm{u}^{T})\cdot\bm{n}$ to zero
+instead (Section~\ref{sec:kflux}).
 Lateral boundaries are walls, symmetry planes, the outer edges of relaxation
 zones or periodic (cyclic) pairs. Moving shorelines (wetting and drying) are described in
 Section~\ref{sec:wd}.
@@ -365,3 +370,16 @@ with $p_0 = 2S_{ij}S_{ij}$, $p_\Omega = 2\Omega_{ij}\Omega_{ij}$,
 $\lambda_1 = 0.875$ (the stress limiter of Wilcox) and $\lambda_2 = 0.05$;
 the production of $\omega$ is $\gamma(\omega/\tilde\omega)\,p_0$, and the
 model has Wilcox's cross diffusion and vortex-stretching function.
+With \code{kSurfaceFlux}~$C$ (Section~\ref{sec:kflux}) the $k$ equation
+of \code{kOmegaLF} has a source in the surface cell of each rising
+breaking front, the flux
+\begin{equation}
+  F_k = C\,\frac{3}{4}\,\frac{g\,a^2}{D}\,\frac{\partial\eta}{\partial t}
+  \label{eq:kflux}
+\end{equation}
+per unit area divided by the height of the cell, in the columns of the
+roller stress (Eq.~\ref{eq:roller}) and grown with the age of the front
+as it is. Over the passage of a bore of height $H$ it adds up to
+$C\,gH^3/(4D)$, the share $C$ of the energy that the bore dissipates per
+unit area and density, as in the surface flux of turbulence of
+\citet{feddersen2005}.

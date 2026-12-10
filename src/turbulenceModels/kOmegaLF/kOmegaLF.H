@@ -39,6 +39,11 @@ Description
     produce turbulence under non-breaking waves.  lambda2 = 0 gives the
     standard Wilcox (2006) model.
 
+    If the mesh holds a volScalarField kBreakingSource [m2/s3], written by
+    NHFOAM with the breaking option kSurfaceFlux, it is added to the k
+    equation as a source: the turbulence that breaking fronts bring to the
+    water through the surface.  Without that field the model is unchanged.
+
     Default coefficients
         kOmegaLFCoeffs
         {

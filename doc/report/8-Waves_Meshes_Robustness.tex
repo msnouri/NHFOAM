@@ -2372,6 +2372,236 @@ non-hydrostatic pressure filtered in time and space & 1.41--1.49 & seawards \\
 \end{tabular}
 \end{table}
 
+\subsection{Turbulence through the surface of the breaking fronts, and a surface without stress}
+\label{sec:kflux}
+
+\citet{derakhti2016a} found that the surface condition
+$\partial u/\partial\sigma = 0$ of the original NHWAVE, with
+$\sigma$-transformed diffusion terms that were not complete, put spurious
+vorticity and too much turbulence into the bore fronts, and that
+consistent stress conditions brought the eddy viscosity of a spilling
+breaker to within about 30\% of that of the RANS model of
+\citet{lin1998}. With those conditions
+and a $k$--$\varepsilon$ closure their undertow in the transition region
+was too sheared and strongest at the bed. They put this down to an eddy
+viscosity under the bore front that was too small, since a smooth surface
+without stress lets in none of the turbulence of the roller, and
+suggested physically based surface conditions for $k$
+\citep{derakhti2016b}. The
+$k$--$\omega$ closure of NHFOAM has the same symptom on the beach of
+\citet{ting1994}. Its turbulence peaks at the breaking point and is a
+quarter to a half of the measured one in the inner surf zone
+(Section~\ref{sec:roller}). Two options test the surface of the breaking
+fronts. \code{kSurfaceFlux}~$C$ (with \code{kOmegaLF}) puts the flux of
+Eq.~\ref{eq:kflux} into the surface cells of the rising breaking fronts,
+a share $C$ of the energy the bores dissipate, as \citet{feddersen2005}
+put the turbulence of breaking waves into a $k$--$\varepsilon$ model as a
+flux of $k$ through the surface and found that it reduced the vertical
+shear of the mean flow. \code{nhStressFreeVelocity} on the surface patch
+sets the tangential traction of the surface to zero. The normal
+derivative of the tangential velocity then balances the gradient of the
+normal velocity along the surface, the transpose part of the stress, which
+the momentum equation keeps and the default zero gradient leaves at the
+surface. The condition takes the velocity gradient of the cells under the
+surface once per time step and writes its value with the field, so that a
+restart continues the run exactly.
+
+The runs use the measured bed, the present default breaking set and the
+$k$--$\omega$ closure with wall functions and no quadratic friction, for
+60 s with means from 40 s (Table~\ref{tab:kflux}). The undertow is measured
+after 6.5 m and below $z/h = -0.25$ as in Section~\ref{sec:roller}, and
+``roller'' is \code{rollerFlux 0.9; rollerStress 1;}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Beach of \citet{ting1994} with the $k$--$\omega$ closure:
+strongest undertow below the trough relative to the measured one, rms and
+mean difference of the undertow profiles in $\sqrt{gh}$ (positive where
+the model's undertow is weaker), $(k/gh)^{1/2}$ below the trough at 7.28,
+7.88 and 9.72 m, depth-mean eddy viscosity at 7.28 and 8.49 m in
+$10^{-3}\,h\sqrt{gh}$, edge of the breaking columns, and rms and mean
+error of $H$ after 7 m in cm.}
+\label{tab:kflux}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccccc}
+\toprule
+run & undertow & rms & mean & $(k/gh)^{1/2}$ & $\nu_t$ & edge [m] & $H$ after 7 m \\
+\midrule
+lab & 1 & & & 0.038 / 0.065 / 0.065 & & 6.40 & \\
+\multicolumn{8}{l}{\emph{five layers}} \\
+closure alone & 1.03 & 0.037 & $+0.022$ & 0.032 / 0.027 / 0.015 & 2.3 / 1.3 & 5.97--6.02 & 0.54 ($-0.45$) \\
+\code{nhStressFreeVelocity} & 1.02 & 0.037 & $+0.022$ & 0.032 / 0.026 / 0.013 & 2.3 / 1.1 & 6.00--6.05 & 0.51 ($-0.41$) \\
+\code{kSurfaceFlux 0.25} & 0.45 & 0.044 & $+0.033$ & 0.095 / 0.094 / 0.069 & 12.4 / 1.7 & 6.00--6.07 & 0.62 ($-0.48$) \\
+\code{kSurfaceFlux 0.1} & 0.49 & 0.043 & $+0.032$ & 0.072 / 0.070 / 0.051 & 11.2 / 2.6 & 5.95--6.05 & 0.61 ($-0.51$) \\
+\code{rollerFlux 0.9} & 1.20 & 0.031 & $+0.008$ & 0.033 / 0.029 / 0.016 & 2.2 / 1.5 & 6.00--6.05 & 0.50 ($-0.40$) \\
+$C = 0.1$, \code{rollerFlux 0.9} & 0.66 & 0.035 & $+0.018$ & 0.073 / 0.075 / 0.053 & 9.1 / 7.9 & 5.95--6.02 & 0.61 ($-0.51$) \\
+roller & 1.53 & 0.040 & $+0.001$ & 0.050 / 0.059 / 0.041 & 3.6 / 5.4 & 6.00--6.07 & 0.45 ($-0.33$) \\
+$C = 0.1$ with the roller & 1.00 & 0.031 & $+0.013$ & 0.077 / 0.085 / 0.058 & 12.5 / 10.8 & 5.95--6.05 & 0.60 ($-0.50$) \\
+roller, \code{rollerMomentum 1} & 1.50 & 0.037 & $+0.002$ & 0.045 / 0.062 / 0.046 & 2.6 / 5.7 & 5.97--6.00 & 0.49 ($-0.39$) \\
+$C = 0.1$, roller, \code{rollerMomentum 1} & 0.96 & 0.026 & $+0.013$ & 0.073 / 0.088 / 0.060 & 10.9 / 12.8 & 5.95--6.05 & 0.62 ($-0.52$) \\
+$C = 0.05$, roller, \code{rollerMomentum 1} & 1.07 & 0.026 & $+0.011$ & 0.062 / 0.078 / 0.054 & 8.3 / 11.0 & 5.92--6.02 & 0.60 ($-0.51$) \\
+\multicolumn{8}{l}{\emph{ten layers}} \\
+closure alone & 0.99 & 0.040 & $+0.022$ & 0.035 / 0.027 / 0.014 & 2.9 / 1.5 & 6.15--6.20 & 0.48 ($-0.36$) \\
+\code{nhStressFreeVelocity} & 1.02 & 0.040 & $+0.021$ & 0.036 / 0.028 / 0.014 & 3.1 / 1.5 & 6.20--6.27 & 0.45 ($-0.31$) \\
+\code{kSurfaceFlux 0.1} & 0.56 & 0.044 & $+0.030$ & 0.070 / 0.074 / 0.057 & 13.9 / 3.3 & 6.12--6.20 & 0.58 ($-0.49$) \\
+\code{rollerFlux 0.9} & 1.08 & 0.034 & $+0.010$ & 0.035 / 0.030 / 0.018 & 2.6 / 2.2 & 6.17--6.22 & 0.47 ($-0.31$) \\
+roller & 1.46 & 0.035 & $+0.002$ & 0.049 / 0.059 / 0.046 & 4.1 / 6.2 & 6.17--6.22 & 0.44 ($-0.27$) \\
+$C = 0.1$ with the roller & 1.01 & 0.032 & $+0.012$ & 0.073 / 0.090 / 0.066 & 11.5 / 12.5 & 6.12--6.20 & 0.55 ($-0.43$) \\
+roller, \code{rollerMomentum 1} & 1.41 & 0.032 & $+0.002$ & 0.041 / 0.061 / 0.052 & 2.6 / 6.9 & 6.15--6.20 & 0.43 ($-0.28$) \\
+$C = 0.1$, roller, \code{rollerMomentum 1} & 0.94 & 0.026 & $+0.013$ & 0.068 / 0.092 / 0.069 & 10.9 / 14.3 & 6.10--6.20 & 0.57 ($-0.45$) \\
+$C = 0.05$, roller, \code{rollerMomentum 1} & 1.04 & 0.026 & $+0.011$ & 0.056 / 0.082 / 0.061 & 7.7 / 11.4 & 6.10--6.17 & 0.54 ($-0.43$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Mean velocity below $z/h = -0.25$ relative to the measured one,
+station by station, with the $k$--$\omega$ closure.}
+\label{tab:kfluxstations}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccc}
+\toprule
+run & layers & 6.67 m & 7.28 m & 7.88 m & 8.49 m & 9.11 m & 9.72 m \\
+\midrule
+closure alone & 5 & 1.39 & 0.66 & 0.65 & 0.35 & 0.59 & 0.48 \\
+\code{kSurfaceFlux 0.1} & 5 & 1.17 & 0.54 & 0.48 & 0.29 & 0.32 & 0.30 \\
+roller & 5 & 1.85 & 1.15 & 1.21 & 0.59 & 0.84 & 0.59 \\
+$C = 0.1$, roller & 5 & 1.63 & 0.98 & 0.90 & 0.50 & 0.61 & 0.48 \\
+roller, \code{rollerMomentum 1} & 5 & 1.51 & 1.16 & 1.28 & 0.61 & 0.90 & 0.61 \\
+$C = 0.1$, roller, \code{rollerMomentum 1} & 5 & 1.36 & 0.99 & 0.96 & 0.51 & 0.67 & 0.49 \\
+$C = 0.05$, roller, \code{rollerMomentum 1} & 5 & 1.36 & 1.02 & 1.01 & 0.53 & 0.72 & 0.52 \\
+closure alone & 10 & 1.59 & 0.68 & 0.63 & 0.34 & 0.49 & 0.44 \\
+\code{kSurfaceFlux 0.1} & 10 & 1.35 & 0.56 & 0.49 & 0.30 & 0.31 & 0.30 \\
+$C = 0.1$, roller & 10 & 1.70 & 0.94 & 0.93 & 0.51 & 0.62 & 0.49 \\
+roller, \code{rollerMomentum 1} & 10 & 1.58 & 1.06 & 1.26 & 0.63 & 0.88 & 0.62 \\
+$C = 0.1$, roller, \code{rollerMomentum 1} & 10 & 1.42 & 0.92 & 0.97 & 0.52 & 0.67 & 0.51 \\
+$C = 0.05$, roller, \code{rollerMomentum 1} & 10 & 1.43 & 0.95 & 1.03 & 0.54 & 0.71 & 0.53 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{tk_kflux_tke.pdf}
+\caption{Turbulent kinetic energy on the beach of \citet{ting1994}, five
+layers: the $k$--$\omega$ closure alone, with the flux of $k$ ($C = 0.25$
+and 0.1), with the roller and its momentum flux (\code{rollerFlux 0.9;
+rollerStress 1; rollerMomentum 1;}), and with $C = 0.05$ and that roller.
+Time means at fixed $\sigma$, plotted at the mean height of each level.}
+\label{fig:kfluxtke}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{tk_kflux_undertow.pdf}
+\caption{Undertow on the beach of \citet{ting1994}, five layers: the
+closure alone, with the flux of $k$ ($C = 0.1$), with the roller and its
+momentum flux (\code{rollerFlux 0.9; rollerStress 1; rollerMomentum 1;}),
+and with the flux of $k$ ($C = 0.1$ and 0.05) and that roller.}
+\label{fig:kfluxundertow}
+\end{figure}
+
+\paragraph{A surface without tangential stress changed little.} With five
+layers the strongest undertow was 1.02 of the measured one (1.03 with the
+zero gradient), the rms difference stayed at 0.037\,$\sqrt{gh}$, the mean
+velocity below the trough moved by 0.03 of the measured one or less at
+every station, the turbulence below the trough by 0.002 or less, the edge
+by 0.03 m and the heights after 7 m by 0.03 cm. With ten layers the
+undertow moved by 0.04 of the measured one or less and the turbulence by
+0.001, while the waves broke 0.05--0.07 m later and the heights after 7 m
+came 0.03 cm closer to the measured ones. The traction that the zero
+gradient leaves at the surface is $\nu_t\,\partial u_n/\partial s$, the
+eddy viscosity times the gradient of the normal velocity along the
+surface, small next to the momentum that the fronts lose. \NHFOAM\
+discretises the stress on the faces of the $\sigma$-mesh as they lie,
+with the non-orthogonal correction, so no terms of a coordinate
+transformation are left for the surface condition to unbalance, and the
+eddy viscosity of its closure under the fronts was too small
+($2$--$3\times10^{-3}\,h\sqrt{gh}$ at 7.28 m), not too large as in the
+original NHWAVE.
+
+\paragraph{The flux of $k$ brings the turbulence of the inner surf zone to
+its measured level.} With $C = 0.1$ the turbulence below the trough at
+7.88 and 9.72 m was 0.070 and 0.051 with five layers and 0.074 and 0.057
+with ten (measured 0.065 at the two stations, the closure alone 0.027 and
+0.014--0.015), and from 7.88 m on its profiles follow the measured ones
+over the depth (Fig.~\ref{fig:kfluxtke}). At 7.28 m, 0.9 m after the
+measured breaking point, it was 0.070--0.072, about twice the measured
+0.038. The measured turbulence builds up over the first metre and a half
+after breaking, while the waves of the model break 0.2--0.45 m before the
+measured point and the flux reaches its full share within about a metre.
+$C = 0.25$ gave 0.069--0.095, too much from 7.28 to 8.49 m. The eddy
+viscosity at 7.28 m rose from 2--3 to 11--14 $\times 10^{-3}\,h\sqrt{gh}$,
+about the $M = 0.01$ of the undertow models \citep{svendsen1990}.
+
+\paragraph{With the flux alone the undertow was weaker.} It became nearly
+uniform over the depth and half the measured one (strongest undertow 0.49
+and 0.56 of the measured one with $C = 0.1$, and the mean below the
+trough 0.29 to 0.56 of the measured one after 7 m,
+Table~\ref{tab:kfluxstations}). Only in
+the transition region did it come closer, at 6.67 m to 1.17 and 1.35 times
+the measured mean below the trough, from 1.39 and 1.59. In a closed flume
+the mean flow below the trough returns what the waves and the roller carry
+onshore above it (Section~\ref{sec:roller}). With the closure alone the
+upper layers carried an onshore mean flow that stood in for the roller.
+The mixing spreads that flow over the depth, as breaking reduced the
+vertical shear in the model of \citet{feddersen2005}, and the water below
+the trough then returns the mass flux of the waves alone.
+
+\paragraph{With the roller the flux of $k$ improved the undertow.} The
+mass flux and the stress of the roller (Section~\ref{sec:roller}) give
+the water above the trough the roller's mass and momentum. With
+\code{rollerFlux 0.9; rollerStress 1;} the rms difference of the undertow
+fell from 0.040 and 0.035\,$\sqrt{gh}$ without the flux of $k$ to 0.031
+and 0.032\,$\sqrt{gh}$ with it (five and ten layers), and the strongest
+undertow, at the bed, from 1.53 and 1.46 times the measured one to 1.00
+and 1.01 (Table~\ref{tab:kflux}). With the momentum flux of the roller as
+well (\code{rollerMomentum 1}) the rms difference fell from 0.037 and
+0.032\,$\sqrt{gh}$ to 0.026\,$\sqrt{gh}$ with five and ten layers, the
+strongest undertow from 1.50 and 1.41 times the measured one to 0.96 and
+0.94 of it, and the mean below the trough at 6.67 m from 1.51 and 1.58 to
+1.36 and 1.42 times the measured one (Table~\ref{tab:kfluxstations},
+Fig.~\ref{fig:kfluxundertow}). The roller's stress and momentum flux push
+the water above the trough onshore. Without the flux of $k$ the closure
+keeps that momentum near the surface, the upper layers run onshore and
+the return flow is strongest at the bed, the too sheared profile of
+\citet{derakhti2016b}. The turbulence of the fronts mixes it down. With
+$C = 0.1$ the turbulence below the trough was 0.058--0.092 from 7.88 m on,
+0.9 to 1.5 times the measured one, where the roller alone had raised that
+of the closure to 0.041--0.064, 0.6 to 1.1 of it. Half the share,
+$C = 0.05$, gave the same undertow with the roller and its momentum flux
+(0.026\,$\sqrt{gh}$ rms, strongest undertow 1.07 and 1.04 of the measured
+one), the turbulence 0.8 to 1.3 times the measured one from 7.88 m on and
+the heights after 7 m 0.02--0.03 cm closer. The mass flux of the roller without its stress
+gave 0.031 and 0.034\,$\sqrt{gh}$, with the sheared profiles and the
+turbulence of the closure alone, and the flux of $k$ did not improve it
+(0.035\,$\sqrt{gh}$ with five layers). The undertow set of
+Section~\ref{sec:roller} with the momentum flux of the roller,
+\code{verticalViscosity 0.01} in place of the closure, differed by 0.022
+and 0.026\,$\sqrt{gh}$ with three and ten layers (with the onset of that
+time). Two errors stay, in the transition region, where the mean undertow
+below the trough at 6.67 m is 1.36 to 1.42 times the measured
+one with the momentum flux of the roller (1.63 to 1.70 without it), and
+in the inner surf zone from 8.49 m on, where it is half of it (0.48 to
+0.67).
+
+\paragraph{The heights} after 7 m were 0.07 to 0.15 cm rms further from
+the measured ones with the flux of $k$ than without it (0.55--0.62 cm
+against 0.43--0.54 cm) and 0.06 to 0.17 cm lower on average, with the
+larger eddy viscosity under the fronts. The edge moved by 0.05 m at most
+and the mean level by 0.03 cm rms or less. The flux of $k$ needs the
+$k$--$\omega$ closure, which the default set does not use, and the two
+options stay off by default. $C = 0.1$ fits the turbulence of this beach
+with the closure alone and $C = 0.05$ with the roller, and neither has
+been tested on other beaches. The
+regression case \code{tkk} (\code{tkw} with \code{kOmegaLF},
+\code{kSurfaceFlux 0.1} and \code{nhStressFreeVelocity}) repeats the
+continuous run to $5\times10^{-11}$~m after a restart (the gauges
+exactly) and the serial run to $3\times10^{-7}$~m on two processors.
+
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
 
@@ -4113,7 +4343,7 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-one short
+\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-two short
 cases in about four minutes on one core (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
@@ -4121,19 +4351,21 @@ run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
 breaking sets, with the blended convection scheme, with the vertical
 viscosity and roller stress of Section~\ref{sec:roller}, with these and
 the mass flux of the roller and with its momentum flux too, with the
-blended scheme and the time scheme \code{nhCrankNicolson}, the
-$k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
+blended scheme and the time scheme \code{nhCrankNicolson}, with the
+$k$--$\omega$ model, the flux of $k$ and the surface without stress of
+Section~\ref{sec:kflux}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and
 restarted at half time reproduce the serial, continuous runs, to
-$2\times10^{-7}$ m and $10^{-12}$ m. The parallel check runs with Open MPI
+$5\times10^{-7}$ m and, at the gauges, $10^{-11}$ m. The parallel check runs with Open MPI
 or MPICH. With OpenFOAM v2412 the 31 cases gave the stored records of v1912
 to the last digit written (one value of the turbulence of the pores,
 $\nu_t$, differed by $3\times10^{-8}$~m$^2$/s), the seven restarts
 reproduced the continuous runs to $4\times10^{-11}$~m and the seven
 parallel runs, with MPICH, the serial runs to $5\times10^{-7}$~m
-(Appendix~\ref{app:usage}).
+(Appendix~\ref{app:usage}); \code{tkk}, added later, gave the record of
+v1912 to $10^{-10}$ with v2412.
 
 \paragraph{Parallel speed-up.} On an otherwise idle machine with two cores
 and the \code{structured} decomposition, Ting \& Kirby's beach with

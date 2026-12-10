@@ -64,6 +64,10 @@
     {
         rollerForce.primitiveFieldRef() = Zero;
     }
+    if (brkKFluxOn)
+    {
+        kBreakingSourcePtr().primitiveFieldRef() = 0;
+    }
 
     // Columns that started to break in this step: by the onset itself,
     // and by joining a breaking neighbour (for the log)
@@ -931,7 +935,11 @@
         // column at the rate A 2 a d(eta)/dt along the front, grown with the
         // age of the front (A H^2 per wave); each column keeps its running
         // mean over rollerTime sqrt(D/g) (updateRollerFlux.H carries it).
-        if (brkRoller > 0 || brkRollerFluxOn)
+        // Turbulence through the surface (kSurfaceFlux): in the same fronts a
+        // share C of the energy the front dissipates, C 3/4 g a^2
+        // d(eta)/dt/D per unit area and density, grown with the age of the
+        // front, is a source of k in the surface cell of the column.
+        if (brkRoller > 0 || brkRollerFluxOn || brkKFluxOn)
         {
             vectorField qRoller(nCol, Zero);
             scalarField mRoller(nCol, 0);
@@ -977,6 +985,13 @@
                 n /= magN;
 
                 const scalar a = max(etaN[coli] - colEtaTrough[coli], scalar(0));
+                if (brkKFluxOn)
+                {
+                    const label cs = colCells[coli][0];
+                    kBreakingSourcePtr().primitiveFieldRef()[cs] =
+                        frontGrowth(coli)*brkKFlux*0.75*gMag*sqr(a)
+                       *etaT[coli]/Dc[coli]*colA[coli]/Vc[cs];
+                }
                 if (brkRollerFluxOn)
                 {
                     qRoller[coli] =

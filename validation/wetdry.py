@@ -206,7 +206,8 @@ def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
               conv="Gauss limitedLinearV 1", wd_extra="", N=24,
               theory="streamFunction", alpha=0.6, beta=0.3, gauge_dx=0.1,
               brk_model="HFA", brk_extra="", les_Ck=None, rans=None,
-              brk_defaults=False, x_toe=TK_TOE, averaging=None):
+              brk_defaults=False, x_toe=TK_TOE, averaging=None, avg_fields=None,
+              stress_free=False):
     from stream_function import fenton, foam_entries
     x0 = -(zone + flat)
     xs0 = [x0, x_toe, xEnd]
@@ -235,10 +236,11 @@ breaking
 }}
 """ if breaking else ""
     if averaging is not None:
+        flds = f"\n    fields      ({' '.join(avg_fields)});" if avg_fields else ""
         brk += f"""
 averaging
 {{
-    timeStart   {averaging:g};
+    timeStart   {averaging:g};{flds}
 }}
 """
     fric = f"""
@@ -283,6 +285,15 @@ wettingDrying
         mc.les_files(case, Ck=les_Ck)
     if rans is not None:
         mc.rans_files(case, **rans)
+    if stress_free:
+        # the surface without tangential stress (README 6.42)
+        fu = os.path.join(case, "0", "U")
+        txt = open(fu).read()
+        old = "    surface\n    {\n        type            zeroGradient;\n    }"
+        assert txt.count(old) == 1
+        open(fu, "w").write(txt.replace(
+            old, "    surface\n    {\n        type            nhStressFreeVelocity;"
+                 "\n        value           uniform (0 0 0);\n    }"))
     mc.allrun(case, """
 runApplication blockMesh
 runApplication NHFOAM

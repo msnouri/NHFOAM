@@ -61,14 +61,16 @@ data = [(label, profiles(case)) for case, label in runs]
 n = len(xst)
 kmax = max([lab[:, 5].max()] + [p[x][1].max() for _, p in data for x in xst])
 fig, axes = plt.subplots(1, n, figsize=(7.5, 3.6), sharey=True)
-cols = ["#1f5fa8", "#e67e22", "#2e8b57", "#8e44ad"]
+cols = ["#1f5fa8", "#e67e22", "#2e8b57", "#8e44ad", "0.45", "#b8860b"]
+styles = ["-", "-", "-", "-", "--", "--"]
 for ax, x in zip(np.atleast_1d(axes), xst):
     L = lab[lab[:, 1] == x]
     ax.plot(L[:, 5], L[:, 4], "o", ms=3.5, mfc="none", color="#c0392b", label="lab")
     line = f"x = {x:.2f} m: lab {L[:, 5].mean():.3f}"
-    for (label, prof), col in zip(data, cols):
+    for i, (label, prof) in enumerate(data):
         zz, kk = prof[x]
-        ax.plot(kk, zz, "-", color=col, lw=1.3, label=label)
+        ax.plot(kk, zz, styles[i % len(cols)], color=cols[i % len(cols)], lw=1.3,
+                label=label)
         below = (zz > -1) & (zz < L[:, 4].max())
         line += f", {label} {kk[below].mean():.3f}"
     print(line)
@@ -79,6 +81,8 @@ for ax, x in zip(np.atleast_1d(axes), xst):
 np.atleast_1d(axes)[0].set_ylabel(r"$(z - \bar\eta)/h$")
 np.atleast_1d(axes)[0].set_ylim(-1.0, 0.1)
 h_, l_ = np.atleast_1d(axes)[0].get_legend_handles_labels()
-fig.legend(h_, l_, loc="lower center", ncol=len(l_), fontsize=9, frameon=False)
-fig.tight_layout(rect=(0, 0.08, 1, 1))
+wide = len(l_) > 4
+fig.legend(h_, l_, loc="lower center", ncol=3 if wide else len(l_), fontsize=9,
+           frameon=False)
+fig.tight_layout(rect=(0, 0.14 if wide else 0.08, 1, 1))
 save(fig, out)

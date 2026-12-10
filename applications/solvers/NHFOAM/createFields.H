@@ -839,11 +839,45 @@ if (brkRollerMomentumForm != "front" && brkRollerMomentumForm != "mean")
         << "rollerMomentumForm must be front or mean" << exit(FatalIOError);
 }
 const bool brkRollerMomentumMean(brkRollerMomentumForm == "mean");
+// kSurfaceFlux: the turbulence a breaking front brings to the water through
+// the surface.  A fraction C of the energy the front dissipates, during its
+// rise
+//     F/rho = C 3/4 g a^2 d(eta)/dt/D,
+// the bore's loss of rollerStress times c (over the passage of a bore of
+// height H, C g H^3/(4 D) per unit area), enters the surface cell of the
+// column as a source of turbulent kinetic energy (the field
+// kBreakingSource, read by the turbulence model kOmegaLF), grown with the
+// age of the front.  Feddersen & Trowbridge (2005) put the turbulence of
+// breaking waves into a surf-zone k-epsilon model as such a flux, and
+// Derakhti et al. (2016b) traced the too strong vertical shear of their
+// undertow in the transition region to an eddy viscosity under the bore
+// front that their smooth surface, without such a flux, left too small.
+// On Ting & Kirby's beach C = 0.1 fits the turbulence with the closure
+// alone and 0.05 with the roller (README 6.42).
+const scalar brkKFlux
+(
+    breakingDict.getOrDefault<scalar>("kSurfaceFlux", 0)
+);
+if (brkKFlux < 0)
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "kSurfaceFlux must not be negative" << exit(FatalIOError);
+}
+const bool brkKFluxOn(breakingOn && brkKFlux > 0);
+if (brkKFluxOn && turbulence->type() != "kOmegaLF")
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "kSurfaceFlux needs the turbulence model kOmegaLF, not "
+        << turbulence->type() << exit(FatalIOError);
+}
 // All of them grow with the age of the breaking front (updateBreaking.H)
 const bool brkFrontAgeOn
 (
     breakingOn
- && (brkRoller > 0 || brkRollerFluxOn || (breakingVisc && brkVertM > 0))
+ && (
+        brkRoller > 0 || brkRollerFluxOn || brkKFluxOn
+     || (breakingVisc && brkVertM > 0)
+    )
 );
 const scalar hfaFactor
 (
@@ -918,6 +952,11 @@ if (breakingOn)
     {
         Info<< ", roller flux " << brkRollerFlux << " H^2 per wave (mean over "
             << brkRollerTime << " sqrt(D/g))";
+    }
+    if (brkKFluxOn)
+    {
+        Info<< ", turbulence through the surface " << brkKFlux
+            << " x the bore's loss grown over " << brkTstar << " sqrt(D/g)";
     }
     Info<< nl << endl;
 }
@@ -1040,13 +1079,37 @@ volScalarField etaTrough
         runTime.timeName(),
         mesh,
         IOobject::NO_READ,
-        (brkRoller > 0 || brkRollerFluxOn)
+        (brkRoller > 0 || brkRollerFluxOn || brkKFluxOn)
       ? IOobject::AUTO_WRITE : IOobject::NO_WRITE
     ),
     mesh,
     dimensionedScalar("zero", dimLength, 0),
     zeroGradientFvPatchScalarField::typeName
 );
+
+// Source of turbulent kinetic energy in the surface cells of the breaking
+// fronts (kSurfaceFlux), registered only when it is on
+autoPtr<volScalarField> kBreakingSourcePtr;
+if (brkKFluxOn)
+{
+    kBreakingSourcePtr.reset
+    (
+        new volScalarField
+        (
+            IOobject
+            (
+                "kBreakingSource",
+                runTime.timeName(),
+                mesh,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE
+            ),
+            mesh,
+            dimensionedScalar("zero", sqr(dimVelocity)/dimTime, 0),
+            zeroGradientFvPatchScalarField::typeName
+        )
+    );
+}
 
 if (brkFrontAgeOn && restartState)
 {

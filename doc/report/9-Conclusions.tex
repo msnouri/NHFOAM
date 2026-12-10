@@ -215,7 +215,7 @@ on the same set-ups, from the simplest upwards, and they changed the code:
   \item \textbf{Reproducibility.} Restarts continue the run to round-off,
         parallel runs reproduce serial ones with breakers across processor
         boundaries ($4\times10^{-7}$ m), and a regression suite of
-        thirty-one short cases checks the two against stored references.
+        thirty-two short cases checks the two against stored references.
         The landslide rerun with its beach and wetting and drying showed
         that the wall was not the cause of its large trailing waves.
   \item \textbf{The crest at the breaking point.} The onset fires on the
@@ -249,6 +249,22 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         the onset of one layer, 0.35. An onset of 0.45 gives its heights and
         circulation but is worse on the three flumes, so no single onset of
         one layer fits the flumes and the basin (Section~\ref{sec:reruns}).
+  \item \textbf{Turbulence through the surface of the breaking
+        fronts.} A flux of $k$ through the surface of the rising breaking
+        fronts, a tenth of the energy that the bores dissipate, brings the
+        turbulence below the trough of the inner surf zone of
+        \citet{ting1994} from a quarter to two fifths of the measured one
+        to 0.8 to 1.1 of it with the $k$--$\omega$ closure. Alone it mixes
+        the onshore flow of the upper layers over the depth and halves the
+        undertow. With the mass flux, the stress and the momentum flux of
+        the roller it mixes the roller's momentum down: the rms difference
+        of the undertow falls from 0.037 and 0.032 to 0.026\,$\sqrt{gh}$
+        with five and ten layers and the strongest undertow, at the bed,
+        from 1.4 to 1.5 times the measured one to 0.94 to 0.96 of it,
+        while the heights after 7 m fall by 0.13 to 0.17 cm. A
+        surface without tangential stress, which \citet{derakhti2016a}
+        needed in NHWAVE, changed the undertow and the turbulence little
+        here (Section~\ref{sec:kflux}).
   \item \textbf{Two OpenFOAM versions.} The code builds from the same
         sources with v1912 and v2412. With v2412 the regression suite gives
         the records of v1912 to the last digit written, the restarts the
@@ -350,10 +366,16 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         processor boundaries.
   \item \textbf{Turbulence closure.} The stabilised $k$--$\omega$ model
         gives the undertow its measured strength (0.93 to 1.02 of it on
-        the measured bed) but puts its turbulent kinetic energy at the
-        breaking point, where the measured one grows into the inner surf
-        zone, does not replace the breaking eddy viscosity, and with it
-        the waves break 0.3 to 0.5 m early.
+        the measured bed) but alone puts its turbulent kinetic energy at
+        the breaking point, where the measured one grows into the inner
+        surf zone. With the flux of $k$ through the surface of the fronts
+        (\code{kSurfaceFlux 0.1}) the turbulence is 0.8 to 1.4 times the
+        measured one from 7.9 m on and twice it at 7.3 m, and the
+        undertow then needs the mass flux and the stress of the roller;
+        the shares (0.1 with the closure alone, 0.05 with the roller) were
+        set on that beach alone. The closure does not
+        replace the breaking eddy viscosity, and with it the waves break
+        0.2 to 0.5 m early.
   \item \textbf{Wave generation} is linear unless \code{secondOrder}
         adds the bound long waves of irregular waves; the bound
         superharmonics are not added, crossing components have not been

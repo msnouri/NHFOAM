@@ -94,8 +94,8 @@ for kind, case, label in runs:
 
 fig, axs = plt.subplots(2, 4, figsize=(9.0, 6.2), sharey=True)
 axs = axs.ravel()
-styles = ["-", "--", "-.", ":"]
-colors = ["C0", "C1", "C2", "C4"]
+styles = ["-", "--", "-.", ":", "-", "--"]
+colors = ["C0", "C1", "C2", "C4", "0.45", "C5"]
 for ip, pn in enumerate(panels):
     ax = axs[ip]
     d = lab[lab[:, 0] == pn]
@@ -104,7 +104,7 @@ for ip, pn in enumerate(panels):
             label="Ting \\& Kirby (1994)" if ip == 0 else None)
     for n, (label, prof) in enumerate(models):
         z, u = prof[xst]
-        ax.plot(u, z, color=colors[n % 4], ls=styles[n % 4], lw=1.3,
+        ax.plot(u, z, color=colors[n % 6], ls=styles[n % 6], lw=1.3,
                 label=label if ip == 0 else None)
     ax.axvline(0, color="0.6", lw=0.6)
     ax.set_title(f"$x = {xst:.2f}$ m", fontsize=10)

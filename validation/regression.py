@@ -130,6 +130,16 @@ def c_tkm(case):
                                "\n    rollerFlux 0.9;\n    rollerMomentum 1;")
 
 
+def c_tkk(case):
+    # tkw with the k-omega closure, the turbulence of the breaking fronts
+    # through the surface and a surface free of tangential stress
+    # (README 6.42)
+    wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
+                     alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=0,
+                     rans=dict(model="kOmegaLF"), stress_free=True,
+                     brk_extra="\n    kSurfaceFlux 0.1;")
+
+
 def c_veg(case):
     # waves over rigid stems (README 5.12), shortened
     import resistance
@@ -253,6 +263,7 @@ CASES = {
     "tkq": (c_tkq, 5e-3),
     "tkm": (c_tkm, 5e-3),
     "tkn": (c_tkn, 5e-3),
+    "tkk": (c_tkk, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "canopy": (c_canopy, 1e-6),
@@ -486,7 +497,7 @@ def main(argv):
     for n, build, tag in (("tk", c_tk, ""), ("tkw", c_tkw, " (tkw)"),
                           ("tkb", c_tkb, " (tkb)"), ("tkr", c_tkr, " (tkr)"),
                           ("tkq", c_tkq, " (tkq)"), ("tkm", c_tkm, " (tkm)"),
-                          ("tkn", c_tkn, " (tkn)")):
+                          ("tkn", c_tkn, " (tkn)"), ("tkk", c_tkk, " (tkk)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue

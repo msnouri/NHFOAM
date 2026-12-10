@@ -14,8 +14,11 @@ regression cases give the stored gauge records of v1912 to the last digit
 written (one value of the turbulence of the pores, $\nu_t$, differs by
 $3\times10^{-8}$~m$^2$/s), the seven restarts reproduce the continuous runs
 to $4\times10^{-11}$~m, and the seven parallel runs, with MPICH, the serial
-runs to $5\times10^{-7}$~m, as with v1912 and Open MPI. Releases after
-v2412 have not been tried.
+runs to $5\times10^{-7}$~m, as with v1912 and Open MPI. The case
+\code{tkk} of Section~\ref{sec:kflux}, added later, gives the record of
+v1912 to $10^{-10}$ with v2412, its restart the continuous run to
+$5\times10^{-11}$~m and its parallel run the serial run to
+$3\times10^{-7}$~m. Releases after v2412 have not been tried.
 
 With the OpenFOAM environment loaded (its \code{etc/bashrc}),
 \code{./Allwmake} builds
@@ -310,8 +313,8 @@ the validation cases and make the figures of this report:
         Section~\ref{sec:structures};
   \item \code{breaking\_edge.py}, \code{tk\_bed.py}, \code{tk\_roller.py},
         \code{onset\_layers.py}, \code{crest\_front.py},
-        \code{okayasu1992.py}: the surf zone of
-        Sections~\ref{sec:edge} to~\ref{sec:crestfront};
+        \code{okayasu1992.py}, \code{tk\_kflux.py}: the surf zone of
+        Sections~\ref{sec:edge} to~\ref{sec:kflux};
   \item \code{irregular\_loss.py}, \code{directional.py},
         \code{second\_order.py}, \code{timeseries\_input.py}: waves on the
         way, short-crested waves, second-order generation and measured
