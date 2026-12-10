@@ -210,9 +210,10 @@ def lines(case):
     pr = params(case)
     t, v = ci.read_nhfoam_gauges(case)
     root = os.path.join(case, "postProcessing", "gauges")
-    fn = os.path.join(root, sorted(os.listdir(root), key=float)[0], "eta.dat")
-    pos = {l.split()[1]: [float(q) for q in l.split("(")[1].split(")")[0].split()]
-           for l in open(fn) if l.startswith("# G")}
+    fn = ci.gauge_file(case, sorted(os.listdir(root), key=float)[0])
+    with ci.open_text(fn) as fh:
+        pos = {l.split()[1]: [float(q) for q in l.split("(")[1].split(")")[0].split()]
+               for l in fh if l.startswith("# G")}
     s = t >= pr["tStat"]
     out = {}
     for k, yl in enumerate(Y_LINES):

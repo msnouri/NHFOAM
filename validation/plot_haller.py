@@ -105,6 +105,8 @@ for name, v in tot.items():
           f"({len(a)} points)")
 for ax in axs[-1]:
     ax.set_xlabel(r"$y$ [m]")
-axs[0, 0].legend(frameon=False, fontsize=7, loc="upper left", ncol=3)
-fig.subplots_adjust(left=0.07, right=0.985, top=0.95, bottom=0.07, hspace=0.12, wspace=0.06)
+# above the panels, so that a long label of the model does not run out of them
+fig.legend(*axs[0, 0].get_legend_handles_labels(), frameon=False, fontsize=8,
+           loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.0))
+fig.subplots_adjust(left=0.07, right=0.985, top=0.915, bottom=0.07, hspace=0.12, wspace=0.06)
 save(fig, out_cur)

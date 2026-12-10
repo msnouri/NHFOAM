@@ -87,9 +87,12 @@ a3.set_xlabel(r"$x$ [m]"); a3.set_ylabel(r"$y$ [m]")
 if snaps:
     tlast = max(snaps, key=float)
     S = np.loadtxt(os.path.join(sdir, tlast + ".dat"))
-    X = np.unique(np.round(S[:, 0], 6)); Y = np.unique(np.round(S[:, 1], 6))
+    # the centres of the moving surface faces stray from the column centres by
+    # up to a millimetre (warped faces), so snap them to the 1 m by 4 m grid
+    sx, sy = np.round(S[:, 0], 1), np.round(S[:, 1], 1)
+    X = np.unique(sx); Y = np.unique(sy)
     E = np.full((len(Y), len(X)), np.nan)
-    ix = np.searchsorted(X, np.round(S[:, 0], 6)); iy = np.searchsorted(Y, np.round(S[:, 1], 6))
+    ix = np.searchsorted(X, sx); iy = np.searchsorted(Y, sy)
     E[iy, ix] = np.where(S[:, 3] - S[:, 2] > 2 * pr["film"], S[:, 3], np.nan)
     pc = a3.pcolormesh(X, Y, E, cmap="RdBu_r", vmin=-1.5, vmax=1.5, shading="nearest",
                        rasterized=True)

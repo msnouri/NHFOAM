@@ -349,17 +349,33 @@ def read_lab_runup(name):
     return a[:, 1], a[:, 2] / 100.0          # degrees, run-up [m]
 
 
+def gauge_file(case, t0):
+    """postProcessing/gauges/<t0>/eta.dat, or eta.dat.gz once compressed."""
+    fn = os.path.join(case, "postProcessing", "gauges", t0, "eta.dat")
+    return fn if os.path.exists(fn) or not os.path.exists(fn + ".gz") else fn + ".gz"
+
+
+def open_text(fn):
+    """A text file, compressed with gzip or not."""
+    if fn.endswith(".gz"):
+        import gzip
+        return gzip.open(fn, "rt")
+    return open(fn)
+
+
 def read_nhfoam_gauges(case):
     """Gauge records; a restarted run writes postProcessing/gauges/<t0>, and
-    its records replace those of the earlier runs from t0 on."""
+    its records replace those of the earlier runs from t0 on.  The files may
+    be compressed (eta.dat.gz)."""
     root = os.path.join(case, "postProcessing", "gauges")
     starts = sorted((d for d in os.listdir(root)), key=float)
     parts, names = [], None
     for k, t0 in enumerate(starts):
-        fn = os.path.join(root, t0, "eta.dat")
+        fn = gauge_file(case, t0)
         d = np.loadtxt(fn, comments="#", ndmin=2)
         if names is None:
-            names = [l.split()[1] for l in open(fn) if l.startswith("# ") and "(" in l]
+            with open_text(fn) as fh:
+                names = [l.split()[1] for l in fh if l.startswith("# ") and "(" in l]
         if k + 1 < len(starts):
             d = d[d[:, 0] <= float(starts[k + 1]) + 1e-9]
         parts.append(d)

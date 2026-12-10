@@ -4,18 +4,29 @@
 \subsection{Building}
 
 \NHFOAM\ needs the ESI OpenFOAM line (\url{https://www.openfoam.com}). It is
-built and tested with v1912 and v2412 from the same sources; with v2412 the
-regression cases give the stored records of v1912 to the last digit
-written, and its restarts and parallel runs (MPICH) reproduce the
-continuous and serial runs as with v1912. The conda-forge package of v2412
-needs three settings that it does not make (README, section 2). With the
-OpenFOAM environment loaded, \code{./Allwmake} builds
+built and tested with v1912 (from source) and v2412 (the conda-forge
+package, gcc 16) from the same sources. Two changes made the port. The
+solver performance of the interface pressure is stored through
+\code{mesh.data()} where the mesh has one (newer versions) and in the mesh
+itself otherwise, chosen at compile time, and the solver includes
+\code{unitConversion.H}, which v2412 no longer brings in. With v2412 the 31
+regression cases give the stored gauge records of v1912 to the last digit
+written (one value of the turbulence of the pores, $\nu_t$, differs by
+$3\times10^{-8}$~m$^2$/s), the seven restarts reproduce the continuous runs
+to $4\times10^{-11}$~m, and the seven parallel runs, with MPICH, the serial
+runs to $5\times10^{-7}$~m, as with v1912 and Open MPI. Releases after
+v2412 have not been tried.
+
+With the OpenFOAM environment loaded (its \code{etc/bashrc}),
+\code{./Allwmake} builds
 \begin{itemize}[nosep]
   \item \code{libNHFOAM}: the $\sigma$-column structure, mesh motion, the
         interface pressure matrix and the \code{sigmaColumn} preconditioner,
-        the wave theories (linear, irregular, stream function), relaxation
-        zones, seabed motion, and the boundary conditions
-        \code{nhMovingSlipVelocity} and \code{nhWaveVelocity};
+        the wave theories (linear, irregular, stream function, measured
+        records), relaxation zones, seabed motion, the boundary conditions
+        \code{nhMovingSlipVelocity} and \code{nhWaveVelocity}, the source
+        \code{resistanceTurbulence} and the time scheme
+        \code{nhCrankNicolson};
   \item \code{libNHFOAMturbulenceModels}: \code{kOmegaLF}, the
         stabilised $k$--$\omega$ model of \citet{larsen2018};
   \item \code{NHFOAM}: the solver;
@@ -25,6 +36,28 @@ OpenFOAM environment loaded, \code{./Allwmake} builds
 \code{validation/regression.py} runs a suite of short cases against stored
 references, and checks that a parallel run and a restarted run reproduce the
 serial, continuous one (Section~\ref{sec:robust}).
+
+The conda-forge package of v2412 (Linux) needs three settings that it does
+not make. Its headers are in \code{include/OpenFOAM-2412/src}, its
+libraries look for the MPI version of \code{libPstream} in
+\code{lib/sys-mpich} while it is installed in \code{lib/mpich-3.3}, and the
+linker has to be told where that library is:
+\begin{verbatim}
+micromamba create -p ~/of2412 -c conda-forge openfoam=2412 gxx_linux-64 make
+micromamba activate ~/of2412
+ln -s include/OpenFOAM-2412/src $CONDA_PREFIX/src
+ln -s $(basename $CONDA_PREFIX/lib/mpich-*) $CONDA_PREFIX/lib/sys-mpich
+export FOAM_EXTRA_CXXFLAGS="-Wl,-rpath-link,$CONDA_PREFIX/lib/sys-mpich \
+  -Wl,-rpath,$CONDA_PREFIX/lib/sys-mpich"
+export LD_LIBRARY_PATH=$CONDA_PREFIX/lib/sys-mpich:$CONDA_PREFIX/lib
+./Allwmake      # libraries and solver go to $CONDA_PREFIX/lib and bin
+\end{verbatim}
+Without the second link a parallel run takes the serial \code{libPstream}
+of the package, and without the linker flags the link of the solver fails
+with undefined references to \code{Foam::reduce}. MPICH's \code{mpirun}
+does not take the options of Open MPI, and the regression suite gives
+\code{-{}-allow-run-as-root -{}-oversubscribe} only to Open MPI.
+
 
 \subsection{Mesh and fields}
 
@@ -45,7 +78,7 @@ entries (\code{\#includeEtc "caseDicts/setConstraintTypes"} in
 \caption{Boundary conditions of the fields in \code{0/}.}
 \label{tab:fields}
 \small
-\begin{tabular}{lllp{5.2cm}}
+\begin{tabular}{lll>{\raggedright\arraybackslash}p{5.2cm}}
 \toprule
 field & \code{surface} & \code{bottom}, walls & notes \\
 \midrule
@@ -104,7 +137,12 @@ breaking
 {
     model       hybrid;       // HFA | eddyViscosity | hybrid | none
     onset       etaT;         // etaT | kinematic (u_s.n > Bkin C)
-    alpha       0.6;          // 0.5 with two layers, 0.35 with one
+    alpha       0.6;          // three layers; 0.7 with five, 1.0 with
+                              // ten or more, 0.5 with two, 0.35 with one
+    alphaVisc   0;            // > 0: eddy viscosity of steepening fronts
+                              // before the onset, from alphaVisc sqrt(g D)
+    hydrostaticDelay 0;       // > 0: the rising front of a breaker younger
+                              // than this times sqrt(D/g) keeps q
     newWave     yes;          // a new wave has to meet the onset itself
     beta 0.3;  Bkin 0.85;  crestSlope 0.01;
     persistence wave;         // through the whole wave (default), or
@@ -126,6 +164,11 @@ breaking
     rollerStress 0;           // R: momentum lost by a breaking front to
                               // the water above the trough (1: the
                               // bore's loss)
+    rollerFlux  0;            // A: mass flux of the roller, A H^2 per
+    rollerTime  50;           // wave in the surface layer, running mean
+                              // over rollerTime sqrt(D/g)
+    rollerMomentum 0;         // M: momentum flux of the roller relative
+    rollerMomentumForm front; // to the water under it (or mean)
     hydrostaticFactor 1000;
 }
 
@@ -175,10 +218,12 @@ $k$--$\omega$ model is selected in \code{turbulenceProperties} with
 
 \begin{verbatim}
 ddtSchemes { default backward 1; }        // "1": full ddt flux correction
+//ddtSchemes { default nhCrankNicolson 1 1; }  // psi and the coefficient
 divSchemes
 {
     div(phi,U)  Gauss filteredLinear2V 0.2 0;  // non-breaking waves
 //  div(phi,U)  Gauss limitedLinearV 1;        // with breaking (bores)
+//  div(phi,U)  Gauss localBlended filteredLinear2V 0.2 0 limitedLinearV 1;
 }
 
 PIMPLE
@@ -186,7 +231,8 @@ PIMPLE
     nOuterCorrectors          1;
     nCorrectors               3;
     nNonOrthogonalCorrectors  1;     // over sloping beds
-    fluxExtrapolation         true;  // default with backward
+    fluxExtrapolation         true;  // default with the second-order
+                                     // schemes
 }
 
 p_rgh
@@ -199,7 +245,18 @@ p_rgh
 \end{verbatim}
 
 Without the ddt coefficient OpenFOAM limits its ddt flux correction, and waves
-are visibly damped; \NHFOAM\ warns if it is missing. In the interface layout
+are visibly damped; \NHFOAM\ warns if it is missing. \code{nhCrankNicolson}
+takes the off-centring coefficient $\psi$ first (1 does not damp linear
+waves) and the ddt coefficient second. It suits waves that travel far and
+the surf zone, but overshoots the run-up of a bore on a dry beach, where
+\code{backward 1} stays the scheme (Section~\ref{sec:loss}). OpenFOAM's
+own \code{CrankNicolson} is refused for \code{ddt(U)}. With
+\code{localBlended} the solver sets the weight of the two schemes in every
+time step, the TVD scheme where $|\partial\eta/\partial t|$ exceeds
+$0.2\sqrt{gD}$, in breaking and dry columns and in two rings of columns
+around these. The optional dictionary \code{convection \{ steepness (0.1
+0.2); rings 2; hold 5; \}} of \code{NHFOAMProperties} changes these
+numbers. In the interface layout
 only PCG and PBiCGStab are used, and any preconditioner other than
 \code{diagonal} or \code{none} is replaced by \code{sigmaColumn}. The unknowns
 are written as \code{pI}, the pressure on the bottom interface of each cell.
@@ -230,11 +287,14 @@ The tutorials are \code{standingWave}, \code{solitaryWave},
 \code{submergedBar}, \code{circularBasin} (3D unstructured prisms),
 \code{bottomUplift}, \code{landslide3D}, \code{breakingSlope},
 \code{beachRunup} (the solitary wave of Section~\ref{sec:wd-runup}, with
-wetting and drying), \code{longshoreCurrent} (Section~\ref{sec:brk-ls}) and
+wetting and drying), \code{longshoreCurrent} (Section~\ref{sec:brk-ls}),
 \code{irregularWaves} (JONSWAP waves from the boundary wavemaker, an absorbing
-boundary at the other end, no relaxation zones). Each runs with
-\code{./Allrun}. The folder \code{validation/} holds the scripts that build
+boundary at the other end, no relaxation zones, the blended convection scheme
+and \code{nhCrankNicolson 1 1}) and \code{recordedWave} (a solitary wave
+made by the boundary wavemaker from a record of the surface elevation).
+Each runs with \code{./Allrun}. The folder \code{validation/} holds the scripts that build
 the validation cases and make the figures of this report:
+\begingroup\raggedright
 \begin{itemize}[nosep]
   \item \code{make\_case.py}, \code{ma2012.py}: the cases of
         Sections~\ref{sec:verification} and~\ref{sec:ma2012};
@@ -244,6 +304,27 @@ the validation cases and make the figures of this report:
         Section~\ref{sec:ext} (the latter with gmsh);
   \item \code{other\_models.py}: the input of NHWAVE and REEF3D::NHFLOW;
   \item \code{stream\_function.py}: the coefficients of nonlinear waves;
+  \item \code{swash\_tutorials.py}, \code{swash\_flumes.py},
+        \code{haller.py}, \code{petten\_dike.py}: the cases of SWASH
+        (Sections~\ref{sec:swash} to~\ref{sec:haller}) and the dike of
+        Section~\ref{sec:structures};
+  \item \code{breaking\_edge.py}, \code{tk\_bed.py}, \code{tk\_roller.py},
+        \code{onset\_layers.py}, \code{crest\_front.py},
+        \code{okayasu1992.py}: the surf zone of
+        Sections~\ref{sec:edge} to~\ref{sec:crestfront};
+  \item \code{irregular\_loss.py}, \code{directional.py},
+        \code{second\_order.py}, \code{timeseries\_input.py}: waves on the
+        way, short-crested waves, second-order generation and measured
+        records;
+  \item \code{structures.py}, \code{resistance.py}, \code{canopy.py},
+        \code{lara\_block.py}, \code{breakwater.py}, \code{ma\_lab.py},
+        \code{stratified.py}, \code{two\_scalars.py},
+        \code{wave\_current.py}, \code{wave\_blocking.py},
+        \code{nesting.py}, \code{sediment.py}, \code{van\_rijn.py},
+        \code{yoshii\_flume.py}: Sections~\ref{sec:structures}
+        to~\ref{sec:current-sediment};
   \item \code{regression.py}: the regression suite;
-  \item \code{make\_figures.sh}: the figures.
+  \item \code{make\_figures.sh}: the figures, with the commands that
+        built each case.
 \end{itemize}
+\endgroup

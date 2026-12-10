@@ -40,7 +40,12 @@ The present version has
         \citep{fenton1988} target waves with a return current,
         quadratic (constant, Manning or log-law) bottom friction, periodic
         lateral boundaries, a stabilised $k$--$\omega$ closure
-        \citep{larsen2018}, exact restarts and time-averaged output.
+        \citep{larsen2018}, exact restarts and time-averaged output;
+  \item vegetation and porous structures, density stratification with one
+        or two scalars, waves on currents, one-way nesting, and suspended
+        and bed-load sediment with bed change;
+  \item Euler, second-order backward or Crank--Nicolson time integration,
+        and builds with OpenFOAM v1912 and v2412.
 \end{itemize}
 
 This report documents the model and collects its verification and validation.
@@ -63,5 +68,7 @@ models; it ends with the sensitivity to the breaking parameters and a
 stabilised $k$--$\omega$ closure. Section~\ref{sec:ext} tests the boundary
 wavemaker, active absorption, the return current and irregular waves,
 triangulated meshes, and the reproducibility of parallel and restarted
-runs. Section~\ref{sec:conclusions} lists the limitations and the plans.
+runs. It then runs the cases of SWASH and the breaking sets that came from
+them, the surf zone with its undertow, the Crank--Nicolson time scheme,
+structures, vegetation, stratified flows, currents and sediment. Section~\ref{sec:conclusions} lists the limitations and the plans.
 Appendix~\ref{app:usage} explains how to build the code and set up a case.

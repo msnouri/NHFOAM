@@ -87,11 +87,17 @@ mixing length, as SWASH does in its breaking points, reproduces $H_{m0}$
 there to 0.6--1.2 cm rms with two layers and brings the surf-zone error on
 the beach of \citet{ting1994} below 1 cm, and at prototype scale it gives
 the short waves over the foreshore of the Petten sea defence
-\citep{vangent2000} to 0.2--0.4 m rms. With SWASH's cap on the viscosity
-and a lower onset for a single layer this set is the default.
-Restarts are
-exact, parallel runs reproduce serial ones with breakers across processor
-boundaries, and a regression suite guards both.
+\citep{vangent2000} to 0.2--0.4 m rms. With SWASH's cap on the viscosity,
+a lower onset for one and two layers and a higher one for five layers and
+more, this set is the default, and the tests of the Petten sea defence,
+the longshore current, a basin with rip channels and SWASH's tutorial 4
+were run again with it. A Crank--Nicolson time scheme that does not damp
+linear waves removes most of the loss of the short components of irregular
+waves on the way. A 2~Hz wave with $T/\Delta t = 50$ loses 1.0\% of its
+amplitude in 10~m with it, where the backward scheme takes 17\%. The code
+builds with OpenFOAM v1912 and v2412, restarts are exact, parallel runs
+reproduce serial ones with breakers across processor boundaries, and a
+regression suite of 31 cases guards them.
 
 \vspace{0.5em}
 \noindent\textbf{Keywords:} non-hydrostatic model; $\sigma$-coordinate;

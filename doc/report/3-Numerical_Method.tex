@@ -180,6 +180,16 @@ the face mobility itself would also scale the non-orthogonal correction on the
 sloping layer faces, i.e.\ the horizontal pressure gradient under a steep
 front, which drives spurious vertical fluxes.
 
+The matrix takes the factor from a flag of each column that equals the
+breaking flag unless \code{hydrostaticDelay} is set. With a delay $T_d$
+the columns of a breaker whose surface rises on a steep front, faster than
+$\beta\sqrt{gD}$, keep the non-hydrostatic pressure until the breaker is
+$T_d\sqrt{D/g}$ old. The age counts from the onset and passes to the
+columns that join the breaker. The columns behind the crest turn
+hydrostatic at once, and the onset, the persistence rules and the breaking
+viscosity act on all breaking columns as before
+(Section~\ref{sec:crestfront}).
+
 The breaking flags, ages and eddy viscosities are set at the start of each
 time step from $\partial\eta/\partial t = (\eta^n-\eta^{n-1})/\Delta t_0$.
 The flags spread over the neighbouring columns in repeated sweeps until
@@ -195,10 +205,11 @@ dry columns), and the diffusion term is implicit in $\bm{u}$
 \subsection{Time integration}
 \label{sec:time}
 
-Time integration follows the \code{ddt(U)} scheme: Euler, or the second-order
-backward differentiation formula (BDF2) with variable time-step coefficients
-for both $\bm{u}$ and $\eta$. With $r = \Delta t/\Delta t_0$, where $\Delta t_0$ is
-the previous step,
+Time integration of $\bm{u}$ and $\eta$ follows the \code{ddt(U)} scheme:
+Euler, the second-order backward differentiation formula (BDF2)
+with variable time-step coefficients, or the Crank--Nicolson scheme
+\code{nhCrankNicolson} of the \NHFOAM\ library. With BDF2 and
+$r = \Delta t/\Delta t_0$, where $\Delta t_0$ is the previous step,
 \begin{equation}
   \begin{aligned}
   \left.\frac{\partial\eta}{\partial t}\right|^{n+1} &\approx \frac{\eta^{n+1}-\hat\eta}{a},\qquad
@@ -210,14 +221,42 @@ the previous step,
   \end{aligned}
   \label{eq:bdf2}
 \end{equation}
-The first step after the start (or a restart) is Euler. OpenFOAM's Rhie--Chow
+The first step after the start is Euler, and a restart continues with
+the saved time levels (Section~\ref{sec:robust}). OpenFOAM's Rhie--Chow
 type time-derivative flux correction (\code{ddtCorr}) is used with its
 coefficient set to one (\code{backward 1} in \code{ddtSchemes}); with the
 default limiter, standing waves lost 3.9\% of their amplitude over 4.5
-periods instead of 0.09\%. A third choice is the Crank--Nicolson scheme
-\code{nhCrankNicolson} of the NHFOAM library, which does not damp linear
-waves (Section~\ref{sec:loss}); the backward scheme is the one of the
-validation cases.
+periods instead of 0.09\%.
+
+The Crank--Nicolson scheme with the off-centring coefficient $\psi$ uses
+the rate of the last level,
+\begin{equation}
+  \left.\frac{\partial\eta}{\partial t}\right|^{n+1} =
+  (1+\psi)\,\frac{\eta^{n+1}-\eta^{n}}{\Delta t}
+  - \psi \left.\frac{\partial\eta}{\partial t}\right|^{n},
+  \qquad
+  a = \frac{\Delta t}{1+\psi},\qquad
+  \hat\eta = \eta^{n} + \psi\,a\left.\frac{\partial\eta}{\partial t}\right|^{n},
+  \label{eq:cn}
+\end{equation}
+so that the surface rows keep the form of \eqref{eq:bdf2}. The entry in
+\code{ddtSchemes} is \code{default nhCrankNicolson 1 1;}, with $\psi$
+first and the coefficient of the flux correction second. With $\psi = 1$
+the scheme is the trapezoidal rule, which does not damp a linear wave, and
+with $\psi = 0$ it is Euler. The rate of the surface is updated from
+$(\eta^{n+1}-\hat\eta)/a$ at the end of the step and written with the
+fields (\code{etaDot}) for the restart. The scheme itself integrates the
+momentum equation, the inertia of porous structures takes the rate of
+$\bm{u}$ that the scheme keeps (\code{ddt0(U)}), and the volumes through
+the discharge sections take the same levels. The backward scheme damps a wave of angular
+frequency $\omega$ by a factor $1 - (\omega\Delta t)^4/4$ in every step,
+which costs the short components of a spectrum their height on the way,
+and the Crank--Nicolson scheme removes that loss (Section~\ref{sec:loss}).
+It overshoots the run-up of a bore on a dry beach, so the backward scheme
+is the one of the validation cases. OpenFOAM's own \code{CrankNicolson}
+is refused for \code{ddt(U)}, since it does not read the coefficient of
+the flux correction, and in v1912 it evaluates the rates of the last level
+again at every call (Section~\ref{sec:loss}).
 
 \paragraph{Algorithm per time step.}
 \begin{enumerate}[nosep]
@@ -228,7 +267,7 @@ validation cases.
   \item Rebuild the flux on the moved faces from the face velocity and make
         it relative to the mesh motion. In the first outer corrector the face
         velocity is extrapolated (\code{fluxExtrapolation}, default on with
-        BDF2):
+        BDF2 and Crank--Nicolson):
         \begin{equation}
           \phi^{*} = \bm{S}_f\cdot\left[(1+r)\,\bm{u}_f^{n} - r\,\bm{u}_f^{n-1}\right] - \phi_{\mathrm{mesh}} .
           \label{eq:fluxext}

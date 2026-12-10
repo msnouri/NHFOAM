@@ -214,10 +214,47 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         of \citet{maccamy1954}.
   \item \textbf{Reproducibility.} Restarts continue the run to round-off,
         parallel runs reproduce serial ones with breakers across processor
-        boundaries ($4\times10^{-7}$ m), and a regression suite of seventeen
-        short cases checks both against stored references. The landslide
-        rerun with its beach and wetting and drying showed that the wall
-        was not the cause of its large trailing waves.
+        boundaries ($4\times10^{-7}$ m), and a regression suite of
+        thirty-one short cases checks the two against stored references.
+        The landslide rerun with its beach and wetting and drying showed
+        that the wall was not the cause of its large trailing waves.
+  \item \textbf{The crest at the breaking point.} The onset fires on the
+        front face a few columns ahead of the crest, and the hydrostatic
+        front took the non-hydrostatic pressure away before the crest
+        arrived. Keeping the steep rising front of a young breaker
+        non-hydrostatic (\code{hydrostaticDelay}) keeps 0.5 to 1.6~cm more
+        of the crest with three to ten layers and lowers the rms error of
+        the heights on the two beaches with every resolution but one, at
+        the cost of an inner surf zone up to 0.2~cm high. The undertow of
+        the transition region does not change with it
+        (Section~\ref{sec:crestfront}).
+  \item \textbf{A time scheme without damping.} The backward scheme
+        damps a wave by $390\,(\Delta t/T)^3 c/c_g$ of its height per
+        wavelength, which the short components of a spectrum pay for. The
+        Crank--Nicolson scheme \code{nhCrankNicolson} (OpenFOAM's scheme
+        with the coefficient of the flux correction, and without a fault of
+        v1912) keeps a standing wave to 0.9999 of its amplitude over 9.5
+        periods (backward 0.973), takes 1.0\% of a 2~Hz wave in 10~m where
+        the backward scheme takes 17\%, and gives SWASH's tutorial 3 as half
+        the time step does. It overshoots the run-up of a bore on a dry
+        beach ($R/d = 0.66$ against 0.53), so it is an option for waves on
+        the way and in the surf zone (Section~\ref{sec:loss}).
+  \item \textbf{The present default in the earlier tests.} With the
+        present default breaking set the steep waves over the Petten
+        foreshore come 0.05 to 0.12~m closer to the measured heights and
+        the swell 0.04 to 0.08~m further from them, the longshore current
+        does not change, all four overtopping discharges of the Petten dike
+        lie in the band of \citet{eurotop2018}, and SWASH's tutorial 4
+        changes little. The basin with rip channels has a weaker rip with
+        the onset of one layer, 0.35. An onset of 0.45 gives its heights and
+        circulation but is worse on the three flumes, so no single onset of
+        one layer fits the flumes and the basin (Section~\ref{sec:reruns}).
+  \item \textbf{Two OpenFOAM versions.} The code builds from the same
+        sources with v1912 and v2412. With v2412 the regression suite gives
+        the records of v1912 to the last digit written, the restarts the
+        continuous runs to $4\times10^{-11}$~m and the parallel runs with
+        MPICH the serial runs to $5\times10^{-7}$~m
+        (Appendix~\ref{app:usage}).
 \end{itemize}
 
 \paragraph{Limitations.}
@@ -296,6 +333,14 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         hydrostatic columns. Relaxing the shear of the breaking columns
         gives the measured profile there but lets the breaking point
         wander.
+        The onset of one layer that fits the flumes with irregular waves
+        (0.35) weakens the rip in the basin of \citet{haller2002}, where
+        0.45 or 0.6 give the circulation of the rules before
+        (Section~\ref{sec:reruns}). The onset of five layers comes late on
+        the 4~cm columns of the longshore test, whose waves come out
+        0.5~cm too high on average, and the vegetation and breakwater tests of
+        Section~\ref{sec:resistance} have not been run with the present
+        default.
         Without the
         cap runs at prototype
         scale stop at the front of the largest bores for a reason that is
@@ -329,18 +374,16 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         With the TVD convection scheme and two layers irregular waves lose
         9\% of the height of their peak band in eight wavelengths
         (Section~\ref{sec:loss}). The blended convection scheme brings
-        that to 5.5\%, and the backward time scheme damps the tail of a
+        that to 5.4\%, and the backward time scheme damps the tail of a
         spectrum unless the time step suits it. The Crank--Nicolson scheme
-        \code{nhCrankNicolson} does not have that damping: with it the
-        loss is 4.4\% and the directional seas behind the shoal are 1 to
-        8\% low. It overshoots the run-up of a bore on a dry beach, so the
-        validation cases still run with the TVD scheme and the backward
-        scheme. With the present default breaking set the basin with rip
-        channels has a weaker rip than with the rules before, because of
-        the onset of one layer (0.35); 0.45 or 0.6 give the currents of
-        the rules before in the basin, but 0.45 is worse than 0.35 on all
-        three flumes, so no single onset of one layer fits both
-        (Section~\ref{sec:reruns}).
+        \code{nhCrankNicolson} does not have that damping. With it the
+        peak band of tutorial 3 loses 4.5\% in eight wavelengths and the
+        directional seas behind the shoal are 1 to 8\% low. It overshoots
+        the run-up of a bore on a dry beach by a quarter, so the validation
+        cases and all tutorials but \code{irregularWaves} still run with
+        the TVD scheme and the backward scheme. What is left is lost at the
+        boundary wavemaker and within some metres of it, 2 to 4\% of the
+        height, and is not explained.
   \item \textbf{Structures.} The discharge over a crest and the pressure
         force on walls are outputs of the solver
         (Section~\ref{sec:structures}). Overtopping and run-up have been
@@ -382,37 +425,66 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         resolution are not the cause, and the waves are 20 to 30\% too
         high above the slide from the start.
   \item \textbf{OpenFOAM version.} The code is built and tested with
-        v1912 and v2412; the releases after v2412 have not been tried.
+        v1912 and v2412 (Appendix~\ref{app:usage}). The releases after
+        v2412 (v2506, v2512) have not been tried, and the conda-forge
+        package of v2412 needs three settings that it does not make
+        itself.
 \end{itemize}
 
 \paragraph{Plans.} In order of priority:
 \begin{enumerate}[nosep]
-  \item breaking: the roller's mass flux for the undertow of the inner
-        surf zone (Section~\ref{sec:roller}), the early breaking with five
-        and ten layers and the quick fall of the crest at the breaking
-        point (Section~\ref{sec:bed}), the
-        reruns of the Petten tests, the longshore current and the basins
-        with the present rules, and what makes alternating breaking columns grow without the cap
-        (Section~\ref{sec:default}); the rip
-        channels of Section~\ref{sec:haller} on SWASH's grid for the
-        duration of the test, and an onset that needs less resolution; the
-        kinematic onset ($B_k \approx 0.7$--0.8) on more beaches and on the
-        longshore current, also on the grid of \citet{ma2012};
-  \item the directional spectra of \citet{vincent1989} behind their shoal
-        against the measured transects, the layer-averaged wavemaker as the
-        default, the blended convection scheme of Section~\ref{sec:loss}
-        in the breaking tests, in 3D and on unstructured meshes, and a
-        time scheme that damps short waves less;
-  \item the fall of the waves over a submerged breakwater and the
-        height behind it with one breaking set, the crests behind the 3D
-        porous block, and the vortex test of \citet{ma2014};
-  \item overtopping and run-up against measurements, and forces of bores
-        on walls against flume tests;
-  \item the landslide: the measured motion of the slide in its first
+  \item Breaking. The undertow of the transition region, still 1.4 to 1.5
+        times the measured one with the momentum flux of the roller on the
+        beach of \citet{ting1994} and with regular and random waves on a
+        1/20 slope, and that of the inner surf zone, with the roller on the
+        beach of \citet{hansen1979}. The energy that the flume waves lose
+        before they break, which leaves the crests of five and ten layers
+        1.5 to 2.5~cm high before the breaking point, and the onset of more
+        than ten layers. The front that stays non-hydrostatic
+        (\code{hydrostaticDelay}) as a default, once the inner surf zone
+        that it leaves 0.1 to 0.2~cm high is dealt with. An onset of one
+        layer that fits the flumes with irregular waves and the basin of
+        \citet{haller2002}, the onset of five layers on coarse columns and
+        that of two layers for long swell on the Petten foreshore, and the
+        vegetation and breakwater tests with the present default. What
+        makes alternating breaking columns at a large bore front grow
+        without the cap, the kinematic onset ($B_k \approx 0.7$--0.8) on
+        more beaches, and the rip channels on SWASH's 5~cm grid for the
+        1638~s of the test.
+  \item Wave input. The 2 to 4\% of the height that irregular waves lose
+        at the boundary wavemaker and within some metres of it, which is
+        most of what the directional seas behind the shoal of
+        \citet{vincent1989} are still low by, and the outer lobes of the
+        regular wave there. \code{layerAverage} as the default, and the
+        blended convection scheme and \code{nhCrankNicolson} as the schemes
+        of the breaking tests and the tutorials, with the reruns that this
+        needs and a way to keep \code{nhCrankNicolson} from overshooting
+        where a bore runs over dry land.
+  \item Sediment. The depression downstream of the trenches of van Rijn
+        and the adjustment of the pick-up flume, then a dam break over a
+        mobile bed, a beach profile under waves, graded sediment and a
+        slope effect on the threshold. For the dune of
+        Section~\ref{sec:current-sediment}, the scour at the lee foot, the
+        measured concentrations, a sheet-flow layer and the thin fast flows
+        that stop a run.
+  \item Breaking limited by steepness, in deep water and on opposing
+        currents, the full flume length of \citet{chawla2002} with the
+        sideband instability, and a nested case from a SWAN computation.
+  \item Stratified flows. A 3D large-eddy simulation of the shear layer of
+        \citet{zhou2017}, an equation of state for sea water, heat exchange
+        through the surface and a measured case with temperature.
+  \item Vegetation and porous structures. The fall of the waves over a
+        submerged breakwater and the height behind it with one breaking
+        set, the crests behind the 3D porous block, the convective term
+        divided by $n^2$, flexible stems, and the vortex test of
+        \citet{ma2014}.
+  \item Overtopping and run-up against measurements, and forces of bores
+        on walls against flume tests.
+  \item The landslide. The measured motion of the slide in its first
         second, the gap under it, and the difference from NHWAVE above the
-        slide;
-  \item a build and the regression suite with a current OpenFOAM release;
-  \item depth-integrated granular slides for landslide tsunamis;
-  \item coupling to \code{interFoam} and \code{sedInterFoam} through relaxation
-        zones, and hybrid meshes around structures.
+        slide.
+  \item A build and the regression suite with the releases after v2412.
+  \item Depth-integrated granular slides for landslide tsunamis.
+  \item Coupling to \code{interFoam} and \code{sedInterFoam} through
+        relaxation zones, and hybrid meshes around structures.
 \end{enumerate}

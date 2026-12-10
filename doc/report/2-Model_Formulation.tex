@@ -282,7 +282,9 @@ the breaking columns, alone or together (\code{model HFA},
         non-hydrostatic pressure is switched off, so the wave front travels as
         a hydrostatic bore and the conservative momentum equation with a
         shock-capturing (TVD) convection scheme dissipates its energy. How $q$
-        is switched off is described in Section~\ref{sec:numhfa}.
+        is switched off is described in Section~\ref{sec:numhfa}. With
+        \code{hydrostaticDelay} the steep rising front of a young breaker
+        keeps $q$ for a while (Section~\ref{sec:crestfront}).
   \item \textbf{Breaking eddy viscosity} \citep{kennedy2000}. The momentum
         equation gets the diffusion term $\nabla\cdot(\nu_b\nabla\bm{u})$ with
         \begin{equation}
@@ -336,8 +338,9 @@ the breaking columns, alone or together (\code{model HFA},
 \end{itemize}
 The default set, \code{breaking \{ model hybrid; \}}, is therefore the
 whole broken wave hydrostatic with the capped mixing length of the depth,
-$\beta = 0.3$ and the onset $\alpha = 0.6$, 0.5 with two layers and 0.35
-with one (Section~\ref{sec:bed}).
+$\beta = 0.3$ and the onset $\alpha = 0.6$ with three layers, growing to
+0.7 with five and 1.0 with ten or more (Section~\ref{sec:onsetlayers}),
+0.5 with two layers and 0.35 with one (Section~\ref{sec:bed}).
 The set before it is \code{persistence threshold; viscosity kennedy;} with
 \code{betaFinal 0.15; Tstar 5; delta 1.2;}.
 

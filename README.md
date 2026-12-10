@@ -3061,7 +3061,7 @@ adds). The runs take 3–4 min on one core.
   and H_s ends 7–9% below linear shoaling. Linear shoaling itself takes 2%
   off in those 300 m. The cause is the TVD limiter with two layers, and to a
   smaller part the time scheme (6.18). With the blended convection scheme
-  the peak band loses 5.5% in those 300 m (0.455 to 0.431 m) and 4.6% with
+  the peak band loses 5.4% in those 300 m (0.455 to 0.431 m) and 4.5% with
   half the time step, and H_s ends 9.5% and 8% below linear shoaling
   instead of 14%.
 - **Breaking.** The front criterion ∂η/∂t > 0.6 √(gD) is never met in
@@ -3760,7 +3760,7 @@ the surf zone does not change:
 | the same with 5 layers | 1.14 cm, +0.01 cm | 1.12 cm, +0.07 cm |
 | Battjes & Janssen run 15, 2 layers: rms error of H_m0 | 1.15 cm | 1.10 cm |
 | the same, H_m0 at the three seaward stations (lab 20.2, 20.5, 20.3 cm) | 19.4, 19.5, 19.5 cm | 19.7, 19.8, 19.8 cm |
-| SWASH's tutorial 3, 2 layers: peak band at 2.5 and 300 m | 0.455, 0.416 m (−8.6%) | 0.455, 0.431 m (−5.5%) |
+| SWASH's tutorial 3, 2 layers: peak band at 2.5 and 300 m | 0.455, 0.416 m (−8.6%) | 0.455, 0.431 m (−5.4%) |
 | the same, H_s over linear shoaling at 500 m | 0.86 | 0.905 (0.92 with Δt/2) |
 
 The Battjes & Janssen run takes 10% longer with the blended scheme (1059
@@ -3773,13 +3773,14 @@ the relaxation zone, and from the boundary wavemaker a fall of 2% in the
 first 6 m with nothing after it. Only the band above 1.8 Hz decays on the
 way, by 11–17% in 10 m, where the expression gives 12% at 1.9 Hz.
 
-**What is left.** In tutorial 3 with the blended scheme H_s is 3.5% below
-linear shoaling at the wavemaker (no `layerAverage`), 6% below it 20 m
-further and 9.5% below it at 500 m, or 8% with half the time step. The
-2.5% within 20 m of the wavemaker are not explained. The blended scheme
-has been run in 2DV only, the validation cases and the tutorials keep the
-TVD scheme, and the two thresholds of the switch (0.1 and 0.2 √(gD)) have
-not been varied.
+**What is left.** In tutorial 3 with the blended scheme H_s is 3.6% below
+linear shoaling 2.5 m from the wavemaker (no `layerAverage`), 6.2% below it
+20 m further and 9.5% below it at 500 m, or 7.9% with half the time step.
+The 2.6% within 20 m of the wavemaker are not explained. The blended scheme
+was run in 2DV here and later in 3D (6.26, 6.41) and on triangles (6.40),
+the validation cases and all tutorials but `irregularWaves` (6.40) keep
+the TVD scheme, and the two thresholds of the switch (0.1 and 0.2 √(gD))
+have not been varied.
 
 ### 6.19 Run-up and overtopping of a dike: the Petten sea defence
 
@@ -6607,8 +6608,12 @@ The present default changes this case little: the inner surf zone is
 within 0.02 of the default of 6.17, the current 4% weaker at the same
 place, and the set-up 0.6 cm lower. Nothing measures this case.
 
-With these reruns every test of section 6 that uses the default breaking
-set has been run with the present one, and the composite beach, the
+With these reruns the Petten foreshore and dike, the longshore current,
+Haller's basin and tutorial 4 have the present default. The vegetation
+and breakwater tests of 6.20 and 6.35 (four, six and ten layers) ran with
+the default of their time, with the onset 0.6 and partly before the rule
+for arriving waves (6.27), and have not been run again; with the present
+default their onset would be 0.65, 0.76 and 1.0. The composite beach, the
 conical island and the Monai valley use the earlier set by their scripts
 and are not affected.
 
@@ -6722,10 +6727,10 @@ and are not affected.
   lose height on the way (SWASH's tutorial 3, kd = 1.7, 9% of the peak
   band in eight wavelengths with two layers and 6% with five). The
   limiter is the cause, and the blended scheme `localBlended` brings the
-  loss to 5.5% (6.18). The backward time scheme takes a further 390
+  loss to 5.4% (6.18). The backward time scheme takes a further 390
   (Δt/T)³ c/c_g per wavelength, which damps the tail of a spectrum unless
   the time step suits it; the scheme `nhCrankNicolson 1 1` does not have
-  this damping and brings the loss of tutorial 3 to 4.4% and the
+  this damping and brings the loss of tutorial 3 to 4.5% and the
   directional seas behind a shoal from 5–11% to 1–8% below the measured
   heights (6.40). It overshoots the run-up of a bore on a dry beach by a
   quarter, so it is an option, and the validation cases and all tutorials
@@ -6869,7 +6874,8 @@ Next:
    6.41); the onset of five layers
    on coarse columns, which left the waves of the longshore test 0.5 cm
    high, and that of two layers for long swell on the Petten foreshore
-   (6.41);
+   (6.41); the vegetation and breakwater tests of 6.20 and 6.35 with the
+   present default (6.41);
    what
    makes alternating breaking columns at a large bore front grow without
    the cap; the kinematic onset (B_k ≈ 0.7–0.8) on more beaches, as an

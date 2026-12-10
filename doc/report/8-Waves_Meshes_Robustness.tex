@@ -7,7 +7,12 @@ boundary wavemaker with active absorption, the return current, irregular
 waves and measured records (Section~\ref{sec:zones}), with the composite
 beach of NTHMP benchmark 5, the model on triangulated meshes, and the
 checks that keep the code reproducible: parallel runs, restarts and a
-regression suite.
+regression suite. It then takes the cases of SWASH and the breaking sets that
+came from them, the surf zone with its undertow and the onset for each
+number of layers, the reruns with the present default, the loss of waves on
+the way with the blended convection scheme and the Crank--Nicolson time
+scheme, structures, vegetation and porous media, stratified flows, and
+currents, nesting and sediment.
 
 \subsection{Boundary wavemaker and active absorption}
 \label{sec:wm}
@@ -521,7 +526,7 @@ spectrum cut at 1.5 $f_p$. It depends on the layers: with five layers that
 band loses 6\%, and $H_s$ ends 7--9\% below linear shoaling, which itself
 takes 2\% off in those 300 m. The cause is the TVD limiter with two
 layers and, to a smaller part, the time scheme (Section~\ref{sec:loss}):
-with the blended convection scheme the band loses 5.5\% in those 300 m. The front criterion
+with the blended convection scheme the band loses 5.4\% in those 300 m. The front criterion
 of the HFA is never met on this grid ($\Delta x = 1$ m for waves of 0.5 m):
 the waves lose their height in the last 120 m through the convection scheme
 and the friction.
@@ -1028,6 +1033,8 @@ run of the table. Section~\ref{sec:default} has what happens there. (The
 first run of test 2.51 with the dike was cut at 3605 s by a restart of the
 machine and repeated; test 1.04 with the dike was cut at 3850 s and its
 statistics are over 3550 s.)
+Section~\ref{sec:reruns} has the foreshore with the present default
+breaking set.
 
 \subsection{Wave-driven circulation on a barred beach with rip channels}
 \label{sec:haller}
@@ -1141,7 +1148,8 @@ or more on two cores) has not been run. The measured velocities are at a
 point 3 cm above the bed, the model's are depth averages. The friction is
 SWASH's calibrated value and was not varied; SWASH's mixing length of 3 cm
 has no counterpart here. The front-only breaking set was not run on this
-basin.
+basin. Section~\ref{sec:reruns} has the basin with the present
+default breaking set and with the onsets 0.45 and 0.6.
 
 \subsection{Second-order wave generation}
 \label{sec:second-order}
@@ -1397,7 +1405,9 @@ Section~\ref{sec:haller} with one layer and $\alpha = 0.4$, and the conical
 island, the Monai valley and the composite beach, which keep the earlier
 set. The scripts of the earlier sections write \code{persistence threshold;
 viscosity kennedy;} so that they still build the cases of those sections,
-and the regression suite keeps one case of each set.
+and the regression suite keeps one case of each set. Section~\ref{sec:reruns}
+has the Petten tests, the basin, the longshore current and tutorial 4 with
+the present default.
 
 \subsection{Where the breaking region starts}
 \label{sec:edge}
@@ -2264,6 +2274,10 @@ The rms difference of the heights fell on both beaches with every
 resolution except ten layers on the beach of \citet{ting1994}, where the
 crest before the onset grew further (19.4~cm at 6.0~m, measured
 16.5~cm). The inner surf zone is now up to 0.2~cm too high on average.
+With the roller set of Section~\ref{sec:roller} (three layers, 120~s) the
+crest at 6.40, 6.48 and 6.99~m went from 11.7, 11.3 and 9.3~cm to 13.0,
+12.9 and 10.4~cm, and the rms difference of the heights after 7~m rose
+from 0.43 to 0.61~cm (mean error from $+0.10$ to $+0.26$~cm).
 
 \begin{table}[!htbp]
 \centering
@@ -2305,111 +2319,399 @@ apart plus the measuring stations.}
 \paragraph{The undertow did not change.} With the roller set the ratio
 of the model undertow below $z/h = -0.25$ to the measured one at 6.67,
 7.28, 7.88, 8.49, 9.11 and 9.72~m went from 1.44, 0.98, 1.28, 0.72, 0.91
-and 0.67 to 1.46, 1.04, 1.35, 0.75, 0.93 and 0.68 with the delay, while
-the crest at 6.40~m rose from 11.7 to 13.0~cm. The crest that fell too
-early is therefore not what drives the strong undertow at the start of
-the surf zone. Raising the vertical coefficient of the pressure equation
-only in the top one or two of three layers, so that the lower layers stay
-non-hydrostatic, gave 1.46 and 1.42, so the shear frozen in the
-hydrostatic columns is not the main cause either. Relaxing the shear of
-the breaking columns towards its running mean over 2\,$\sqrt{D/g}$ gave
-1.18 and the measured shape of the profile at 6.67~m, but the breaking
-point then wandered between 6.3 and 7.0~m. Where it wanders, the height
-of the incoming waves at 3 to 5~m swings by about 1~cm with the same
-period of six to seven waves. The moving breaking point sends long waves
-seawards, and they come back from the wavemaker zone and change the next
-breakers. An onset on the rise relative to the mean surface current did
-not steady it. Streaming in the bottom boundary layer (1.38), a larger
-roller momentum (1.03, with a wandering breaking point), a vertical
-viscosity from the onset (1.33), a slower growth of the roller,
-hydrostatic columns held after breaking and a filtered non-hydrostatic
-pressure were tried too and not kept.
+and 0.67 to 1.46, 1.04, 1.35, 0.75, 0.93 and 0.68 with the delay. The
+profile at 6.67~m still had its strongest offshore flow at the bed,
+$-0.071\sqrt{gh}$, where the measured flow is about $-0.02\sqrt{gh}$ and
+strongest just below the trough ($-0.051\sqrt{gh}$). The crest that fell
+too early is therefore not what drives the strong undertow at the start of
+the surf zone, and the delay is an option for the crest and the heights.
+Table~\ref{tab:undertow-tests} lists what else was tried. Raising the
+vertical coefficient of the pressure equation only in the top one or two
+of three layers, so that the lower layers stay non-hydrostatic, left the
+ratio at 1.46 and 1.42, so the shear frozen in the hydrostatic columns is
+not the main cause either. Only a relaxation of the shear of the breaking
+columns towards its running mean gave the measured shape of the profile at
+6.67~m ($-0.035\sqrt{gh}$ at the bed and at mid-depth, $-0.065\sqrt{gh}$
+near the trough), but with a time scale of $2\sqrt{D/g}$ the breaking
+point then wandered between 6.3 and 7.0~m. Where it wanders, the height of
+the incoming waves at 3 to 5~m swings by about 1~cm with the same period
+of six to seven waves, and the mean level with it. The moving breaking
+point sends long waves seawards, and they come back from the wavemaker
+zone and change the next breakers. With the default set this loop is
+damped.
+
+\begin{table}[!htbp]
+\centering
+\caption{Tests on the undertow of the transition region on the beach of
+\citet{ting1994} (three layers, the roller set of
+Section~\ref{sec:roller}, 120~s). Ratio of the model undertow below
+$z/h = -0.25$ to the measured one at 6.67~m, and the seaward edge of the
+breaking columns. Only the delay is an option of the solver, and none of
+the other changes was kept.}
+\label{tab:undertow-tests}
+\footnotesize
+\begin{tabular}{>{\raggedright\arraybackslash}p{0.56\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.20\textwidth}}
+\toprule
+run & ratio at 6.67~m & edge of breaking \\
+\midrule
+roller set & 1.44 & 6.45~m \\
+\code{hydrostaticDelay 2} & 1.46 & 6.47~m \\
+vertical coefficient of the pressure raised in the top layer or the top two layers only & 1.46, 1.42 & 6.27, 6.33~m \\
+shear of the breaking columns relaxed towards its mean over $20\sqrt{D/g}$ with a time scale of $2\sqrt{D/g}$ & 1.18 & wanders, 6.3--7.0~m \\
+the same with $4\sqrt{D/g}$ & 1.37 & steady \\
+the same with $0.5$ and $1\sqrt{D/g}$ & profiles turn over & wanders \\
+onset on the rise relative to the mean surface current, $\partial\eta/\partial t + \bar{\bm{u}}_s\cdot\nabla\eta$ & 1.43 & \\
+streaming, an onshore force $3C_d|\bm{u}|^3/\sqrt{gD}$ in the bottom cell taken back from the column & 1.38 & 0.25~m shorewards \\
+\code{rollerMomentum 2} & 1.03 & wanders, 6.1--7.1~m \\
+the same, carried by the breaking columns only & 1.13 & \\
+vertical viscosity 0.03 from the onset, without the growth of Section~\ref{sec:roller} & 1.33 & \\
+roller grown over $10$ and $15\sqrt{D/g}$ & no gain & \\
+columns kept hydrostatic for a while after they stop breaking & uniform profile & 0.5~m seawards \\
+non-hydrostatic pressure filtered in time and space & 1.41--1.49 & seawards \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
 
 Several tests still had the numbers of the breaking rules before
 Section~\ref{sec:edge}. Since then a wave that arrives from columns that
-do not break has to meet the onset itself, the onset is 0.35 with one
-layer, 0.5 with two, 0.7 with five and 1.0 with ten
+do not break has to meet the onset itself (\code{newWave},
+Section~\ref{sec:edge}), the onset is 0.35 with one layer and 0.5 with two
+(Section~\ref{sec:bed}) and grows to 0.7 with five and 1.0 with ten layers
 (Section~\ref{sec:onsetlayers}), and the cap of the breaking viscosity is
-part of the default. The tests of Table~\ref{tab:reruns} were run again
-with the default set alone, on the grids and with the schemes of their
-sections.
+part of the default (Section~\ref{sec:default}). The tests below were run
+again with \code{breaking \{ model hybrid; \}} and nothing else, on the
+grids and with the time step, the convection scheme (TVD) and the time
+scheme (backward) of their sections.
+
+\paragraph{The foreshore of the Petten sea defence.} With two layers the
+onset is now 0.5 where it was 0.6 (Section~\ref{sec:petten} has the
+set-up). The steep waves of test 2.51 came 0.05 to 0.12~m rms closer to
+the measured heights, and the swell of test 1.04 went 0.04 to 0.08~m
+further from them (Table~\ref{tab:rerun-petten},
+Fig.~\ref{fig:rerun-petten}). In test 1.04 half as many columns broke on
+average as before (50 against 97 with the dike). The columns that the
+rules before held seawards of the breaking waves are gone, and the lower
+onset does not make up for them with waves of 16~s. From the bar on the
+short waves were 0.2 to 0.5~m too high, where they had been 0.1 to 0.4~m
+too high. Test 2.51 had 41 breaking columns on average (48 before), and 30
+without the structure (40). The conclusions of Section~\ref{sec:petten}
+stand. With two layers and the default set the short waves of test 2.51
+are closer to the measured ones than in SWASH's published run (0.25
+against 0.35~m rms with the dike) and those of test 1.04 further from them
+(0.37 against 0.29~m), the long waves of test 1.04 need the dike and those
+of test 2.51 the open end, and the wavemaker gives 95 to 97\% of the
+target at the first station. The cap of the viscosity was reached in 17 to
+37\% of the steps of the four runs, and no run stopped.
 
 \begin{table}[!htbp]
 \centering
-\caption{Reruns with the present default breaking set. Petten foreshore
-(two layers): rms and mean error of $H_{m0}$ at the five stations after
-the first [m], for the short waves (0.04--0.3 Hz) and the long waves.
-Longshore current of \citet{visser1991}, case 4 (five layers): rms
-differences and the largest current with its distance from the
-shoreline.}
-\label{tab:reruns}
+\caption{Petten foreshore with two layers, the breaking rules before and
+the present default. Error of $H_{m0}$ at the five stations after the
+first, rms and mean [m], over 0.04--0.3~Hz (short waves) and below
+0.04~Hz (long waves).}
+\label{tab:rerun-petten}
 \footnotesize
 \begin{tabular}{lcccc}
 \toprule
-Petten foreshore & 1.04, short & 1.04, long & 2.51, short & 2.51, long \\
+run & 1.04, short & 1.04, long & 2.51, short & 2.51, long \\
 \midrule
+SWASH as published & 0.29, $+0.04$ & 0.33, $+0.32$ & 0.35, $+0.25$ & 0.10, $-0.08$ \\
 dike, rules before & 0.29, $+0.23$ & 0.21, $-0.11$ & 0.37, $+0.32$ & 0.57, $+0.56$ \\
 dike, present default & 0.37, $+0.30$ & 0.21, $-0.14$ & 0.25, $+0.22$ & 0.49, $+0.49$ \\
 no structure, rules before & 0.20, $+0.10$ & 0.49, $-0.47$ & 0.23, $+0.18$ & 0.11, $+0.10$ \\
 no structure, present default & 0.24, $+0.16$ & 0.50, $-0.48$ & 0.18, $+0.13$ & 0.08, $+0.06$ \\
-\midrule
-longshore current & $H$, rms & $V$, rms & largest $V$ & mean level, rms \\
-\midrule
-default before & 0.79 cm & 6.8 cm/s & 26.7 cm/s, 1.24 m & 0.31 cm \\
-present default & 1.11 cm & 7.2 cm/s & 26.6 cm/s, 1.16 m & 0.29 cm \\
-present default, blended scheme & 1.11 cm & 7.2 cm/s & 26.6 cm/s, 1.16 m & 0.29 cm \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-On the Petten foreshore the steep waves of test 2.51 came 0.05 to 0.12~m
-rms closer to the measured heights and the swell of test 1.04 0.04 to
-0.08~m further from them. In test 1.04 half as many columns broke on
-average as before (50 against 97 with the dike): the columns that the
-rules before held seawards of the breaking waves are gone, and the lower
-onset does not make up for them with waves of 16~s. The longshore current
-did not change, and the wave heights of that test were 0.3~cm rms further
-from the measured ones, since the onset of five layers comes late for 1~s
-waves on columns of 4~cm. The blended convection scheme gave the same
-numbers in this run, with oblique breaking waves, periodic sides and
-wetting and drying.
-The basin of \citet{haller2002} with the rip channels
-(Section~\ref{sec:haller}; one layer, so an onset of 0.35 where it was 0.6)
-is worse with the present default. The waves over the bar and the set-up
-are as before (rms difference of $H$ 0.27~cm against 0.21~cm), but the
-rip is weaker in the neck of the channel (6.5~cm/s against a measured
-17~cm/s, 10~cm/s before) and reaches further offshore, the waves in the
-channel are 0.80~cm rms from the measured ones (0.56~cm), and the
-correlation of the cross-shore current with the measured one fell from
-0.74 to 0.53 (alongshore from 0.82 to 0.70). The onset is the cause: with
-the present rules and $\alpha = 0.6$ the currents were as close as before
-(correlation 0.77 and 0.74, the rip 9.6~cm/s in the neck), but only 670
-columns broke on average where 1200 had and the waves were 0.22~cm too
-high over the bar and 0.79~cm in the channel. An onset between the two,
-0.45, gave the best wave heights in the basin (0.23~cm rms over the bar
-with no mean error, 0.60~cm in the channel) and the cross-shore current of
-the rules before (correlation 0.74), but on the three flumes of
-Section~\ref{sec:flumes}, run again with the present code, it was worse
-than 0.35 everywhere: the rms difference of $H_{m0}$ rose from 1.03 to
-1.52~cm in run 15 of \citet{battjes1978}, from 0.51 to 0.66~cm in run 13
-and from 0.49 to 1.44~cm in the flume of \citet{boers1996}. No single onset
-of one layer fits the flumes with irregular waves and the basin with
-regular waves, so the default stays at 0.35, and a one-layer basin with
-rip currents is better run with 0.45 or 0.6. On the dike of the Petten foreshore
-(Section~\ref{sec:structures}) the 2\% run-up of the swell of test 1.04
-is now 13 to 20\% below the two design formulas (17 to 24\% before), and
-the mean overtopping discharges of test 2.51 at the three crest levels,
-0.17, 3.7 and 92~l/s per m, all lie in the 90\% band of EurOtop (before
-0, 5.5 and 112~l/s per m). SWASH's tutorial 4 in 3D changed little: the
-significant height over the local depth at 3, 2, 1.5 and 1~m of water is
-0.56, 0.63, 0.68 and 0.77 (0.58, 0.65, 0.69 and 0.77 with the default of
-Section~\ref{sec:default}), the largest longshore current 0.52~m/s (0.54~m/s)
-at the same depth and the set-up at the shoreline 16.4~cm (17.0~cm). With
-these reruns every test that uses the default breaking set has been run
-with the present one.
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{rerun_petten.pdf}
+\caption{Petten foreshore, tests 1.04 and 2.51 of \citet{vangent2000},
+with the breaking rules before and the present default (two layers).
+(a, b) $H_{m0}$ over 0.04--0.3~Hz and (c, d) below 0.04~Hz, measured, of
+SWASH \citep[read from the figures of][]{zijlema2011} and of \NHFOAM\ with
+the dike and without a structure. (e, f) The bed, the stations and ten
+times the mean water level.}
+\label{fig:rerun-petten}
+\end{figure}
+
+\paragraph{The longshore current.} Case 4 of \citet{visser1991}
+(Section~\ref{sec:brk-ls}) ran on the grid of that section with five
+layers, so with $\alpha = 0.7$ where it was 0.6. The current did not
+change, its largest value 26.6 against 26.7~cm/s and 8~cm closer to the
+shoreline, and it is still too weak on this coarse grid
+(Table~\ref{tab:rerun-longshore}, Fig.~\ref{fig:rerun-longshore}). The
+wave heights were 0.3~cm rms further from the measured ones and 0.46~cm
+too high on average. With 0.7 the 1~s waves break later on columns of
+4~cm, which are coarse for the onset (Section~\ref{sec:haller}). The onset
+of Section~\ref{sec:onsetlayers} was set on two flumes with
+$\Delta x = 2$ and 2.5~cm, and this run is its first test on a coarser
+grid. The blended convection scheme gave the same numbers to the last
+digit shown, in a 3D run with oblique breaking waves, periodic sides and
+wetting and drying, and took 1\% longer. The figure is from that run.
+
+\begin{table}[!htbp]
+\centering
+\caption{Longshore current of \citet{visser1991}, case 4, five layers. Rms
+differences from the measurements, and the largest mean current with its
+distance from the still-water shoreline.}
+\label{tab:rerun-longshore}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+run & $H$, rms & $\bar V$, rms & largest $\bar V$ & mean level, rms \\
+\midrule
+default of Section~\ref{sec:default} & 0.79~cm & 6.8~cm/s & 26.7~cm/s, 1.24~m & 0.31~cm \\
+present default & 1.11~cm & 7.2~cm/s & 26.6~cm/s, 1.16~m & 0.29~cm \\
+present default, blended scheme & 1.11~cm & 7.2~cm/s & 26.6~cm/s, 1.16~m & 0.29~cm \\
+NHWAVE & 1.32~cm & 8.2~cm/s & 25.0~cm/s, 1.26~m & 0.47~cm \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\textwidth]{rerun_longshore.pdf}
+\caption{Longshore current of \citet{visser1991}, case 4, with the present
+default breaking set and the blended convection scheme. Wave height, mean
+water level and mean longshore current across the beach, measured, of
+NHWAVE and of \NHFOAM. The dotted line marks the breaker line of Visser.}
+\label{fig:rerun-longshore}
+\end{figure}
+
+\paragraph{The basin with rip channels.} Test B of \citet{haller2002}
+(Section~\ref{sec:haller}) ran with one layer, so with $\alpha = 0.35$
+where it was 0.6, for 1000~s with the means over 200 to 1000~s. The test
+is worse with the present default, and a run with the present rules and
+the onset of the rules before ($\alpha = 0.6$) shows that the onset of one
+layer is the cause (Table~\ref{tab:rerun-haller},
+Figs.~\ref{fig:rerun-haller} and~\ref{fig:rerun-haller-cur}). With the
+present default the waves over the bar and the set-up were as before, but
+the rip was weaker in the neck of the channel (6.5~cm/s at $x = 12.2$~m
+against a measured 17~cm/s) and reached further offshore (9.5~cm/s at
+$x = 10$~m, where the gauges have less than 2~cm/s), and the correlation
+of the cross-shore current with the measured one fell from 0.74 to 0.53.
+With $\alpha = 0.6$ and the present rules the currents were as close to
+the measured ones as before or closer (cross-shore 3.1~cm/s rms,
+correlation 0.77, the rip 9.6~cm/s in the neck and 4.0~cm/s at
+$x = 10$~m), but only 670 columns broke on average and the waves were too
+high, by 0.22~cm on average over the bar and 0.79~cm in the channel. The
+rule for arriving waves therefore takes away the columns that broke ahead
+of the waves, as on the flumes (Section~\ref{sec:edge}), and the lower
+onset of one layer gives the heights back over the bar but weakens the
+rip. With 0.35 the waves were 0.26 to 0.30~cm lower over the bar and in
+the channel alike, and the set-up in the channel was higher relative to
+that behind the bar (mean errors of the set-up $+0.04$ and $+0.02$~cm,
+with 0.6 $+0.02$ and $-0.04$~cm). That the smaller difference in set-up
+drives the weaker rip is likely but has not been shown. The onset of one
+layer, 0.35, was set on three flumes with irregular waves
+(Sections~\ref{sec:edge} and~\ref{sec:bed}), and the basin is its first
+test outside a flume.
+
+\begin{table}[!htbp]
+\centering
+\caption{Test B of \citet{haller2002}, one layer, 1000~s, means over 200
+to 1000~s. Rms difference and mean error of $H$ and of the set-up along
+the lines over the bar ($y = 11.23$~m) and through a channel
+($y = 13.68$~m), rms difference and correlation of the mean currents at
+the 57 points of five sections, the rip in the neck of the channel
+($x = 12.2$~m, measured 17~cm/s) and offshore of it ($x = 10$~m, measured
+below 2~cm/s), and the breaking columns on average.}
+\label{tab:rerun-haller}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccccc}
+\toprule
+ & rules before & \multicolumn{3}{c}{present rules} & SWASH \\
+\cmidrule(lr){3-5}
+ & $\alpha = 0.6$ & $\alpha = 0.35$ (default) & $\alpha = 0.45$ & $\alpha = 0.6$ & as published \\
+\midrule
+$H$ over the bar [cm] & 0.21, $+0.07$ & 0.27, $-0.04$ & 0.23, $0.00$ & 0.35, $+0.22$ & 0.53, $-0.19$ \\
+$H$ in the channel [cm] & 0.56, $+0.46$ & 0.80, $+0.49$ & 0.60, $+0.50$ & 0.84, $+0.79$ & 0.26, $+0.09$ \\
+set-up over the bar [cm] & 0.04, $+0.02$ & 0.06, $+0.04$ & 0.05, $+0.04$ & 0.05, $+0.02$ & 0.04, $+0.01$ \\
+set-up in the channel [cm] & 0.03, $+0.01$ & 0.03, $+0.02$ & 0.04, $0.00$ & 0.07, $-0.04$ & 0.03, $0.00$ \\
+cross-shore current $U$ [cm/s] & 3.3, 0.74 & 4.3, 0.53 & 3.1, 0.74 & 3.1, 0.77 & 3.1, 0.76 \\
+alongshore current $V$ [cm/s] & 2.8, 0.82 & 3.3, 0.70 & 3.9, 0.66 & 3.5, 0.74 & 3.6, 0.69 \\
+rip at $x = 12.2$ and 10~m [cm/s] & 10, 7 & 6.5, 9.5 & 7.7, 3.7 & 9.6, 4.0 & \\
+breaking columns & 1200 & 1080 & 930 & 670 & \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{rerun_haller.pdf}
+\caption{Test B of \citet{haller2002} with the present default breaking set
+(one layer). (a, b) Wave height and (c, d) set-up over the bar and in a
+channel, measured, of SWASH \citep[read from the figures
+of][]{zijlema2011} and of \NHFOAM. (e) Mean depth-averaged current of
+\NHFOAM\ over the still-water depth.}
+\label{fig:rerun-haller}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{rerun_haller_currents.pdf}
+\caption{Test B of \citet{haller2002} with the present default breaking
+set. Mean cross-shore and alongshore currents along five sections,
+measured and of SWASH \citep[read from the figures of][]{zijlema2011}, and
+of \NHFOAM.}
+\label{fig:rerun-haller-cur}
+\end{figure}
+
+\paragraph{An onset of 0.45 with one layer.} In the basin 0.45 gave the
+best wave heights of the three onsets, 0.23~cm rms over the bar with no
+mean error and 0.60~cm in the channel, and the cross-shore current of the
+rules before (correlation 0.74, the rip 7.7~cm/s in the neck and
+3.7~cm/s at $x = 10$~m). Only the alongshore current was further from the
+measured one (correlation 0.66). On the three flumes of
+Section~\ref{sec:flumes}, run again with the present code, 0.45 was worse
+than 0.35 everywhere (Table~\ref{tab:rerun-onset}). With 0.45 the
+irregular waves started to break too late and stayed 1.1 to 1.3~cm too
+high in the two strongly breaking flumes, and with 0.35 the present code
+gave the numbers of Section~\ref{sec:edge} to the last digit. No single
+onset of one layer fits the flumes with irregular waves and the basin with
+regular waves. The default stays at 0.35, which the flumes need, and a
+one-layer basin with regular waves and rip currents is better run with
+\code{alpha 0.45} for the heights and the cross-shore circulation, or
+\code{alpha 0.6} for the currents alone.
+
+\begin{table}[!htbp]
+\centering
+\caption{The flumes of Section~\ref{sec:flumes} with one layer and the
+present code. Rms difference (mean error) of $H_{m0}$ [cm].}
+\label{tab:rerun-onset}
+\footnotesize
+\begin{tabular}{lcc}
+\toprule
+flume & $\alpha = 0.35$ (default) & $\alpha = 0.45$ \\
+\midrule
+\citet{battjes1978}, run 15 & 1.03 ($+0.38$) & 1.52 ($+1.13$) \\
+\citet{battjes1978}, run 13 & 0.51 ($-0.29$) & 0.66 ($+0.27$) \\
+\citet{boers1996}, case 1B & 0.49 ($+0.04$) & 1.44 ($+1.28$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Run-up and overtopping of the Petten dike.} The runs of
+Section~\ref{sec:structures} were repeated with the default set and two
+layers, so with $\alpha = 0.5$ (Tables~\ref{tab:rerun-runup}
+and~\ref{tab:rerun-overtop}, Fig.~\ref{fig:rerun-dike}). The 2\% run-up
+of the swell of test 1.04 is now 13 to 20\% below the two formulas (17 to
+24\% before), and all four discharges of test 2.51 lie in the 90\% band of
+\citet{eurotop2018}. The highest crest is now overtopped by five waves in
+an hour (0.17~l/s per m, the formula 0.58), and the lowest gives 92~l/s
+per m where the formula gives 78 (112 before). The 2\% run-up of test 2.51
+fell from 5.93 to 5.29~m, between the two formulas (5.58 and 6.82~m),
+while its highest run-up rose from 7.19 to 7.30~m. The film counts for
+more than before at the crest of $+10$~m (3.7 and 6.2~l/s per m with 0.1
+and 0.02~m, before 5.5 and 5.7), which shows how uncertain one hour of
+overtopping events is at this level, with 17 and 34 events. As in
+Section~\ref{sec:structures} the comparison is with design formulas, not
+with measurements.
+
+\begin{table}[!htbp]
+\centering
+\caption{The 2\% run-up above the still water on the Petten dike [m], with
+the highest run-up in brackets, before and with the present default
+breaking set.}
+\label{tab:rerun-runup}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+run & rules before & present default & \citet{vangent2001} & \citet{eurotop2018} \\
+\midrule
+test 1.04, film 0.1~m & 3.84 (5.12) & 4.05 (5.33) & 4.99 & 5.08 \\
+test 1.04, film 0.02~m & 4.12 (5.60) & 4.33 (5.39) & & \\
+test 2.51, crest $+12$~m & 5.93 (7.19) & 5.29 (7.30) & 5.58 & 6.82 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Mean overtopping discharge $q$ of test 2.51 over one hour on the
+Petten dike and the number of overtopping events, before and with the
+present default breaking set, with the mean and the 90\% band of
+\citet{eurotop2018}.}
+\label{tab:rerun-overtop}
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+crest & $R_c/H_{m0}$ & \multicolumn{2}{c}{$q$ [l/s per m]} & \multicolumn{2}{c}{events} & EurOtop \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+ & & before & present & before & present & [l/s per m] \\
+\midrule
+$+12$~m & 2.19 & 0 & 0.17 & 0 & 5 & 0.58 (0.13--2.3) \\
+$+10$~m & 1.59 & 5.47 & 3.70 & 28 & 17 & 7.8 (2.7--20.5) \\
+$+10$~m, film 0.02~m & 1.59 & 5.72 & 6.23 & 36 & 34 & \\
+$+8$~m & 0.99 & 111.6 & 92.3 & 191 & 215 & 78 (40--145) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{rerun_petten_dike.pdf}
+\caption{The Petten dike with the present default breaking set. (a)
+Run-up above the still water against the share of the waves that exceed
+it, with the 2\% values of the formulas (the dotted line is the highest
+run-up of test 2.51). (b) Mean overtopping discharge of test 2.51 against the
+freeboard, with the mean and the 90\% band of \citet{eurotop2018}. (c)
+Volume over the crest.}
+\label{fig:rerun-dike}
+\end{figure}
+
+\paragraph{SWASH's tutorial 4 in 3D.} The tutorial of
+Section~\ref{sec:default} ran with one layer, so with $\alpha = 0.35$
+where it was 0.4, for 1500~s with statistics from 600~s. A restart of the
+machine stopped the run at 1389~s, and it was continued from its fields at
+1200~s, which reproduces the continuous run (Section~\ref{sec:robust}).
+The present default changed the case little. The inner surf zone is
+within 0.02 of the default of Section~\ref{sec:default}, the current 4\%
+weaker at the same place and the set-up 0.6~cm lower
+(Table~\ref{tab:rerun-t4}, Fig.~\ref{fig:rerun-oblique}). No measurement
+exists for this case.
+
+\begin{table}[!htbp]
+\centering
+\caption{SWASH's tutorial 4 in 3D with one layer. $H_s$ over the local
+depth with the set-up at four depths, the largest $H_s$, the largest mean
+longshore current and the set-up at the still-water shoreline.}
+\label{tab:rerun-t4}
+\footnotesize
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lcccc}
+\toprule
+breaking set & $H_s/(h + \bar\eta)$ at $h = 3$, 2, 1.5, 1~m & largest $H_s$ & largest $\bar V$ & set-up \\
+\midrule
+front only (\code{persistence crest}, Section~\ref{sec:swash}) & 0.68, 0.87, 0.96, 1.06 & 2.05~m at $h = 4.0$~m & 0.43~m/s at $h = 1.6$~m & 18.4~cm \\
+default of Section~\ref{sec:default} & 0.58, 0.65, 0.69, 0.77 & 2.04~m at $h = 4.9$~m & 0.54~m/s at $h = 2.5$~m & 17.0~cm \\
+present default & 0.56, 0.63, 0.68, 0.77 & 2.06~m at $h = 5.2$~m & 0.52~m/s at $h = 2.5$~m & 16.4~cm \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\textwidth]{rerun_oblique.pdf}
+\caption{SWASH's tutorial 4 in \NHFOAM\ with the present default breaking
+set. Panels as in the figure of Section~\ref{sec:swash}.}
+\label{fig:rerun-oblique}
+\end{figure}
+
+With these reruns the Petten foreshore and dike, the longshore current,
+the basin with rip channels and tutorial 4 have the present default. The
+vegetation and breakwater tests of Section~\ref{sec:resistance} (four, six
+and ten layers) ran with the default of their time, with the onset 0.6
+and partly before the rule for arriving waves, and have not been run
+again. With the present default their onset would be 0.65, 0.76 and 1.0.
+The composite beach, the conical island and the Monai valley use the
+earlier set through their scripts and are not affected.
 
 \subsection{The loss of irregular waves on the way}
 \label{sec:loss}
@@ -2529,92 +2831,177 @@ the same, $H_s$ relative to linear shoaling at 500 m & 0.86 & 0.905 \\
 \end{table}
 
 \paragraph{What is left.} In tutorial 3 with the blended scheme $H_s$ is
-3.5\% below linear shoaling at the wavemaker (without \code{layerAverage}),
-6\% below it 20 m further and 9.5\% below it at 500 m, or 8\% with half
-the time step (Fig.~\ref{fig:loss}c). The 2.5\% within 20 m of the
-wavemaker are not explained. The validation cases and the tutorials keep
-the TVD scheme, and the two thresholds of the switch have not been varied.
-The blended scheme has since been run in a basin with breaking
-(the shoal of \citet{vincent1989}) and on triangles: on the triangulated
-strip of Section~\ref{sec:unstr} the run-up of the breaking solitary
-wave was $R/d = 0.495$ with it and 0.489 with the TVD scheme (measured
-0.49 to 0.55), and the run took 3\% longer.
+3.6\% below linear shoaling 2.5~m from the wavemaker (without
+\code{layerAverage}), 6.2\% below it 20~m further and 9.5\% below it at
+500~m, or 7.9\% with half the time step (Fig.~\ref{fig:loss}c). The
+2.6\% lost within 20~m of the wavemaker are not explained. The validation
+cases and all tutorials but \code{irregularWaves} keep the TVD scheme, and
+the two thresholds of the switch have not been varied. The blended scheme
+has since been run in a basin with breaking (the shoal of
+\citet{vincent1989}) and on triangles. On the triangulated strip of
+Section~\ref{sec:unstr} (2~cm triangles, 6662 columns) the breaking
+solitary wave ran up to $R/d = 0.495$ with it and 0.489 with the TVD
+scheme (structured 0.531, measured 0.49 to 0.55), with the largest run-up
+at 6.64 and 6.63~s. The TVD scheme acted in 1830 columns on average, on
+the dry beach and in the wave, and the run took 3\% longer. The rings of
+neighbours of the switch are those of the columns, whatever their shape,
+so the scheme needed no change for triangles.
 
 \paragraph{A time scheme that does not damp the waves.} The Crank--Nicolson
 scheme with the off-centring coefficient $\psi = 1$ is the trapezoidal rule
 and does not damp a linear wave. OpenFOAM has it for \code{ddt(U)}, but
 three things were missing or wrong. The free surface follows
-\code{ddt(U)}, and is now advanced with
-\begin{equation}
-  \left.\frac{\partial\eta}{\partial t}\right|^{n+1} =
-  (1+\psi)\,\frac{\eta^{n+1}-\eta^{n}}{\Delta t}
-  - \psi \left.\frac{\partial\eta}{\partial t}\right|^{n},
-\end{equation}
-with the rate of the last level kept and written for the restart.
-OpenFOAM's scheme does not read the coefficient of the ddt flux correction
-and limits that correction, which damps waves: a standing wave lost 3.3\%
-of its amplitude in 9.5 periods, more than with the backward scheme
-(2.7\%). And in OpenFOAM v1912 the scheme tells by the time index of the
-fields that hold the rates of the last level whether they belong to the
-present step, but that index is no longer set when a field without
-old-time levels is assigned. The rates were therefore evaluated again at
-every call, and with $\psi = 1$ the rate of the flux correction alternated
-between its value and zero from one pressure corrector to the next. A
-linear 2 Hz wave lost 1.9\% per 10 m with three or five pressure
-correctors and 30\% with two, four or six. The scheme
-\code{nhCrankNicolson} of the NHFOAM library is OpenFOAM's scheme with the
-coefficient as a second entry (\code{default nhCrankNicolson 1 1;}) and
-with the rates marked as evaluated after every call. OpenFOAM v2412 marks
-them itself, but still does not read the coefficient, so the scheme is
-needed there as well.
+\code{ddt(U)}, and is now advanced with Eq.~(\ref{eq:cn}), with the rate
+of the last level kept and written for the restart. OpenFOAM's scheme does
+not read the coefficient of the ddt flux correction and limits that
+correction, which damps waves. A standing wave lost 3.3\% of its amplitude
+in 9.5 periods with it, more than with the backward scheme (2.7\%). And in
+OpenFOAM v1912 the scheme tells by the time index of the fields that hold
+the rates of the last level (\code{ddt0(U)}, \code{ddtCorrDdt0(U)},
+\code{meshPhiCN\_0}) whether they belong to the present step, but that
+index is no longer set when a field without old-time levels is assigned.
+The rates were therefore evaluated again at every call. With $\psi = 1$
+the rate of the flux correction alternated between its value and zero from
+one pressure corrector to the next, the rate of the mesh flux with every
+call and that of \code{ddt(U)} with every outer corrector. A linear 2~Hz
+wave lost 1.9\% per 10~m with three or five pressure correctors and 30\%
+with two, four or six, a steeper one ($ak = 0.05$) 6.9\% with three, and a
+run with two outer correctors gave no usable result. The first runs of the
+irregular flume lost more with that scheme than with the backward scheme
+(2.3\% against 1.1\% of the peak band in 12~m). The scheme
+\code{nhCrankNicolson} of the \NHFOAM\ library is OpenFOAM's scheme with
+the coefficient as a second entry (\code{default nhCrankNicolson 1 1;})
+and with the rates marked as evaluated after every call. OpenFOAM v2412
+marks them itself, but still does not read the coefficient, so the scheme
+is needed there as well. \NHFOAM\ stops with a message if
+\code{CrankNicolson} itself is given for \code{ddt(U)}.
 
-\begin{table}[htbp]
+\begin{table}[!htbp]
 \centering
-\caption{The backward scheme and \code{nhCrankNicolson 1 1}. Regular waves
-in the flume of Fig.~\ref{fig:loss} (30 m long): loss of amplitude per
-10 m. Irregular waves: loss of $H_{m0}$ of the peak band from 2 m on, with
-the filtered or the blended scheme. Tutorial 3: $H_s$ relative to linear
-shoaling, blended scheme.}
+\caption{The backward scheme and \code{nhCrankNicolson 1 1} (CN). Regular
+waves in a flume 30~m long and 0.4~m deep ($\Delta x = 4$~cm,
+$\Delta t = 0.01$~s, two layers, the filtered scheme), loss of amplitude
+per 10~m from the mean amplitude over 2 to 5~m and over 8 to 11~m.
+Standing waves in a closed basin ($a/h = 10^{-3}$, three layers, 32
+columns per wavelength, $T/\Delta t = 50$), amplitude after 9.5 periods
+with the error of the period, and rms elevation over periods 16 to 20 over
+that of the first four. Irregular waves in the flume of Fig.~\ref{fig:loss}
+with the filtered or the blended scheme, amplitude at 12~m over that at
+2~m, and change of $H_{m0}$ of two bands from 2~m on.}
 \label{tab:cn}
 \footnotesize
-\begin{tabular}{p{0.36\textwidth}p{0.17\textwidth}p{0.17\textwidth}p{0.17\textwidth}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lccc}
 \toprule
- & backward & backward, $\Delta t/2$ & \code{nhCrankNicolson 1 1} \\
+ & backward & Eq.~(\ref{eq:bdf2-decay}) & CN \\
 \midrule
-1 Hz, $a = 0.7$ mm ($T/\Delta t = 100$), per 10 m & $-0.46$\% & & $-0.07$\% \\
-2 Hz, $a = 0.5$ mm ($T/\Delta t = 50$), per 10 m & $-17.3$\% & & $-1.0$\% \\
-2 Hz, $a = 3$ mm ($ak = 0.05$), per 10 m & $-17.7$\% & & $-1.7$\% \\
-irregular waves, peak band at 12, 24 and 40 m & $-1.1$, $-2.2$, $-3.7$\% & & $-0.3$, $-0.6$, $-1.0$\% \\
-the same, band above $1.5 f_p$ at 12 and 40 m & $-14$, $-42$\% & & $-5.6$, $-25$\% \\
-tutorial 3, $H_s$ over linear shoaling at 22.5, 300 and 500 m & 0.938, 0.913, 0.905 & 0.939, 0.926, 0.921 & 0.940, 0.928, 0.924 \\
+regular, 1~Hz, $a = 0.7$~mm ($T/\Delta t = 100$) & $-0.46$\% & $-0.43$\% & $-0.07$\% \\
+regular, 2~Hz, $a = 0.5$~mm ($T/\Delta t = 50$) & $-17.3$\% & $-14.8$\% & $-1.0$\% \\
+regular, 2~Hz, $a = 3$~mm ($ak = 0.05$) & $-17.7$\% & & $-1.7$\% \\
+standing, $kh = 1$, amplitude (error of the period) & 0.973 ($+0.39$\%) & & 0.9999 ($+0.001$\%) \\
+standing, $kh = 3$, rms elevation & 0.952 & & 0.999 \\
+irregular, amplitude at 1, 1.5 and 2~Hz & 0.993, 0.957, 0.839 & 0.996, 0.963, 0.852 & 0.997, 0.999, 0.982 \\
+irregular, peak band at 12, 24 and 40~m & $-1.1$, $-2.2$, $-3.7$\% & & $-0.3$, $-0.6$, $-1.0$\% \\
+irregular, band above $1.5 f_p$ at 12 and 40~m & $-14$, $-42$\% & & $-5.6$, $-25$\% \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{SWASH's tutorial 3 with two layers ($\Delta t = 0.05$~s). $H_s$
+over linear shoaling, and the change of $H_{m0}$ of the peak band between
+2.5 and 300~m (eight peak wavelengths).}
+\label{tab:cn-t3}
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+$x$ [m] & 2.5 & 22.5 & 100 & 300 & 500 & peak band, 300~m \\
+\midrule
+TVD, backward & 0.963 & 0.928 & 0.904 & 0.870 & 0.860 & $-8.6$\% \\
+blended, backward & 0.964 & 0.938 & 0.929 & 0.913 & 0.905 & $-5.4$\% \\
+blended, backward, $\Delta t/2$ & 0.963 & 0.939 & 0.934 & 0.926 & 0.921 & $-4.5$\% \\
+blended, \code{nhCrankNicolson 1 1} & 0.964 & 0.940 & 0.935 & 0.928 & 0.924 & $-4.5$\% \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-With it the peak band of the irregular flume lost 0.3\% in 12 m where it
-had lost 1.1\%, the amplitude at 1.5 and 2 Hz stayed at 0.999 and 0.982 of
-its value over 10 m (0.957 and 0.839), and tutorial 3 came out as with
-half the time step (Table~\ref{tab:cn}, Fig.~\ref{fig:loss}). Of the 9.5\%
-that $H_s$ was below linear shoaling at 500 m, 1.9\% were the time scheme.
+\begin{table}[!htbp]
+\centering
+\caption{The spectral cases behind the shoal of \citet{vincent1989}
+(Section~\ref{sec:current-sediment}) with the blended scheme and the
+backward scheme or \code{nhCrankNicolson 1 1} (CN). $H_{m0}$ over the
+incident target at the nine measured points of each section.}
+\label{tab:cn-vb}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+ & N1, section 3 & N1, section 4 & B1, section 3 & B1, section 4 \\
+\midrule
+largest $H/H_0$, measured & 1.34 & 1.33 & 1.25 & 1.04 \\
+largest $H/H_0$, backward / CN & 1.29 / 1.32 & 1.25 / 1.28 & 1.13 / 1.16 & 1.01 / 1.04 \\
+mean difference, backward / CN & $-0.11$ / $-0.08$ & $-0.09$ / $-0.06$ & $-0.08$ / $-0.05$ & $-0.05$ / $-0.01$ \\
+rms difference, backward / CN & 0.12 / 0.10 & 0.10 / 0.07 & 0.10 / 0.08 & 0.08 / 0.06 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the new scheme the standing wave kept its amplitude and period
+(0.9999 of the amplitude after 9.5 periods with $kh = 1$, against 0.973
+with the backward scheme), and a regular 2~Hz wave lost 1.0 to 1.7\% per
+10~m where the backward scheme took about 17\% (Table~\ref{tab:cn}). The
+peak band of the irregular flume lost 0.3\% in 12~m where it had lost
+1.1\%, and the amplitude at 1.5 and 2~Hz stayed at 0.999 and 0.982 of its
+value over 10~m (0.957 and 0.839, Fig.~\ref{fig:loss}b). What is left
+above 1.5~Hz is no longer the time scheme. At 2~Hz a wavelength has ten
+columns and two layers have $kd = 6.4$. Tutorial 3 came out as with half
+the time step, and the peak band lost 4.5\% in eight wavelengths where it
+lost 5.4\% with the backward scheme and 8.6\% with the TVD scheme
+(Table~\ref{tab:cn-t3}, Fig.~\ref{fig:loss}c). Of the 9.5\% that $H_s$ was
+below linear shoaling at 500~m, 1.9\% were the time scheme. The 3.6\% at
+the wavemaker and the 2.4\% within the first 20~m are still there and are
+not explained, and the 1.6\% from 22.5 to 500~m are left for the bed
+friction (Manning 0.02) and the columns.
+
 Behind the shoal of \citet{vincent1989} the two directional seas, which
-were 5 to 11\% of the incident height low with the blended scheme, are 1 to
-8\% low with the new time scheme (mean difference at the nine points of
-sections 3 and 4: $-0.08$ and $-0.06$ for N1, $-0.05$ and $-0.01$ for B1),
-with the focus of N1 at 1.32 and 1.28 against a measured 1.34 and 1.33.
-The eight regression cases that were run with the scheme all ran, its
-restart and parallel run match the continuous and the serial run to
-$3\times10^{-11}$ and $2\times10^{-7}$ m, and the breakers of
-\citet{ting1994} with three layers came out as with the backward scheme
-(edge of the breaking columns at 6.27 to 6.35 m against 6.30 to 6.37 m,
-rms difference of the heights 0.86 against 0.94 cm). A bore on a dry bed
-is the exception: the breaking solitary wave of
-Section~\ref{sec:wd-runup} ran up to $R/d = 0.66$ with $\psi = 1$ (backward
-0.53, measured 0.49 to 0.55), since nothing damps the oscillations at the
-front. With $\psi = 0.98$ the run-up was 0.50, but off-centring costs
-first-order damping, more than the backward scheme has at
-$T/\Delta t = 50$. The backward scheme therefore stays the scheme for
-bores over dry land, and it is still the scheme of the validation cases.
-The 30 regression cases are unchanged, and a new one covers the scheme.
+were 5 to 11\% of the incident height low with the blended scheme, were 1
+to 8\% low with the new time scheme, 3 to 4\% of the incident height
+closer at every section, and the focus of N1 was 1.32 and 1.28 against a
+measured 1.34 and 1.33 (Table~\ref{tab:cn-vb},
+Fig.~\ref{fig:dir-shoal-spectra}). The incident height at $x = 1.5$~m was
+4.1\% (N1) and 3.4\% (B1) below the target where it had been 4.6 and
+3.9\%, so most of what is left is lost within 1.5~m of the wavemaker, as
+in tutorial 3. The pattern did not change (correlation 0.98 for N1, and
+the dip of B1 at section 4 is still there), up to 97 columns broke on the
+shoal in N1 where 77 had, and a run took 46~min against 40~min.
+
+\paragraph{Where the scheme can be used.} The eight regression cases that
+were run with the scheme (the solitary wave, the dam break, the run-up,
+three breaking cases, irregular and second-order generation and the bar)
+all ran, and its restart and parallel run match the continuous and the
+serial run to $3\times10^{-11}$ and $2\times10^{-7}$~m. The breakers of
+\citet{ting1994} with three layers (60~s, the default set) came out as with
+the backward scheme. The edge of the breaking columns was at 6.27 to
+6.35~m (6.30 to 6.37~m), the rms difference of the heights 0.86~cm
+(0.94~cm) and 0.35~cm after 7~m (0.37~cm). A bore on a dry bed is the
+exception. The breaking solitary wave of Section~\ref{sec:wd-runup} ran up
+to $R/d = 0.66$ with $\psi = 1$ (backward 0.53, measured 0.49 to 0.55),
+with the surface of the tip 5~cm above the bed, since nothing damps the
+oscillations at the front. With $\psi = 0.98$ the run-up was 0.50 and with
+0.95 it was 0.53. Off-centring costs first-order damping, though. Over 16
+periods of the standing wave ($kh = 1$, $T/\Delta t = 50$) the rms
+elevation fell to 0.941 with $\psi = 0.98$ and to 0.853 with 0.95, against
+0.956 with the backward scheme. The scheme \code{nhCrankNicolson 1 1} is
+therefore for waves on the way and in the surf zone, and the backward
+scheme stays the scheme for bores that run over dry land. The run-up case
+took 21\% longer with the new scheme. The backward scheme is still the
+scheme of the validation cases and of all tutorials but
+\code{irregularWaves}, which now runs with the blended scheme and
+\code{nhCrankNicolson 1 1} and gives $H_{m0}$ 0.03 to 0.04~cm higher at
+its gauges from 1 to 13~m than with the TVD and the backward scheme. The
+30 regression cases were unchanged, and a new one (\code{tkn}, breaking on
+a beach with the blended scheme and \code{nhCrankNicolson 1 1}, with its
+restart and parallel run) covers the scheme.
 
 
 \subsection{Structures: discharge over a crest, forces on walls, run-up and overtopping}
@@ -2747,7 +3134,8 @@ band of the toe spectrum: with the long waves in it (from 0.0038 Hz)
 $T_{m-1,0}$ is 40 s in test 1.04 and 13.9 s in test 2.51, and the formulas
 give 8--10 m of run-up. Measured run-up and overtopping of these tests, a
 finer grid on the slope and friction are open, as is the low run-up of
-test 1.04.
+test 1.04. Section~\ref{sec:reruns} has these runs with the present
+default breaking set.
 
 \subsection{Vegetation and porous structures}
 \label{sec:resistance}
@@ -3458,7 +3846,9 @@ energy flux across the basin fell by a further 6 to 7\% with the blended
 scheme and 12 to 14\% with the TVD scheme, in B1 with little breaking as
 much as in N1, so most of the deficit is the loss of the short components
 of Section~\ref{sec:loss}. Over the model's own incident height the mean
-difference with the blended scheme was $-0.06$ to $-0.01$.
+difference with the blended scheme was $-0.06$ to $-0.01$. With the time
+scheme \code{nhCrankNicolson}, which does not damp the short components,
+the level was 1 to 8\% low (Table~\ref{tab:cn-vb}).
 
 \begin{figure}[!htbp]
 \centering
@@ -3712,7 +4102,9 @@ depend on the rounding of the mesh points.
 levels of $\eta$, the face velocities of the last two levels, the surface
 pressure unknowns, the breaking flags and ages, and the averaging time
 (\code{uniform/NHFOAMState}). A restarted run keeps the mesh it was written
-with and continues the BDF2 integration and the flux extrapolation. Ting \&
+with and continues the BDF2 or Crank--Nicolson integration and the flux
+extrapolation. With Crank--Nicolson the rates of the last level are written
+with the fields (\code{etaDot}, and \code{ddt0(U)} of OpenFOAM's scheme). Ting \&
 Kirby's beach (breaking, wetting and drying, averaging) restarted after 6 s
 matches the continuous run to $6\times10^{-14}$ m in $\eta$ after another
 6 s, and the bottom uplift to $10^{-18}$ m; without the state (Euler first
@@ -3734,8 +4126,14 @@ $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pore
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and
-restarted at half time reproduce the serial, continuous runs: to
-$2\times10^{-7}$ m and $10^{-12}$ m.
+restarted at half time reproduce the serial, continuous runs, to
+$2\times10^{-7}$ m and $10^{-12}$ m. The parallel check runs with Open MPI
+or MPICH. With OpenFOAM v2412 the 31 cases gave the stored records of v1912
+to the last digit written (one value of the turbulence of the pores,
+$\nu_t$, differed by $3\times10^{-8}$~m$^2$/s), the seven restarts
+reproduced the continuous runs to $4\times10^{-11}$~m and the seven
+parallel runs, with MPICH, the serial runs to $5\times10^{-7}$~m
+(Appendix~\ref{app:usage}).
 
 \paragraph{Parallel speed-up.} On an otherwise idle machine with two cores
 and the \code{structured} decomposition, Ting \& Kirby's beach with
