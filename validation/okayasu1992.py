@@ -43,8 +43,20 @@ def depth(x):
 
 def build(case, wave="random", roller="flux", nz=3, dx=0.025, dt=0.005,
           endTime=None, avgStart=None, film=0.005, Cd=0.006, seed=1,
-          nFreq=400, writeEvery=None):
+          nFreq=400, writeEvery=None, brk=None, rans=None):
+    """brk: the entries of the breaking dictionary in place of the set of
+    6.37; rans: arguments of make_case.rans_files (README 6.43)"""
     from stream_function import fenton, foam_entries
+    if brk is None:
+        brk = ("model       hybrid;\n    alpha       0.6;\n    beta        0.3;\n"
+               "    verticalViscosity 0.01;\n    rollerStress      1;"
+               + ROLLER[roller])
+    fric = f"""
+bottomFriction
+{{
+    Cd          {Cd};
+}}
+""" if Cd > 0 else ""
     xs, hs, zt = mc.beach_profile([X0, TOE, XEND],
                                   [D, D, D - (XEND - TOE) * SLOPE], film, dx=dx)
     gx = sorted(set([round(x, 3) for x in np.arange(-9.0, 0.51, 0.5)]
@@ -93,19 +105,10 @@ wettingDrying
 {{
     minDepth    {film};
 }}
-
-bottomFriction
-{{
-    Cd          {Cd};
-}}
-
+{fric}
 breaking
 {{
-    model       hybrid;
-    alpha       0.6;
-    beta        0.3;
-    verticalViscosity 0.01;
-    rollerStress      1;{ROLLER[roller]}
+    {brk}
 }}
 
 averaging
@@ -119,6 +122,8 @@ averaging
                     pTol=1e-10, conv="Gauss limitedLinearV 1")
     mc.blockmesh_profile(case, xs, hs, dx, dx, nz, ztop=zt)
     mc.common_fields(case)
+    if rans is not None:
+        mc.rans_files(case, **rans)
     mc.allrun(case, """
 runApplication blockMesh
 runApplication NHFOAM

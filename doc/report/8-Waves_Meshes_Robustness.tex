@@ -2602,6 +2602,193 @@ regression case \code{tkk} (\code{tkw} with \code{kOmegaLF},
 continuous run to $5\times10^{-11}$~m after a restart (the gauges
 exactly) and the serial run to $3\times10^{-7}$~m on two processors.
 
+\subsection{The flux of $k$ and the roller on other beaches}
+\label{sec:kfluxbeaches}
+
+The set of Section~\ref{sec:kflux} (the $k$--$\omega$ closure
+\code{kOmegaLF}, \code{kSurfaceFlux 0.05; rollerFlux 0.9; rollerStress 1;
+rollerMomentum 1;}) was found on the beach of \citet{ting1994}. Here it
+runs unchanged on three cases that did not set it. The undertow of regular
+and random waves on the 1/20 slope of \citet{okayasu1992} tests it against
+velocities, and the wave heights of \citet{hansen1979} and of the
+submerged breakwater of \citet{hieu2006} test whether it does harm where
+only heights were measured. On the beaches the closure runs have wall
+functions on a no-slip bed and no quadratic friction.
+
+\paragraph{Okayasu and Katayama.} The flume, the waves and the measured
+profiles are those of Table~\ref{tab:okayasu}, here with five layers and
+the present default breaking set (60 s of regular waves averaged from
+30 s, 330 s of random waves averaged from 90 s). The first row of each
+kind of wave in Table~\ref{tab:okayasukflux} is the best run of
+Table~\ref{tab:okayasu} (three layers, \code{verticalViscosity 0.01}, the
+roller with its momentum flux).
+
+\begin{table}[!htbp]
+\centering
+\caption{Undertow on the 1/20 slope of \citet{okayasu1992}, five layers
+with the $k$--$\omega$ closure: ratio of the mean model velocity at the
+measured points of each line to the measured mean, the same for all the
+points, and the rms difference of all the points. ``Set'': the closure
+with the roller and \code{kSurfaceFlux 0.05}.}
+\label{tab:okayasukflux}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+run & $-4.0$ m & $-3.0$ m & $-2.4$ m & $-1.8$ m & $-1.2$ m & $-0.6$ m & all & rms [cm/s] \\
+\midrule
+regular, three layers (Table~\ref{tab:okayasu}) & 0.82 & 1.05 & 1.45 & 0.89 & 1.11 & 0.55 & 0.96 & 3.78 \\
+regular, closure alone & 0.95 & 1.42 & 1.78 & 0.52 & 0.43 & 0.23 & 0.77 & 5.75 \\
+regular, closure with the roller & 0.95 & 1.42 & 1.70 & 0.96 & 1.32 & 0.66 & 1.13 & 5.17 \\
+regular, set & 0.96 & 1.43 & 1.49 & 0.85 & 1.01 & 0.54 & 0.98 & 4.59 \\
+random, three layers (Table~\ref{tab:okayasu}) & 0.98 & 1.03 & 1.40 & 1.14 & 1.03 & 1.13 & 1.11 & 1.79 \\
+random, closure alone & 1.10 & 1.13 & 1.35 & 0.89 & 0.64 & 0.78 & 0.89 & 1.66 \\
+random, closure with the roller & 1.10 & 1.07 & 1.44 & 1.17 & 1.05 & 1.28 & 1.17 & 2.19 \\
+random, set & 1.08 & 1.04 & 1.35 & 1.07 & 0.94 & 1.14 & 1.08 & 1.63 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{okayasu1992_kflux.pdf}
+\caption{Undertow of regular and random waves on the 1/20 slope of
+\citet{okayasu1992}: the best run of Table~\ref{tab:okayasu} with three
+layers, and five layers with the closure alone, with the roller, and with
+the roller and the flux of $k$. 10~cm/s is drawn as 0.3~m.}
+\label{fig:okayasukflux}
+\end{figure}
+
+The flux of $k$ did on this beach what it did on that of
+\citet{ting1994}. With the roller and without the flux the closure kept
+the roller's momentum near the surface and the return flow at the bed was
+too strong. The flux brought the rms difference from 5.17 to 4.59 cm/s
+with regular waves and from 2.19 to 1.63 cm/s with random waves, and the
+undertow of the inner lines at $-1.8$ and $-1.2$ m to 0.85 and 1.01 of the
+measured one (regular) and to 1.07 and 0.94 (random). With random waves
+the set gave the smallest difference of all the runs on this beach,
+1.63 cm/s against 1.79 cm/s for the best run of Table~\ref{tab:okayasu},
+with $C$ as it was set on the beach of \citet{ting1994}
+(Fig.~\ref{fig:okayasukflux}). The closure alone came as close in rms
+(1.66 cm/s) but with 0.64 to 0.89 of the measured undertow on the three
+inner lines, where the set had 0.94 to 1.14.
+
+With regular waves the three-layer run stayed better, 3.78 cm/s against
+4.59 cm/s. One part of the difference lies before the breaking point. At
+$-3.0$ m, 0.5 m before it, all three closure runs gave 1.42 times the
+measured mean (rms 2.1 cm/s, against 0.8 cm/s with three layers). Their
+return flow was strongest in the lower half of the depth ($-5$ cm/s),
+where the measured one is strongest under the troughs and falls to
+$-0.6$ cm/s at the bed, and no breaking option acts there. The other part
+is the line just after the breaking point at $-2.4$ m, 1.49 times the
+measured mean with the set, as with every run of Table~\ref{tab:okayasu}
+(1.45 to 1.70). The regular waves broke at $-2.5$ to $-2.4$ m (largest
+height 10.1 to 10.6 cm, against 9.75 cm with three layers and the
+breaking point of the flume at $-2.45$ m). The random waves had
+$H_{1/3} = 8.7$ to 9.0 cm on the flat bed, 4 to 9\% above the measured
+8.28 cm, with the input of the three-layer runs.
+
+\paragraph{Hansen and Svendsen.} Test 061071 ran with stream-function
+waves as in Section~\ref{sec:onsetlayers} (Table~\ref{tab:hskflux},
+Fig.~\ref{fig:hskflux}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Beach of \citet{hansen1979} (measured largest height 10.4 cm at
+8.22 m): largest height, seaward edge of the breaking columns, and rms
+(mean) difference of the height before 7 m and after 8.3 m in cm.
+``Set'': the closure with the roller and \code{kSurfaceFlux 0.05}.}
+\label{tab:hskflux}
+\small
+\begin{tabular}{lcccc}
+\toprule
+run & largest $H$ & edge [m] & before 7 m & after 8.3 m \\
+\midrule
+5 layers, default set & 10.4 cm at 7.90 m & 8.21--8.29 & 0.31 ($+0.16$) & 0.55 ($-0.14$) \\
+5 layers, closure alone & 10.6 cm at 8.10 m & 8.29--8.31 & 0.30 ($+0.16$) & 0.49 ($+0.00$) \\
+5 layers, set & 10.7 cm at 8.20 m & 8.25--8.29 & 0.30 ($+0.16$) & 0.53 ($-0.00$) \\
+10 layers, default set & 10.0 cm at 7.80 m & 8.13--8.47 & 0.31 ($+0.18$) & 0.45 ($-0.11$) \\
+10 layers, closure alone & 11.5 cm at 8.50 m & 8.53--8.55 & 0.26 ($+0.17$) & 0.77 ($+0.64$) \\
+10 layers, set & 11.5 cm at 8.40 m & 8.47--8.49 & 0.26 ($+0.15$) & 0.58 ($+0.50$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{kflux_hansen_svendsen.pdf}
+\caption{Wave height on the beach of \citet{hansen1979} with five and ten
+layers: the default set, the $k$--$\omega$ closure alone, and the closure
+with the roller and the flux of $k$.}
+\label{fig:hskflux}
+\end{figure}
+
+With five layers the set did no harm. The heights after 8.3 m were within
+0.53 cm rms of the measured ones (0.55 cm with the default set) and the
+largest height came at 8.20 m, 0.02 m from the measured place. With ten
+layers the closure delayed breaking on this beach. The waves grew to
+11.5 cm, 1.1 cm above the measured largest height, and broke 0.2 to 0.3 m
+after the measured point, so the heights after 8.3 m were 0.5 to 0.6 cm
+too large. The flux of $k$ and the roller took a quarter of that error
+back (0.77 to 0.58 cm rms), and the default set without the closure stayed
+closer (0.45 cm). The late breaking belongs to the closure with ten
+layers, which on the beach of \citet{ting1994} moved the breaking point
+the other way (Section~\ref{sec:roller}).
+
+\paragraph{The submerged breakwater.} The runs of \citet{hieu2006} have
+the closure with the turbulence of the pores and a slip bed, as in
+Section~\ref{sec:resistance} (Table~\ref{tab:bwkflux}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Flume of \citet{hieu2006}: rms (mean) difference of $H/H_i$ along
+the flume, $H/H_i$ behind the breakwater ($x/L > 0.3$) and mean rms
+difference at the six gauges. ``Set'': the closure with the roller and
+\code{kSurfaceFlux 0.05}.}
+\label{tab:bwkflux}
+\small
+\begin{tabular}{lccc}
+\toprule
+run & $H/H_i$ along the flume & behind & gauges [mm] \\
+\midrule
+measured & & 0.752 & \\
+default set, 10 layers & 0.076 ($+0.011$) & 0.680 & 17.5 \\
+closure, 10 layers & 0.076 ($+0.010$) & 0.678 & 17.5 \\
+set, 10 layers & 0.076 ($+0.010$) & 0.678 & 17.5 \\
+default set, 5 layers & 0.090 ($-0.040$) & 0.572 & 17.8 \\
+closure, 5 layers & 0.090 ($-0.040$) & 0.571 & 17.8 \\
+set, 5 layers & 0.090 ($-0.040$) & 0.571 & 17.8 \\
+\code{persistence crest}, onset 0.6, 10 layers & 0.054 ($-0.020$) & 0.646 & 17.5 \\
+the same with the closure & 0.054 ($-0.020$) & 0.644 & 17.5 \\
+the same with the set & 0.054 ($-0.020$) & 0.645 & 17.5 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The breakwater does not test the set. With the present default no column
+met the onset on the crest, with ten layers (onset 1.0,
+Section~\ref{sec:onsetlayers}) or with five (0.7), so the default run with
+ten layers equals the earlier run without a breaking model (0.076, 0.680),
+and the roller and the flux of $k$, which act in breaking columns only,
+changed nothing. With five layers the waves lost height without a
+breaking column (0.57\,$H_i$ behind). With SWASH's rule and the onset 0.6,
+the best earlier set, columns broke in 174 of the 10\,000 time steps and
+over 0.12 m of the flume, and the closure, the roller and the flux of $k$
+changed the height behind by 0.002\,$H_i$ or less.
+
+\paragraph{What the three cases say.} The flux of $k$ with the roller
+carried over to a second beach without retuning. It improved the undertow
+of regular and random waves against the closure with the roller alone, and
+with random waves it gave the best undertow of all the runs. Three limits
+remain. With regular waves the three-layer set with a constant vertical
+viscosity is still 0.8 cm/s closer. With ten layers the closure delays
+breaking on the beach of \citet{hansen1979} and the heights of the surf
+zone are 0.13 cm rms further from the measured ones than with the default
+set. The undertow before the breaking point, which with five layers and
+the closure is 1.4 times the measured one at $-3.0$ m, is outside the
+reach of any breaking option. Only one random record was run (seed 1), and
+the turbulence itself was not measured on these beaches.
+
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
 

@@ -2235,6 +2235,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | a Crank–Nicolson time scheme without damping: regular and irregular waves in a flume, the directional seas behind a shoal, breaking and run-up; the blended convection scheme on triangles | the expression for the backward scheme, linear shoaling, Vincent & Briggs (1989), Synolakis (1987) | 6.40 |
 | the Petten foreshore, the longshore current and the basin with rip channels again with the present default breaking set | Van Gent & Doorn (2000) through Zijlema et al. (2011), Visser (1991), Haller et al. (2002) | 6.41 |
 | turbulence through the surface of the breaking fronts and a surface without tangential stress, with the k–ω closure: the turbulent kinetic energy and the undertow with five and ten layers | Ting & Kirby (1994); Derakhti et al. (2016a, b), Feddersen & Trowbridge (2005) | 6.42 |
+| the flux of k with the roller on beaches that did not set it: the undertow of regular and random waves, and wave heights on a beach and over a submerged breakwater | Okayasu & Katayama (1992), Hansen & Svendsen (1979), Hieu & Tanimoto (2006) | 6.43 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -6643,7 +6644,8 @@ Haller's basin and tutorial 4 have the present default. The vegetation
 and breakwater tests of 6.20 and 6.35 (four, six and ten layers) ran with
 the default of their time, with the onset 0.6 and partly before the rule
 for arriving waves (6.27), and have not been run again; with the present
-default their onset would be 0.65, 0.76 and 1.0. The composite beach, the
+default their onset would be 0.65, 0.76 and 1.0 (6.43 has the breakwater
+with the present default, where no column then breaks). The composite beach, the
 conical island and the Monai valley use the earlier set by their scripts
 and are not affected.
 
@@ -6869,6 +6871,144 @@ other cases are unchanged. `validation/tk_kflux.py <dir>` builds the runs
 of this section, and `plot_tke.py` and `plot_undertow.py` draw the
 figures.
 
+### 6.43 The flux of k and the roller on other beaches: Okayasu & Katayama, Hansen & Svendsen and the submerged breakwater
+
+The set of 6.42 (the k–ω closure `kOmegaLF`, `kSurfaceFlux 0.05;
+rollerFlux 0.9; rollerStress 1; rollerMomentum 1;`) was found on Ting &
+Kirby's beach. Here it runs unchanged on three cases that did not set
+it. The undertow of regular and random waves on the 1/20 slope of Okayasu
+& Katayama (1992) tests it against velocities, and the wave heights of
+Hansen & Svendsen (1979) and of the submerged breakwater of Hieu &
+Tanimoto (2006) test whether it does harm where only heights were
+measured. On the beaches the closure runs have wall functions on a
+no-slip bed and no quadratic friction, as in 6.42. The script is
+`validation/kflux_beaches.py`.
+
+**Okayasu & Katayama (1992).** The flume, the waves and the measured
+profiles are those of 6.37, here with five layers and the present default
+breaking set (60 s of regular waves averaged from 30 s, 330 s of random
+waves averaged from 90 s). The table has the ratio of the mean model
+velocity at the measured points of each line to the measured mean, the
+same for all the points, and the rms difference of all the points. Its
+first row of each kind of wave is the best run of 6.37 (three layers,
+`verticalViscosity 0.01`, the roller with its momentum flux).
+
+| run | −4.0 m | −3.0 m | −2.4 m | −1.8 m | −1.2 m | −0.6 m | all points | rms [cm/s] |
+|---|---|---|---|---|---|---|---|---|
+| regular, three layers, set of 6.37 | 0.82 | 1.05 | 1.45 | 0.89 | 1.11 | 0.55 | 0.96 | 3.78 |
+| regular, closure alone | 0.95 | 1.42 | 1.78 | 0.52 | 0.43 | 0.23 | 0.77 | 5.75 |
+| regular, closure with the roller | 0.95 | 1.42 | 1.70 | 0.96 | 1.32 | 0.66 | 1.13 | 5.17 |
+| regular, **closure, roller and `kSurfaceFlux 0.05`** | 0.96 | 1.43 | 1.49 | 0.85 | 1.01 | 0.54 | 0.98 | 4.59 |
+| random, three layers, set of 6.37 | 0.98 | 1.03 | 1.40 | 1.14 | 1.03 | 1.13 | 1.11 | 1.79 |
+| random, closure alone | 1.10 | 1.13 | 1.35 | 0.89 | 0.64 | 0.78 | 0.89 | 1.66 |
+| random, closure with the roller | 1.10 | 1.07 | 1.44 | 1.17 | 1.05 | 1.28 | 1.17 | 2.19 |
+| random, **closure, roller and `kSurfaceFlux 0.05`** | 1.08 | 1.04 | 1.35 | 1.07 | 0.94 | 1.14 | 1.08 | 1.63 |
+
+![undertow of regular and random waves with the flux of k](doc/figures/okayasu1992_kflux.png)
+
+*Undertow of regular and random waves on the 1/20 slope of Okayasu and
+Katayama (1992): the best run of 6.37 with three layers, and five layers
+with the closure alone, with the roller, and with the roller and the flux
+of k. 10 cm/s is drawn as 0.3 m.*
+
+The flux of k did on this beach what it did on Ting & Kirby's. With the
+roller and without the flux the closure kept the roller's momentum near
+the surface and the return flow at the bed was too strong. The flux
+brought the rms difference from 5.17 to 4.59 cm/s with regular waves and
+from 2.19 to 1.63 cm/s with random waves, and the undertow of the inner
+lines at −1.8 and −1.2 m to 0.85 and 1.01 of the measured one (regular)
+and to 1.07 and 0.94 (random). With random waves the set gave the
+smallest difference of all the runs on this beach, 1.63 cm/s against
+1.79 cm/s for the best run of 6.37, with C as it was set on Ting &
+Kirby's beach. The closure alone came as close in rms (1.66 cm/s) but
+with 0.64 to 0.89 of the measured undertow on the three inner lines,
+where the set had 0.94 to 1.14.
+
+With regular waves the three-layer run of 6.37 stayed better, 3.78 cm/s
+against 4.59 cm/s. One part of the difference lies before the breaking
+point. At −3.0 m, 0.5 m before it, all three closure runs gave 1.42 times
+the measured mean (rms 2.1 cm/s, against 0.8 cm/s with three layers).
+Their return flow was strongest in the lower half of the depth (−5 cm/s),
+where the measured one is strongest under the troughs and falls to
+−0.6 cm/s at the bed, and no breaking option acts there. The other part
+is the line just after the breaking point at −2.4 m, 1.49 times the
+measured mean with the set, as with every run of 6.37 (1.45 to 1.70).
+The regular waves broke at −2.5 to −2.4 m (largest height 10.1 to
+10.6 cm, against 9.75 cm with three layers and the breaking point of the
+flume at −2.45 m). The random waves had H1/3 = 8.7 to 9.0 cm on the flat
+bed, 4 to 9% above the measured 8.28 cm, with the input of 6.37.
+
+**Hansen & Svendsen (1979)**, test 061071 with stream-function waves as
+in 6.38 (measured largest height 10.4 cm at 8.22 m; rms and mean
+difference of the height before 7 m and after 8.3 m):
+
+| run | largest H | seaward edge of breaking | rms before 7 m [cm] | rms after 8.3 m [cm] |
+|---|---|---|---|---|
+| 5 layers, default set | 10.4 cm at 7.90 m | 8.21–8.29 m | 0.31 (+0.16) | 0.55 (−0.14) |
+| 5 layers, closure alone | 10.6 cm at 8.10 m | 8.29–8.31 m | 0.30 (+0.16) | 0.49 (+0.00) |
+| 5 layers, **closure, roller and `kSurfaceFlux 0.05`** | 10.7 cm at 8.20 m | 8.25–8.29 m | 0.30 (+0.16) | 0.53 (−0.00) |
+| 10 layers, default set | 10.0 cm at 7.80 m | 8.13–8.47 m | 0.31 (+0.18) | 0.45 (−0.11) |
+| 10 layers, closure alone | 11.5 cm at 8.50 m | 8.53–8.55 m | 0.26 (+0.17) | 0.77 (+0.64) |
+| 10 layers, **closure, roller and `kSurfaceFlux 0.05`** | 11.5 cm at 8.40 m | 8.47–8.49 m | 0.26 (+0.15) | 0.58 (+0.50) |
+
+![wave heights with the flux of k](doc/figures/kflux_hansen_svendsen.png)
+
+*Wave height on Hansen & Svendsen's beach with five and ten layers: the
+default set, the k–ω closure alone, and the closure with the roller and
+the flux of k.*
+
+With five layers the set did no harm. The heights after 8.3 m were within
+0.53 cm rms of the measured ones (0.55 cm with the default set) and the
+largest height came at 8.20 m, 0.02 m from the measured place. With ten
+layers the closure delayed breaking on this beach. The waves grew to
+11.5 cm, 1.1 cm above the measured largest height, and broke 0.2 to 0.3 m
+after the measured point, so the heights after 8.3 m were 0.5 to 0.6 cm
+too large. The flux of k and the roller took a quarter of that error back
+(0.77 to 0.58 cm rms), and the default set without the closure stayed
+closer (0.45 cm). The late breaking belongs to the closure with ten
+layers, which on Ting & Kirby's beach moved the breaking point the other
+way (6.32).
+
+**The submerged breakwater** (6.35; the closure with the turbulence of
+the pores, slip bed as there):
+
+| run | rms of H/H_i (mean) | H/H_i behind | mean rms at the six gauges [mm] |
+|---|---|---|---|
+| measured | | 0.752 | |
+| default set, 10 layers | 0.076 (+0.011) | 0.680 | 17.5 |
+| closure, 10 layers | 0.076 (+0.010) | 0.678 | 17.5 |
+| closure, roller and `kSurfaceFlux 0.05`, 10 layers | 0.076 (+0.010) | 0.678 | 17.5 |
+| default set, 5 layers | 0.090 (−0.040) | 0.572 | 17.8 |
+| closure, 5 layers | 0.090 (−0.040) | 0.571 | 17.8 |
+| closure, roller and `kSurfaceFlux 0.05`, 5 layers | 0.090 (−0.040) | 0.571 | 17.8 |
+| `persistence crest`, onset 0.6, 10 layers (6.35) | 0.054 (−0.020) | 0.646 | 17.5 |
+| the same with the closure | 0.054 (−0.020) | 0.644 | 17.5 |
+| the same with the closure, roller and `kSurfaceFlux 0.05` | 0.054 (−0.020) | 0.645 | 17.5 |
+
+The breakwater does not test the set. With the present default no column
+met the onset on the crest, with ten layers (onset 1.0, 6.38) or with
+five (0.7), so the default run with ten layers equals the run without a
+breaking model of 6.35 (0.076, 0.680), and the roller and the flux of k,
+which act in breaking columns only, changed nothing. With five layers the
+waves lost height without a breaking column (0.57 H_i behind). With
+SWASH's rule and the onset 0.6, the best set of 6.35, columns broke in
+174 of the 10 000 time steps and over 0.12 m of the flume, and the
+closure, the roller and the flux of k changed the height behind by
+0.002 H_i or less.
+
+**What the three cases say.** The flux of k with the roller carried over
+to a second beach without retuning. It improved the undertow of regular
+and random waves against the closure with the roller alone, and with
+random waves it gave the best undertow of all the runs. Three limits
+remain. With regular waves the three-layer set of 6.37 with a constant
+vertical viscosity is still 0.8 cm/s closer. With ten layers the closure
+delays breaking on Hansen & Svendsen's beach and the heights of the surf
+zone are 0.13 cm rms further from the measured ones than with the default
+set. The undertow before the breaking point, which with five layers and
+the closure is 1.4 times the measured one at −3.0 m, is outside the reach
+of any breaking option. Only one random record was run (seed 1),
+and the turbulence itself was not measured on these beaches.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -6957,9 +7097,13 @@ figures.
   the measured one from 7.9 m on and twice it at 7.3 m, and the undertow
   then needs the mass flux and the stress of the roller (6.42); the
   shares (0.1 with the closure alone, 0.05 with the roller) were set on
-  that beach alone. The closure does not replace the
-  breaking eddy viscosity, and with it the waves break 0.2 to 0.5 m early
-  (6.7, 6.31, 6.32, 6.42).
+  that beach alone. On the 1/20 slope of Okayasu & Katayama the set with
+  the roller gave the best undertow of random waves (1.63 cm/s rms) but
+  not of regular waves, where three layers with a constant vertical
+  viscosity stay 0.8 cm/s closer (6.43). The closure does not replace the
+  breaking eddy viscosity. With it the waves break 0.2 to 0.5 m early on
+  Ting & Kirby's beach and, with ten layers, 0.2 to 0.3 m late on Hansen
+  & Svendsen's (6.7, 6.31, 6.32, 6.42, 6.43).
 - **Longshore current** (test 4.7) has been run on a grid three to four
   times coarser alongshore than Ma et al.'s. There both NHFOAM and NHWAVE
   give two thirds of the measured current, at about the right place
@@ -7121,10 +7265,12 @@ Next:
    Kirby's beach and with regular and random waves on a 1/20 slope (6.36,
    6.37), and that of the inner surf zone (6.32–6.36), neither of which
    the turbulence through the surface of the fronts removes (6.42), with
-   the roller on Hansen & Svendsen's beach; the flux of k
-   (`kSurfaceFlux`) on other beaches and with random waves, and a surface
-   condition for ω under the fronts that keeps the turbulence of the first
-   metre after breaking from running ahead of the measured one (6.42); the energy the flume waves lose before
+   the roller on Hansen & Svendsen's beach; a surface condition for ω
+   under the fronts that keeps the turbulence of the first metre after
+   breaking from running ahead of the measured one (6.42); the late
+   breaking of the k–ω closure with ten layers on Hansen & Svendsen's
+   beach and its undertow before the breaking point, 1.4 times the
+   measured one on Okayasu & Katayama's slope (6.43); the energy the flume waves lose before
    they break, which leaves the crests of five and ten layers 1.5 to
    2.5 cm high before the breaking point on Ting & Kirby's beach (6.38),
    and the onset of more than ten layers; the front that stays non-hydrostatic

@@ -195,7 +195,10 @@ def gauges(case):
     t, v = ci.read_nhfoam_gauges(case)
     root = os.path.join(case, "postProcessing", "gauges")
     fn = os.path.join(root, sorted(os.listdir(root), key=float)[0], "eta.dat")
-    pos = {l.split()[1]: float(l.split("(")[1].split()[0]) for l in open(fn) if l.startswith("# G")}
+    if not os.path.exists(fn):
+        fn += ".gz"
+    with ci.open_text(fn) as fh:
+        pos = {l.split()[1]: float(l.split("(")[1].split()[0]) for l in fh if l.startswith("# G")}
     names = sorted(pos, key=pos.get)
     return t, np.array([pos[n] for n in names]), np.array([v[n] for n in names])
 
