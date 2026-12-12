@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The runs of README 6.42 on the measured bed of Ting & Kirby's beach: the
+"""The runs of README 6.42 and 6.44 on the measured bed of Ting & Kirby's beach: the
 k-omega closure kOmegaLF alone, with the flux of k through the surface of
 the breaking fronts (kSurfaceFlux C), with the surface without tangential
 stress (nhStressFreeVelocity), with the mass flux, the stress and the
@@ -36,15 +36,31 @@ RUNS = {
     "kf10rfrsrm": (0.1, "flux, stress and momentum", False),
     "kf05rfrsrm": (0.05, "flux, stress and momentum", False),
 }
+# 6.44: the set with the length scale at the surface (kSurfaceLength L), and
+# the closure alone and the set on a slip bed with the quadratic friction
+# run: (C, roller, stress free, L, slip bed)
+RUNS2 = {
+    "c05_l01": (0.05, "flux, stress and momentum", False, 0.1, False),
+    "c05_l03": (0.05, "flux, stress and momentum", False, 0.3, False),
+    "c05_l10": (0.05, "flux, stress and momentum", False, 1.0, False),
+    "c05_l30": (0.05, "flux, stress and momentum", False, 3.0, False),
+    "c05_l100": (0.05, "flux, stress and momentum", False, 10.0, False),
+    "kw_slip": (0, None, False, 0, True),
+    "c05_slip": (0.05, "flux, stress and momentum", False, 0, True),
+}
+LAYERS2 = {5: list(RUNS2), 10: ["c05_slip"]}
 LAYERS = {5: list(RUNS),
           10: ["base", "sf", "kf10", "rf", "rfrs", "kf10rfrs", "rfrsrm",
                "kf10rfrsrm", "kf05rfrsrm"]}
 
 
-def build(case, nz, C=0.0, roller=None, stress_free=False):
+def build(case, nz, C=0.0, roller=None, stress_free=False, length=0.0,
+          slip=False):
     extra = ""
     if C > 0:
         extra += f"\n    kSurfaceFlux {C:g};"
+    if length > 0:
+        extra += f"\n    kSurfaceLength {length:g};"
     if roller:
         extra += "\n    rollerFlux  0.9;"
     if roller and "stress" in roller:
@@ -52,7 +68,9 @@ def build(case, nz, C=0.0, roller=None, stress_free=False):
     if roller and "momentum" in roller:
         extra += "\n    rollerMomentum 1;"
     wetdry.tingkirby(case, nz=nz, nPeriods=30, brk_model="hybrid",
-                     brk_defaults=True, alpha=None, Cd=0, rans={},
+                     brk_defaults=True, alpha=None,
+                     Cd=0.006 if slip else 0,
+                     rans=dict(noslip_bottom=False) if slip else {},
                      averaging=40, avg_fields=["k", "nut"],
                      stress_free=stress_free, brk_extra=extra)
 
@@ -65,6 +83,11 @@ def main(argv):
         for name in names:
             case = os.path.join(top, f"L{nz}_{name}")
             build(case, nz, *RUNS[name])
+            cases.append(os.path.basename(case))
+    for nz, names in LAYERS2.items():
+        for name in names:
+            case = os.path.join(top, f"L{nz}_{name}")
+            build(case, nz, *RUNS2[name])
             cases.append(os.path.basename(case))
     with open(os.path.join(top, "Allrun"), "w") as f:
         f.write("#!/bin/sh\ncd \"${0%/*}\" || exit 1\nfor c in "

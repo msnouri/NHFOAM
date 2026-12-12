@@ -42,7 +42,10 @@ Description
     If the mesh holds a volScalarField kBreakingSource [m2/s3], written by
     NHFOAM with the breaking option kSurfaceFlux, it is added to the k
     equation as a source: the turbulence that breaking fronts bring to the
-    water through the surface.  Without that field the model is unchanged.
+    water through the surface.  If it holds omegaBreakingSurface [1/s]
+    (the option kSurfaceLength), omega is not left below that field where
+    it is positive: the length scale of the turbulence at the surface of
+    the fronts.  Without those fields the model is unchanged.
 
     Default coefficients
         kOmegaLFCoeffs

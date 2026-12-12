@@ -870,6 +870,30 @@ if (brkKFluxOn && turbulence->type() != "kOmegaLF")
         << "kSurfaceFlux needs the turbulence model kOmegaLF, not "
         << turbulence->type() << exit(FatalIOError);
 }
+// kSurfaceLength: the length scale of the turbulence at the surface of a
+// breaking front, z0 = L a with a the rise of the surface since the last
+// trough (Feddersen & Trowbridge 2005 set z0 as a share of the wave
+// height).  In the surface cell of the columns that take the flux of k,
+// omega is not left below
+//     sqrt(k)/(Cmu^(1/4) kappa (z0 + dz/2)),
+// the omega of a mixing length kappa (z0 + z') at the centre of the cell,
+// dz/2 below the surface (the field omegaBreakingSurface, read by
+// kOmegaLF).  0: omega is free (README 6.44).
+const scalar brkKLength
+(
+    breakingDict.getOrDefault<scalar>("kSurfaceLength", 0)
+);
+if (brkKLength < 0)
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "kSurfaceLength must not be negative" << exit(FatalIOError);
+}
+if (brkKLength > 0 && !brkKFluxOn)
+{
+    FatalIOErrorInFunction(breakingDict)
+        << "kSurfaceLength needs kSurfaceFlux" << exit(FatalIOError);
+}
+const bool brkKLengthOn(brkKFluxOn && brkKLength > 0);
 // All of them grow with the age of the breaking front (updateBreaking.H)
 const bool brkFrontAgeOn
 (
@@ -957,6 +981,11 @@ if (breakingOn)
     {
         Info<< ", turbulence through the surface " << brkKFlux
             << " x the bore's loss grown over " << brkTstar << " sqrt(D/g)";
+        if (brkKLengthOn)
+        {
+            Info<< ", with the length scale " << brkKLength
+                << " x the rise at the surface";
+        }
     }
     Info<< nl << endl;
 }
@@ -1106,6 +1135,30 @@ if (brkKFluxOn)
             ),
             mesh,
             dimensionedScalar("zero", sqr(dimVelocity)/dimTime, 0),
+            zeroGradientFvPatchScalarField::typeName
+        )
+    );
+}
+
+// Lower bound of omega in the surface cells of the breaking fronts
+// (kSurfaceLength), registered only when it is on
+autoPtr<volScalarField> omegaBreakingSurfacePtr;
+if (brkKLengthOn)
+{
+    omegaBreakingSurfacePtr.reset
+    (
+        new volScalarField
+        (
+            IOobject
+            (
+                "omegaBreakingSurface",
+                runTime.timeName(),
+                mesh,
+                IOobject::NO_READ,
+                IOobject::NO_WRITE
+            ),
+            mesh,
+            dimensionedScalar("zero", dimless/dimTime, 0),
             zeroGradientFvPatchScalarField::typeName
         )
     );

@@ -366,6 +366,39 @@ void kOmegaLF<BasicTurbulenceModel>::correct()
     omegaEqn.ref().relax();
     fvOptions.constrain(omegaEqn.ref());
     omegaEqn.ref().boundaryManipulate(omega_.boundaryFieldRef());
+
+    // Length scale of the turbulence at the surface of the breaking fronts
+    // (NHFOAM, breaking { kSurfaceLength ...; }): omega is not left below
+    // the given value in the surface cells of the fronts
+    if
+    (
+        this->mesh_.template foundObject<volScalarField>
+        (
+            "omegaBreakingSurface"
+        )
+    )
+    {
+        const volScalarField& omegaS =
+            this->mesh_.template lookupObject<volScalarField>
+            (
+                "omegaBreakingSurface"
+            );
+        DynamicList<label> cells;
+        DynamicList<scalar> values;
+        forAll(omegaS, celli)
+        {
+            if (omegaS[celli] > omega_[celli])
+            {
+                cells.append(celli);
+                values.append(omegaS[celli]);
+            }
+        }
+        if (cells.size())
+        {
+            omegaEqn.ref().setValues(cells, values);
+        }
+    }
+
     solve(omegaEqn);
     fvOptions.correct(omega_);
     bound(omega_, this->omegaMin_);

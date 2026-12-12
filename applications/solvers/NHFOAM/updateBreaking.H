@@ -68,6 +68,10 @@
     {
         kBreakingSourcePtr().primitiveFieldRef() = 0;
     }
+    if (brkKLengthOn)
+    {
+        omegaBreakingSurfacePtr().primitiveFieldRef() = 0;
+    }
 
     // Columns that started to break in this step: by the onset itself,
     // and by joining a breaking neighbour (for the log)
@@ -991,6 +995,19 @@
                     kBreakingSourcePtr().primitiveFieldRef()[cs] =
                         frontGrowth(coli)*brkKFlux*0.75*gMag*sqr(a)
                        *etaT[coli]/Dc[coli]*colA[coli]/Vc[cs];
+                    if (brkKLengthOn)
+                    {
+                        // omega of the mixing length kappa (L a + dz/2),
+                        // with Cmu^(1/4) kappa = 0.5477 x 0.41
+                        const scalar kc =
+                            mesh.lookupObject<volScalarField>("k")[cs];
+                        omegaBreakingSurfacePtr().primitiveFieldRef()[cs] =
+                            Foam::sqrt(max(kc, scalar(0)))
+                           /(
+                                0.5477*0.41
+                               *(brkKLength*a + 0.5*Vc[cs]/colA[coli])
+                            );
+                    }
                 }
                 if (brkRollerFluxOn)
                 {

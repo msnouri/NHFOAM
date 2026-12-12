@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The runs of README 6.43: the k-omega closure kOmegaLF with the turbulence
+"""The runs of README 6.43 and 6.44: the k-omega closure kOmegaLF with the turbulence
 through the surface of the breaking fronts (kSurfaceFlux 0.05) and the mass
 flux, the stress and the momentum flux of the roller (rollerFlux 0.9;
 rollerStress 1; rollerMomentum 1;), the set of 6.42, on the beaches that
@@ -16,6 +16,8 @@ did not set it:
          kw    the closure alone
          kwr   the closure with the roller
          kwrk  the closure with the roller and the flux of k
+         kwslip, kwrkslip  kw and kwrk on a slip bed with the quadratic
+               friction of the case, in place of the no-slip bed (6.44)
 
 All closure runs on the beaches have wall functions on a no-slip bed and no
 quadratic friction, as in 6.42.  The logs keep the lines that the
@@ -24,7 +26,7 @@ summaries read.
 usage: kflux_beaches.py build <dir>
        kflux_beaches.py hs <lab.txt> <dir>           (table of heights)
        kflux_beaches.py bw <dir>                     (table of the breakwater)
-       kflux_beaches.py plot <lab.txt> <dir> <out.png>
+       kflux_beaches.py plot <lab.txt> <dir> <out.png> [slip]
     lab.txt: ht_setup_061071.txt of Hansen & Svendsen's test (x, H, setup)
 """
 import os
@@ -51,6 +53,7 @@ NHFOAM 2>&1 | grep -E '^(Time = |Breaking columns:|End)|FATAL' > log.NHFOAM
 touch done
 """
 HS_T = 1.667
+HS_RUNS = ("def", "kw", "kwslip", "kwrk", "kwrkslip")
 
 
 def build(top):
@@ -63,13 +66,25 @@ def build(top):
                      rans={})
             mc.allrun(case, ALLRUN)
             cases.append(case)
+    # 6.44: five layers without the closure, and the closure on a slip bed
+    # with the quadratic friction
+    case = os.path.join(top, "ok_reg_def5")
+    ok.build(case, wave="regular", roller="def", nz=5, brk=BRK["def"])
+    mc.allrun(case, ALLRUN)
+    cases.append(case)
+    for wave, run in (("regular", "kw"), ("regular", "kwrk"), ("random", "kwrk")):
+        case = os.path.join(top, f"ok_{wave[:3]}_{run}slip")
+        ok.build(case, wave=wave, roller=run + "slip", nz=5, brk=BRK[run],
+                 rans=dict(noslip_bottom=False))
+        mc.allrun(case, ALLRUN)
+        cases.append(case)
     for nz in (5, 10):
-        for run in ("def", "kw", "kwrk"):
+        for run in HS_RUNS:
             case = os.path.join(top, f"hs_L{nz}_{run}")
             mc.hansen_svendsen_case(case, nLayers=nz, theory="streamFunction",
-                                    brk_text=BRK[run])
+                                    brk_text=BRK[run.replace("slip", "")])
             if run != "def":
-                mc.rans_files(case)
+                mc.rans_files(case, noslip_bottom=not run.endswith("slip"))
             mc.allrun(case, ALLRUN)
             cases.append(case)
     names = bw_variants()
@@ -147,7 +162,7 @@ def hs_table(labfile, top):
     lx, lH = lab[:, 0], lab[:, 1]
     pre, post = lx < 7.0, lx > 8.3
     for nz in (5, 10):
-        for run in ("def", "kw", "kwrk"):
+        for run in HS_RUNS:
             case = os.path.join(top, f"hs_L{nz}_{run}")
             if not os.path.exists(os.path.join(case, "done")):
                 continue
@@ -162,7 +177,7 @@ def hs_table(labfile, top):
                   f"({100 * d[post].mean():+.2f}) cm")
 
 
-def plot(labfile, top, out):
+def plot(labfile, top, out, slip=False):
     """wave heights on Hansen & Svendsen's beach with five and ten layers"""
     from latex_style import use_latex, save
     tex = use_latex()
@@ -172,6 +187,11 @@ def plot(labfile, top, out):
     sty = {"def": ("0.35", "-", "default set"),
            "kw": ("C0", "--", f"{kw} closure alone"),
            "kwrk": ("C3", "-", f"{kw}, roller, flux of $k$")}
+    if slip:
+        sty = {"def": ("0.35", "-", "default set"),
+               "kwrk": ("C3", "--", "set, no-slip bed"),
+               "kwslip": ("C0", "-.", f"{kw} closure alone, slip bed"),
+               "kwrkslip": ("C2", "-", "set, slip bed")}
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 3.0), sharey=True)
     for ax, nz in zip(axs, (5, 10)):
         ax.plot(lab[:, 0], 100 * lab[:, 1], "ko", mfc="none", ms=3.5,
@@ -203,6 +223,6 @@ if __name__ == "__main__":
     elif sys.argv[1] == "bw":
         bw_table(sys.argv[2])
     elif sys.argv[1] == "plot":
-        plot(sys.argv[2], sys.argv[3], sys.argv[4])
+        plot(sys.argv[2], sys.argv[3], sys.argv[4], slip="slip" in sys.argv[5:])
     else:
         sys.exit(__doc__)

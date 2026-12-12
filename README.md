@@ -284,7 +284,9 @@ treatments act in the breaking columns (`model HFA`, `eddyViscosity` or
   front as it is. Over the passage of a bore of height H the flux adds up
   to C g H³/(4D) per unit area and density, the share C of the energy the
   bore dissipates, as in the surface flux of k of Feddersen & Trowbridge
-  (2005).
+  (2005). `kSurfaceLength L` keeps ω of those cells at or above
+  √k/(C_μ^¼ κ (L a + Δz/2)), a length scale of the turbulence at the
+  surface (6.44).
   With `viscosity depth`, the default, the eddy viscosity is the one that
   SWASH's `BREAK` command adds in its breaking points instead: a mixing
   length equal to the depth,
@@ -640,6 +642,9 @@ breaking
                              //   fronts lose enters their surface cells
                              //   as k (kOmegaLF only; 0.1, or 0.05
                              //   with the roller; 6.42)
+    kSurfaceLength 0;        // L: with kSurfaceFlux, omega of those cells
+                             //   not below that of the mixing length
+                             //   kappa (L a + dz/2); 0: omega free (6.44)
     hydrostaticFactor 1000;  // extra vertical coupling in HFA columns
 }
 
@@ -2236,6 +2241,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the Petten foreshore, the longshore current and the basin with rip channels again with the present default breaking set | Van Gent & Doorn (2000) through Zijlema et al. (2011), Visser (1991), Haller et al. (2002) | 6.41 |
 | turbulence through the surface of the breaking fronts and a surface without tangential stress, with the k–ω closure: the turbulent kinetic energy and the undertow with five and ten layers | Ting & Kirby (1994); Derakhti et al. (2016a, b), Feddersen & Trowbridge (2005) | 6.42 |
 | the flux of k with the roller on beaches that did not set it: the undertow of regular and random waves, and wave heights on a beach and over a submerged breakwater | Okayasu & Katayama (1992), Hansen & Svendsen (1979), Hieu & Tanimoto (2006) | 6.43 |
+| a length scale of the turbulence at the surface of the fronts, and the k–ω closure on a slip bed with quadratic friction in place of the no-slip bed | Ting & Kirby (1994), Hansen & Svendsen (1979), Okayasu & Katayama (1992); Feddersen & Trowbridge (2005) | 6.44 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -7009,6 +7015,163 @@ the closure is 1.4 times the measured one at −3.0 m, is outside the reach
 of any breaking option. Only one random record was run (seed 1),
 and the turbulence itself was not measured on these beaches.
 
+### 6.44 A length scale at the surface of the fronts, and the bed under the closure
+
+Three things were left open by 6.42 and 6.43: the turbulence of the first
+metre after breaking, which runs ahead of the measured one, the late
+breaking of the k–ω closure with ten layers on Hansen & Svendsen's beach,
+and its undertow before the breaking point on Okayasu & Katayama's slope.
+A surface condition for ω was tried for the first. The other two turned
+out to come from the bed.
+
+**A length scale at the surface** (`kSurfaceLength L`, with
+`kSurfaceFlux`). The flux of k of 6.42 leaves ω free at the surface, so
+the closure chooses the length scale of the turbulence it lets in.
+Feddersen & Trowbridge (2005) set a roughness length z₀ of the surface as
+a share of the wave height. With `kSurfaceLength L` the surface cell of
+the columns that take the flux of k keeps
+
+    ω ≥ √k / (C_μ^¼ κ (L a + Δz/2)),
+
+the ω of a mixing length κ (z₀ + z′) with z₀ = L a, a the rise of the
+surface since the last trough, at the centre of the cell Δz/2 below the
+surface. The default 0 leaves ω free.
+
+On Ting & Kirby's beach (five layers, the closure with `kSurfaceFlux
+0.05` and the roller with its momentum flux, the columns of the table of
+6.42):
+
+| L | undertow | rms | mean | (k/gh)^½ at 7.28 / 7.88 / 9.72 m | ν_t at 7.28 / 8.49 m | H after 7 m |
+|---|---|---|---|---|---|---|
+| lab | 1 | | | 0.038 / 0.065 / 0.065 | | |
+| ω free (6.42) | 1.07 | 0.026 | +0.011 | 0.062 / 0.078 / 0.054 | 8.3 / 11.0 | 0.60 (−0.51) |
+| 10 | 1.07 | 0.026 | +0.011 | 0.062 / 0.078 / 0.054 | 8.3 / 11.0 | 0.60 (−0.51) |
+| 3 | 1.23 | 0.028 | +0.007 | 0.055 / 0.069 / 0.050 | 6.2 / 7.1 | 0.57 (−0.48) |
+| 1 | 1.50 | 0.035 | +0.002 | 0.050 / 0.063 / 0.046 | 3.8 / 4.5 | 0.53 (−0.44) |
+| 0.3 | 1.67 | 0.042 | −0.003 | 0.048 / 0.060 / 0.044 | 2.9 / 3.5 | 0.51 (−0.42) |
+| 0.1 | 1.75 | 0.046 | −0.005 | 0.047 / 0.059 / 0.044 | 2.5 / 3.2 | 0.51 (−0.41) |
+| the roller without the flux of k (6.42) | 1.50 | 0.037 | +0.002 | 0.045 / 0.062 / 0.046 | 2.6 / 5.7 | 0.49 (−0.39) |
+
+The condition does what it should to the turbulence and takes the
+undertow back. With z₀ of 0.1 to 1 times the rise, the range of Feddersen
+& Trowbridge, the turbulence at 7.28 m fell from 1.6 to 1.2 to 1.3 times
+the measured one, but the eddy viscosity fell to 2.5 to 4.5·10⁻³ h√(gh),
+the strongest undertow rose to 1.5 to 1.75 times the measured one and the
+rms difference to 0.035 to 0.046 √(gh), the run of the roller without the
+flux of k or worse. The gain of 6.42 came from an eddy viscosity of about
+10⁻² h√(gh) under the fronts, which needs a length scale of the order of
+the depth, and a length scale tied to the roller's height does not give
+it with this closure. L = 3 is a middle (1.45 times the measured
+turbulence at 7.28 m, rms 0.028 √(gh), strongest undertow 1.23), L = 10
+changes nothing, and no value lowered the turbulence of the first metre
+without giving up part of the undertow. The option stays in the solver,
+off by default.
+
+**The bed under the closure.** The closure runs of 6.31, 6.32, 6.42 and
+6.43 had wall functions on a no-slip bed and no quadratic friction. With
+the bottom layer 2 to 4 cm thick, a slip bed with the quadratic friction
+(Cd = 0.006 on Ting & Kirby's and Okayasu & Katayama's beaches, none on
+Hansen & Svendsen's as in its default run) and the wall functions for k
+and ω kept gave on Ting & Kirby's beach:
+
+| run | undertow | rms | mean | (k/gh)^½ at 7.28 / 7.88 / 9.72 m | edge | H after 7 m |
+|---|---|---|---|---|---|---|
+| lab | 1 | | | 0.038 / 0.065 / 0.065 | 6.40 m | |
+| closure alone, no-slip bed (6.42), 5 layers | 1.03 | 0.037 | +0.022 | 0.032 / 0.027 / 0.015 | 5.97–6.02 m | 0.54 (−0.45) |
+| closure alone, slip bed, 5 layers | 1.18 | 0.040 | +0.014 | 0.036 / 0.027 / 0.009 | 6.25–6.42 m | 0.34 (−0.10) |
+| set of 6.42, no-slip bed, 5 layers | 1.07 | 0.026 | +0.011 | 0.062 / 0.078 / 0.054 | 5.92–6.02 m | 0.60 (−0.51) |
+| **set of 6.42, slip bed, 5 layers** | 1.07 | 0.025 | +0.009 | 0.056 / 0.077 / 0.054 | 6.10–6.20 m | 0.48 (−0.36) |
+| set of 6.42, no-slip bed, 10 layers | 1.04 | 0.026 | +0.011 | 0.056 / 0.082 / 0.061 | 6.10–6.17 m | 0.54 (−0.43) |
+| **set of 6.42, slip bed, 10 layers** | 1.01 | 0.026 | +0.011 | 0.055 / 0.081 / 0.061 | 6.12–6.17 m | 0.52 (−0.41) |
+
+on Hansen & Svendsen's beach (the columns of 6.43):
+
+| run | largest H | seaward edge of breaking | rms before 7 m [cm] | rms after 8.3 m [cm] |
+|---|---|---|---|---|
+| 5 layers, default set | 10.4 cm at 7.90 m | 8.21–8.29 m | 0.31 (+0.16) | 0.55 (−0.14) |
+| 5 layers, closure alone, no-slip bed | 10.6 cm at 8.10 m | 8.29–8.31 m | 0.30 (+0.16) | 0.49 (+0.00) |
+| 5 layers, closure alone, slip bed | 10.6 cm at 8.20 m | 8.21–8.25 m | 0.31 (+0.16) | 0.54 (−0.15) |
+| 5 layers, set, no-slip bed | 10.7 cm at 8.20 m | 8.25–8.29 m | 0.30 (+0.16) | 0.53 (−0.00) |
+| 5 layers, **set, slip bed** | 11.4 cm at 8.20 m | 8.21 m | 0.32 (+0.16) | 0.56 (−0.15) |
+| 10 layers, default set | 10.0 cm at 7.80 m | 8.13–8.47 m | 0.31 (+0.18) | 0.45 (−0.11) |
+| 10 layers, closure alone, no-slip bed | 11.5 cm at 8.50 m | 8.53–8.55 m | 0.26 (+0.17) | 0.77 (+0.64) |
+| 10 layers, closure alone, slip bed | 11.3 cm at 8.30 m | 8.37–8.41 m | 0.31 (+0.18) | 0.30 (+0.12) |
+| 10 layers, set, no-slip bed | 11.5 cm at 8.40 m | 8.47–8.49 m | 0.26 (+0.15) | 0.58 (+0.50) |
+| 10 layers, **set, slip bed** | 11.6 cm at 8.30 m | 8.39–8.41 m | 0.32 (+0.18) | 0.39 (+0.26) |
+
+and on Okayasu & Katayama's slope (five layers, the columns of 6.43):
+
+| run | −4.0 m | −3.0 m | −2.4 m | −1.8 m | −1.2 m | −0.6 m | all points | rms [cm/s] |
+|---|---|---|---|---|---|---|---|---|
+| regular, three layers, set of 6.37 | 0.82 | 1.05 | 1.45 | 0.89 | 1.11 | 0.55 | 0.96 | 3.78 |
+| regular, default set without the closure | 0.95 | 1.21 | 0.91 | 1.06 | 1.88 | 0.37 | 1.03 | 5.18 |
+| regular, closure alone, no-slip bed | 0.95 | 1.42 | 1.78 | 0.52 | 0.43 | 0.23 | 0.77 | 5.75 |
+| regular, closure alone, slip bed | 0.94 | 1.16 | 1.26 | 0.57 | 0.42 | 0.21 | 0.66 | 4.54 |
+| regular, set, no-slip bed | 0.96 | 1.43 | 1.49 | 0.85 | 1.01 | 0.54 | 0.98 | 4.59 |
+| regular, **set, slip bed** | 0.91 | 1.16 | 1.37 | 0.85 | 1.03 | 0.55 | 0.94 | 3.76 |
+| random, three layers, set of 6.37 | 0.98 | 1.03 | 1.40 | 1.14 | 1.03 | 1.13 | 1.11 | 1.79 |
+| random, set, no-slip bed | 1.08 | 1.04 | 1.35 | 1.07 | 0.94 | 1.14 | 1.08 | 1.63 |
+| random, **set, slip bed** | 1.08 | 1.04 | 1.35 | 1.07 | 0.94 | 1.11 | 1.07 | 1.55 |
+
+![undertow with the closure on a slip bed](doc/figures/okayasu1992_bed.png)
+
+*Undertow on the 1/20 slope of Okayasu and Katayama (1992): the best run
+of 6.37 with three layers, and five layers with the set of 6.42 on a
+no-slip bed and on a slip bed with the quadratic friction. 10 cm/s is
+drawn as 0.3 m.*
+
+![wave heights with the closure on a slip bed](doc/figures/kflux_bed_hansen_svendsen.png)
+
+*Wave height on Hansen & Svendsen's beach with five and ten layers: the
+default set, the set of 6.42 on a no-slip bed, and the closure alone and
+the set on a slip bed.*
+
+The two open items of 6.43 came from the no-slip bed. On Hansen &
+Svendsen's beach with ten layers the waves of the closure on a slip bed
+had their largest height at 8.30 m (8.40 to 8.50 m with the no-slip bed,
+measured 8.22 m), and the heights after 8.3 m were within 0.30 cm rms of
+the measured ones with the closure alone and 0.39 cm with the set, from
+0.77 and 0.58 cm, and closer than the default set without the closure
+(0.45 cm). On Okayasu & Katayama's slope the undertow 0.5 m before the
+breaking point fell from 1.42 to 1.16 times the measured mean, next to
+1.21 with five layers and no closure. With the no-slip bed the bottom
+cell there carried −4.0 cm/s and with the slip bed −1.9 cm/s, where the
+lowest measured point, 0.7 cm above the bed, has −0.6 cm/s. With the slip
+bed the set gave 3.76 cm/s rms with regular waves, as close as the
+three-layer run of 6.37 (3.78 cm/s), and 1.55 cm/s with random waves
+(1.63 cm/s with the no-slip bed, 1.79 cm/s in 6.37), the smallest
+difference of all the runs for each kind of wave.
+
+On Ting & Kirby's beach with five layers the slip bed moved the edge of
+breaking shoreward, from 5.97–6.02 m to 6.25–6.42 m with the closure
+alone and from 5.92–6.02 m to 6.10–6.20 m with the set (measured 6.40 m).
+The heights after 7 m came from 0.54 to 0.34 cm rms and from 0.60 to
+0.48 cm, and the undertow of the set stayed where it was (0.025 √(gh)
+rms, strongest undertow 1.07 of the measured one). With ten layers the
+set changed little (edge 6.12–6.17 m, heights 0.52 cm, undertow
+0.026 √(gh)). So the early breaking of the closure with five layers
+(6.31) belonged to the no-slip bed too.
+
+Why the wall functions on a no-slip bed do this with bottom cells 2 to
+4 cm thick was not examined. The bed shear stress itself was not
+compared, and a case that needs it (sediment) should check it before
+taking the slip bed.
+
+**Where this leaves the three items.** The turbulence of the first metre
+after breaking is still 1.5 times the measured one at 7.28 m, and the
+surface condition for ω lowers it only at the cost of the undertow. The
+late breaking with ten layers and the undertow before breaking are
+largely gone with the slip bed. What stays is the largest height of the
+closure on Hansen & Svendsen's beach, 0.9 to 1.2 cm above the measured
+10.4 cm, the line just after the breaking point (1.37 times the measured
+undertow on Okayasu & Katayama's slope with regular waves, 1.41 at 6.67 m
+on Ting & Kirby's beach) and the inner surf zone of Ting & Kirby's beach
+(half the measured undertow from 8.49 m on). The closure runs of the
+flumes should use the slip bed with the quadratic friction when the
+bottom cells are centimetres thick. `validation/tk_kflux.py` and
+`validation/kflux_beaches.py` build the runs of this section, and the
+regression case `tkk` now has `kSurfaceLength 3` as well.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -7101,9 +7264,14 @@ and the turbulence itself was not measured on these beaches.
   the roller gave the best undertow of random waves (1.63 cm/s rms) but
   not of regular waves, where three layers with a constant vertical
   viscosity stay 0.8 cm/s closer (6.43). The closure does not replace the
-  breaking eddy viscosity. With it the waves break 0.2 to 0.5 m early on
-  Ting & Kirby's beach and, with ten layers, 0.2 to 0.3 m late on Hansen
-  & Svendsen's (6.7, 6.31, 6.32, 6.42, 6.43).
+  breaking eddy viscosity. With wall functions on a no-slip bed and bottom
+  cells 2 to 4 cm thick the waves break 0.2 to 0.5 m early on Ting &
+  Kirby's beach and, with ten layers, 0.2 to 0.3 m late on Hansen &
+  Svendsen's, and the undertow before breaking is too strong at the bed.
+  A slip bed with the quadratic friction removes most of this and brings
+  the undertow of regular waves on Okayasu & Katayama's slope to
+  3.76 cm/s and of random waves to 1.55 cm/s; the bed shear stress of
+  that choice was not checked (6.7, 6.31, 6.32, 6.42–6.44).
 - **Longshore current** (test 4.7) has been run on a grid three to four
   times coarser alongshore than Ma et al.'s. There both NHFOAM and NHWAVE
   give two thirds of the measured current, at about the right place
@@ -7265,12 +7433,11 @@ Next:
    Kirby's beach and with regular and random waves on a 1/20 slope (6.36,
    6.37), and that of the inner surf zone (6.32–6.36), neither of which
    the turbulence through the surface of the fronts removes (6.42), with
-   the roller on Hansen & Svendsen's beach; a surface condition for ω
-   under the fronts that keeps the turbulence of the first metre after
-   breaking from running ahead of the measured one (6.42); the late
-   breaking of the k–ω closure with ten layers on Hansen & Svendsen's
-   beach and its undertow before the breaking point, 1.4 times the
-   measured one on Okayasu & Katayama's slope (6.43); the energy the flume waves lose before
+   the roller on Hansen & Svendsen's beach; the turbulence of the first
+   metre after breaking, 1.5 times the measured one, which a length scale
+   at the surface lowers only at the cost of the undertow (6.44); the
+   wall functions on a no-slip bed with thick bottom cells, and the bed
+   shear stress of the slip bed that replaces them (6.44); the energy the flume waves lose before
    they break, which leaves the crests of five and ten layers 1.5 to
    2.5 cm high before the breaking point on Ting & Kirby's beach (6.38),
    and the onset of more than ten layers; the front that stays non-hydrostatic

@@ -2789,6 +2789,214 @@ the closure is 1.4 times the measured one at $-3.0$ m, is outside the
 reach of any breaking option. Only one random record was run (seed 1), and
 the turbulence itself was not measured on these beaches.
 
+\subsection{A length scale at the surface of the fronts, and the bed under the closure}
+\label{sec:klength}
+
+Three things were left open by Sections~\ref{sec:kflux}
+and~\ref{sec:kfluxbeaches}: the turbulence of the first metre after
+breaking, which runs ahead of the measured one, the late breaking of the
+$k$--$\omega$ closure with ten layers on the beach of \citet{hansen1979},
+and its undertow before the breaking point on the slope of
+\citet{okayasu1992}. A surface condition for $\omega$ was tried for the
+first. The other two turned out to come from the bed.
+
+\paragraph{A length scale at the surface.} The flux of $k$ leaves
+$\omega$ free at the surface, so the closure chooses the length scale of
+the turbulence it lets in. \citet{feddersen2005} set a roughness length
+$z_0$ of the surface as a share of the wave height. With
+\code{kSurfaceLength}~$L$ the surface cell of the columns that take the
+flux of $k$ keeps
+\begin{equation}
+  \omega \ge \frac{\sqrt{k}}{C_\mu^{1/4}\,\kappa\,(L\,a + \Delta z/2)},
+  \label{eq:klength}
+\end{equation}
+the $\omega$ of a mixing length $\kappa(z_0 + z')$ with $z_0 = L\,a$, $a$
+the rise of the surface since the last trough, at the centre of the cell
+$\Delta z/2$ below the surface. The default 0 leaves $\omega$ free
+(Table~\ref{tab:klength}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Beach of \citet{ting1994}, five layers, the closure with
+\code{kSurfaceFlux 0.05} and the roller with its momentum flux, with the
+length scale $L$ at the surface. Columns as in Table~\ref{tab:kflux}.}
+\label{tab:klength}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+$L$ & undertow & rms & mean & $(k/gh)^{1/2}$ & $\nu_t$ & $H$ after 7 m \\
+\midrule
+lab & 1 & & & 0.038 / 0.065 / 0.065 & & \\
+$\omega$ free & 1.07 & 0.026 & $+0.011$ & 0.062 / 0.078 / 0.054 & 8.3 / 11.0 & 0.60 ($-0.51$) \\
+10 & 1.07 & 0.026 & $+0.011$ & 0.062 / 0.078 / 0.054 & 8.3 / 11.0 & 0.60 ($-0.51$) \\
+3 & 1.23 & 0.028 & $+0.007$ & 0.055 / 0.069 / 0.050 & 6.2 / 7.1 & 0.57 ($-0.48$) \\
+1 & 1.50 & 0.035 & $+0.002$ & 0.050 / 0.063 / 0.046 & 3.8 / 4.5 & 0.53 ($-0.44$) \\
+0.3 & 1.67 & 0.042 & $-0.003$ & 0.048 / 0.060 / 0.044 & 2.9 / 3.5 & 0.51 ($-0.42$) \\
+0.1 & 1.75 & 0.046 & $-0.005$ & 0.047 / 0.059 / 0.044 & 2.5 / 3.2 & 0.51 ($-0.41$) \\
+roller without the flux of $k$ & 1.50 & 0.037 & $+0.002$ & 0.045 / 0.062 / 0.046 & 2.6 / 5.7 & 0.49 ($-0.39$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The condition does what it should to the turbulence and takes the
+undertow back. With $z_0$ of 0.1 to 1 times the rise, the range of
+\citet{feddersen2005}, the turbulence at 7.28 m fell from 1.6 to 1.2 to
+1.3 times the measured one, but the eddy viscosity fell to 2.5 to
+$4.5\times10^{-3}\,h\sqrt{gh}$, the strongest undertow rose to 1.5 to 1.75
+times the measured one and the rms difference to 0.035 to
+0.046\,$\sqrt{gh}$, the run of the roller without the flux of $k$ or
+worse. The gain of Section~\ref{sec:kflux} came from an eddy viscosity of
+about $10^{-2}\,h\sqrt{gh}$ under the fronts, which needs a length scale of
+the order of the depth, and a length scale tied to the roller's height
+does not give it with this closure. $L = 3$ is a middle (1.45 times the
+measured turbulence at 7.28 m, rms 0.028\,$\sqrt{gh}$, strongest undertow
+1.23), $L = 10$ changes nothing, and no value lowered the turbulence of
+the first metre without giving up part of the undertow. The option stays
+in the solver, off by default.
+
+\paragraph{The bed under the closure.} The closure runs so far had wall
+functions on a no-slip bed and no quadratic friction. With the bottom
+layer 2 to 4 cm thick, the runs of Tables~\ref{tab:bedtk}
+to~\ref{tab:bedok} have a slip bed with the quadratic friction
+($C_d = 0.006$ on the beaches of \citet{ting1994} and \citet{okayasu1992},
+none on that of \citet{hansen1979} as in its default run) and keep the
+wall functions for $k$ and $\omega$.
+
+\begin{table}[!htbp]
+\centering
+\caption{Beach of \citet{ting1994} with the closure on a no-slip and on a
+slip bed. Columns as in Table~\ref{tab:kflux}; ``set'': the closure with
+\code{kSurfaceFlux 0.05} and the roller with its momentum flux.}
+\label{tab:bedtk}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lcccccc}
+\toprule
+run & undertow & rms & mean & $(k/gh)^{1/2}$ & edge [m] & $H$ after 7 m \\
+\midrule
+lab & 1 & & & 0.038 / 0.065 / 0.065 & 6.40 & \\
+closure alone, no-slip, 5 layers & 1.03 & 0.037 & $+0.022$ & 0.032 / 0.027 / 0.015 & 5.97--6.02 & 0.54 ($-0.45$) \\
+closure alone, slip, 5 layers & 1.18 & 0.040 & $+0.014$ & 0.036 / 0.027 / 0.009 & 6.25--6.42 & 0.34 ($-0.10$) \\
+set, no-slip, 5 layers & 1.07 & 0.026 & $+0.011$ & 0.062 / 0.078 / 0.054 & 5.92--6.02 & 0.60 ($-0.51$) \\
+set, slip, 5 layers & 1.07 & 0.025 & $+0.009$ & 0.056 / 0.077 / 0.054 & 6.10--6.20 & 0.48 ($-0.36$) \\
+set, no-slip, 10 layers & 1.04 & 0.026 & $+0.011$ & 0.056 / 0.082 / 0.061 & 6.10--6.17 & 0.54 ($-0.43$) \\
+set, slip, 10 layers & 1.01 & 0.026 & $+0.011$ & 0.055 / 0.081 / 0.061 & 6.12--6.17 & 0.52 ($-0.41$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Beach of \citet{hansen1979} with the closure on a no-slip and on
+a slip bed. Columns as in Table~\ref{tab:hskflux}.}
+\label{tab:bedhs}
+\small
+\begin{tabular}{lcccc}
+\toprule
+run & largest $H$ & edge [m] & before 7 m & after 8.3 m \\
+\midrule
+5 layers, default set & 10.4 cm at 7.90 m & 8.21--8.29 & 0.31 ($+0.16$) & 0.55 ($-0.14$) \\
+5 layers, closure alone, no-slip & 10.6 cm at 8.10 m & 8.29--8.31 & 0.30 ($+0.16$) & 0.49 ($+0.00$) \\
+5 layers, closure alone, slip & 10.6 cm at 8.20 m & 8.21--8.25 & 0.31 ($+0.16$) & 0.54 ($-0.15$) \\
+5 layers, set, no-slip & 10.7 cm at 8.20 m & 8.25--8.29 & 0.30 ($+0.16$) & 0.53 ($-0.00$) \\
+5 layers, set, slip & 11.4 cm at 8.20 m & 8.21 & 0.32 ($+0.16$) & 0.56 ($-0.15$) \\
+10 layers, default set & 10.0 cm at 7.80 m & 8.13--8.47 & 0.31 ($+0.18$) & 0.45 ($-0.11$) \\
+10 layers, closure alone, no-slip & 11.5 cm at 8.50 m & 8.53--8.55 & 0.26 ($+0.17$) & 0.77 ($+0.64$) \\
+10 layers, closure alone, slip & 11.3 cm at 8.30 m & 8.37--8.41 & 0.31 ($+0.18$) & 0.30 ($+0.12$) \\
+10 layers, set, no-slip & 11.5 cm at 8.40 m & 8.47--8.49 & 0.26 ($+0.15$) & 0.58 ($+0.50$) \\
+10 layers, set, slip & 11.6 cm at 8.30 m & 8.39--8.41 & 0.32 ($+0.18$) & 0.39 ($+0.26$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Slope of \citet{okayasu1992}, five layers, with the closure on a
+no-slip and on a slip bed. Columns as in Table~\ref{tab:okayasukflux}.}
+\label{tab:bedok}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccccc}
+\toprule
+run & $-4.0$ m & $-3.0$ m & $-2.4$ m & $-1.8$ m & $-1.2$ m & $-0.6$ m & all & rms [cm/s] \\
+\midrule
+regular, three layers (Table~\ref{tab:okayasu}) & 0.82 & 1.05 & 1.45 & 0.89 & 1.11 & 0.55 & 0.96 & 3.78 \\
+regular, default set, no closure & 0.95 & 1.21 & 0.91 & 1.06 & 1.88 & 0.37 & 1.03 & 5.18 \\
+regular, closure alone, no-slip & 0.95 & 1.42 & 1.78 & 0.52 & 0.43 & 0.23 & 0.77 & 5.75 \\
+regular, closure alone, slip & 0.94 & 1.16 & 1.26 & 0.57 & 0.42 & 0.21 & 0.66 & 4.54 \\
+regular, set, no-slip & 0.96 & 1.43 & 1.49 & 0.85 & 1.01 & 0.54 & 0.98 & 4.59 \\
+regular, set, slip & 0.91 & 1.16 & 1.37 & 0.85 & 1.03 & 0.55 & 0.94 & 3.76 \\
+random, three layers (Table~\ref{tab:okayasu}) & 0.98 & 1.03 & 1.40 & 1.14 & 1.03 & 1.13 & 1.11 & 1.79 \\
+random, set, no-slip & 1.08 & 1.04 & 1.35 & 1.07 & 0.94 & 1.14 & 1.08 & 1.63 \\
+random, set, slip & 1.08 & 1.04 & 1.35 & 1.07 & 0.94 & 1.11 & 1.07 & 1.55 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{okayasu1992_bed.pdf}
+\caption{Undertow on the 1/20 slope of \citet{okayasu1992}: the best run of
+Table~\ref{tab:okayasu} with three layers, and five layers with the set on
+a no-slip bed and on a slip bed with the quadratic friction. 10~cm/s is
+drawn as 0.3~m.}
+\label{fig:bedok}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\textwidth]{kflux_bed_hansen_svendsen.pdf}
+\caption{Wave height on the beach of \citet{hansen1979} with five and ten
+layers: the default set, the set on a no-slip bed, and the closure alone
+and the set on a slip bed.}
+\label{fig:bedhs}
+\end{figure}
+
+The two open items of Section~\ref{sec:kfluxbeaches} came from the no-slip
+bed. On the beach of \citet{hansen1979} with ten layers the waves of the
+closure on a slip bed had their largest height at 8.30 m (8.40 to 8.50 m
+with the no-slip bed, measured 8.22 m), and the heights after 8.3 m were
+within 0.30 cm rms of the measured ones with the closure alone and 0.39 cm
+with the set, from 0.77 and 0.58 cm, and closer than the default set
+without the closure (0.45 cm; Fig.~\ref{fig:bedhs}). On the slope of
+\citet{okayasu1992} the undertow 0.5 m before the breaking point fell from
+1.42 to 1.16 times the measured mean, next to 1.21 with five layers and no
+closure. With the no-slip bed the bottom cell there carried $-4.0$ cm/s
+and with the slip bed $-1.9$ cm/s, where the lowest measured point, 0.7 cm
+above the bed, has $-0.6$ cm/s. With the slip bed the set gave 3.76 cm/s
+rms with regular waves, as close as the three-layer run (3.78 cm/s), and
+1.55 cm/s with random waves (1.63 cm/s with the no-slip bed, 1.79 cm/s
+with three layers), the smallest difference of all the runs for each kind
+of wave (Fig.~\ref{fig:bedok}).
+
+On the beach of \citet{ting1994} with five layers the slip bed moved the
+edge of breaking shoreward, from 5.97--6.02 m to 6.25--6.42 m with the
+closure alone and from 5.92--6.02 m to 6.10--6.20 m with the set (measured
+6.40 m). The heights after 7 m came from 0.54 to 0.34 cm rms and from 0.60
+to 0.48 cm, and the undertow of the set stayed where it was
+(0.025\,$\sqrt{gh}$ rms, strongest undertow 1.07 of the measured one). With
+ten layers the set changed little (edge 6.12--6.17 m, heights 0.52 cm,
+undertow 0.026\,$\sqrt{gh}$). So the early breaking of the closure with
+five layers belonged to the no-slip bed too. Why the wall functions on a
+no-slip bed do this with bottom cells 2 to 4 cm thick was not examined.
+The bed shear stress itself was not compared, and a case that needs it
+(sediment) should check it before taking the slip bed.
+
+\paragraph{Where this leaves the three items.} The turbulence of the first
+metre after breaking is still 1.5 times the measured one at 7.28 m, and
+the surface condition for $\omega$ lowers it only at the cost of the
+undertow. The late breaking with ten layers and the undertow before
+breaking are largely gone with the slip bed. What stays is the largest
+height of the closure on the beach of \citet{hansen1979}, 0.9 to 1.2 cm
+above the measured 10.4 cm, the line just after the breaking point (1.37
+times the measured undertow on the slope of \citet{okayasu1992} with
+regular waves, 1.41 at 6.67 m on the beach of \citet{ting1994}) and the
+inner surf zone of that beach (half the measured undertow from 8.49 m
+on). The closure runs of the flumes should use the slip bed with the
+quadratic friction when the bottom cells are centimetres thick. The
+regression case \code{tkk} has \code{kSurfaceLength 3} as well.
+
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
 

@@ -132,12 +132,12 @@ def c_tkm(case):
 
 def c_tkk(case):
     # tkw with the k-omega closure, the turbulence of the breaking fronts
-    # through the surface and a surface free of tangential stress
-    # (README 6.42)
+    # through the surface with its length scale and a surface free of
+    # tangential stress (README 6.42, 6.44)
     wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
                      alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=0,
                      rans=dict(model="kOmegaLF"), stress_free=True,
-                     brk_extra="\n    kSurfaceFlux 0.1;")
+                     brk_extra="\n    kSurfaceFlux 0.1;\n    kSurfaceLength 3;")
 
 
 def c_veg(case):
