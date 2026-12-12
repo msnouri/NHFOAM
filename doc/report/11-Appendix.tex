@@ -105,6 +105,8 @@ gauges                        // -> postProcessing/gauges/<t0>/eta.dat
 {
     G1  (5.7 0 0);
 }
+gaugeVelocity    no;          // yes: U.dat, velocity of the gauge columns
+gaugeBedStress   no;          // yes: tauBed.dat, their bed shear stress
 
 forcingZones
 {
@@ -215,7 +217,9 @@ with \code{fixedFluxPressure} for \code{p\_rgh} and \code{zeroGradient} for
 \code{eta}; \code{waveHeight 0} gives an absorbing boundary. The stabilised
 $k$--$\omega$ model is selected in \code{turbulenceProperties} with
 \code{simulationType RAS; RAS \{ RASModel kOmegaLF; \}} and needs the fields
-\code{k}, \code{omega} and \code{nut} (wall functions on a no-slip bottom).
+\code{k}, \code{omega} and \code{nut} (wall functions on a no-slip bottom;
+with bottom cells of centimetres under waves, a slip bottom with the
+quadratic friction, Section~\ref{sec:bedstress}).
 
 \subsection{Schemes and solution controls}
 
@@ -314,8 +318,8 @@ the validation cases and make the figures of this report:
   \item \code{breaking\_edge.py}, \code{tk\_bed.py}, \code{tk\_roller.py},
         \code{onset\_layers.py}, \code{crest\_front.py},
         \code{okayasu1992.py}, \code{tk\_kflux.py},
-        \code{kflux\_beaches.py}: the surf zone of
-        Sections~\ref{sec:edge} to~\ref{sec:klength};
+        \code{kflux\_beaches.py}, \code{bed\_stress.py}: the surf zone of
+        Sections~\ref{sec:edge} to~\ref{sec:bedstress};
   \item \code{irregular\_loss.py}, \code{directional.py},
         \code{second\_order.py}, \code{timeseries\_input.py}: waves on the
         way, short-crested waves, second-order generation and measured

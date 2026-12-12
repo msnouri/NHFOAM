@@ -118,6 +118,45 @@ if (gaugeVelocity && gaugePoints.size() && Pstream::master())
     os  << endl;
 }
 
+// Bed shear stress at the gauges (gaugeBedStress yes): the horizontal
+// components of the stress of the flow on the bed over the density [m2/s2],
+// as the momentum equation has it: the quadratic bottom friction
+// Cd |u_h| u of the bottom cell (bottomFriction) and the stress
+// (nu + nu_t) du/dn of the bottom patch (a no-slip bed, with a wall
+// function or without one; zero on a slip bed), written to
+// postProcessing/gauges/<startTime>/tauBed.dat
+const bool gaugeBedStress
+(
+    nhProperties.getOrDefault<bool>("gaugeBedStress", false)
+);
+autoPtr<OFstream> gaugeTauFilePtr;
+
+if (gaugeBedStress && gaugePoints.size() && Pstream::master())
+{
+    const fileName caseDir
+    (
+        Pstream::parRun() ? runTime.path()/".." : runTime.path()
+    );
+    gaugeTauFilePtr.reset
+    (
+        new OFstream
+        (
+            caseDir/"postProcessing"/"gauges"/runTime.timeName()/"tauBed.dat"
+        )
+    );
+    OFstream& os = gaugeTauFilePtr();
+    os.precision(10);
+    os  << "# Bed shear stress over the density [m2/s2] at the gauge columns,"
+        << " horizontal components (taux tauy): bottom friction and the"
+        << " viscous stress of the bottom patch" << nl << "# Time";
+    forAll(gaugeNames, gaugei)
+    {
+        const word& n = gaugeNames[gaugei];
+        os  << tab << n << "_taux" << tab << n << "_tauy";
+    }
+    os  << endl;
+}
+
 
 // Free-surface snapshots: x, y, bed and eta of every column at the end of the
 // time step nearest to each listed time, written to

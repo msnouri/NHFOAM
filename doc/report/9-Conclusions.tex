@@ -270,16 +270,32 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         not of regular waves (4.59 against 3.78 cm/s with three layers
         and a constant vertical viscosity), and with ten layers the
         closure made the waves of \citet{hansen1979} break 0.2 to 0.3 m
-        late (Section~\ref{sec:kfluxbeaches}). That late breaking, the
-        early breaking of five layers on the beach of \citet{ting1994}
-        and a too strong undertow before breaking came from the wall
-        functions on a no-slip bed with bottom cells 2 to 4 cm thick. On a
+        late (Section~\ref{sec:kfluxbeaches}). The early breaking of
+        five layers on the beach of \citet{ting1994} and a too strong
+        undertow before breaking came from the wall functions on a no-slip
+        bed with bottom cells 2 to 4 cm thick. On a
         slip bed with the quadratic friction the set gave 3.76 cm/s with
         regular and 1.55 cm/s with random waves on the slope of
         \citet{okayasu1992}, the best of all the runs. A length scale of
         the turbulence at the surface of the fronts lowered the turbulence
         of the first metre after breaking only at the cost of the undertow
         (Section~\ref{sec:klength}).
+  \item \textbf{The bed under the closure.} On cells of 2 to 4 cm the
+        wall functions gave a fifth of the bed shear stress of the laminar
+        boundary layer of the flume waves, since the turbulent kinetic
+        energy of a thick cell does not follow the wave and the log law
+        lets the velocity grow up to the cell centre. They acted as a
+        quadratic friction of $C_d = 0.0015$. A slip bed with
+        $C_d = 0.006$ gave 0.94 to 1.16 of the laminar stress at the crest
+        before breaking. The breaking point of the closure follows the bed
+        friction through the mean flow: with five layers its seaward edge
+        moved from 5.85--5.90 m without friction to 6.32--6.55 m with
+        $C_d = 0.012$ (measured 6.40 m). On the beach of \citet{hansen1979}
+        the friction moved the breaking of ten layers further shoreward,
+        where it was late already. The sediment module takes its own skin
+        friction from the log law at the centre of the bottom cell, which
+        under these waves is 0.35 to 0.52 of the wave skin friction with
+        five layers (Section~\ref{sec:bedstress}).
   \item \textbf{Two OpenFOAM versions.} The code builds from the same
         sources with v1912 and v2412. With v2412 the regression suite gives
         the records of v1912 to the last digit written, the restarts the
@@ -389,8 +405,13 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         undertow then needs the mass flux and the stress of the roller;
         the shares (0.1 with the closure alone, 0.05 with the roller) were
         set on that beach alone. The closure does not
-        replace the breaking eddy viscosity, and with it the waves break
-        0.2 to 0.5 m early.
+        replace the breaking eddy viscosity. Its breaking point follows the
+        bed friction: with wall functions on bottom cells of 2 to 4 cm,
+        which have a fifth of the bed shear stress, the waves broke 0.2 to
+        0.5 m early on the beach of \citet{ting1994}, and with the
+        friction of the laminar boundary layer the closure with ten layers
+        has its largest height 0.3 m shoreward of the measured one on the
+        beach of \citet{hansen1979} (Section~\ref{sec:bedstress}).
   \item \textbf{Wave generation} is linear unless \code{secondOrder}
         adds the bound long waves of irregular waves; the bound
         superharmonics are not added, crossing components have not been
@@ -455,7 +476,11 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         with a Brier skill of 0.86 to 0.90 on sloping land, but only
         with the pick-up damped at high Shields numbers and placed at
         the bed, and the scour behind the dune was 0.5 to 0.7 of the
-        measured one.
+        measured one. The skin friction of the sediment is the log law of
+        a current at the centre of the bottom cell, which under waves
+        gives 0.35 to 0.5 of the wave skin friction on cells of 2 to 4 cm,
+        and no case with sediment under waves has been run
+        (Section~\ref{sec:bedstress}).
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
         (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach,
         the late motion of the slide, breaking and the vertical
@@ -474,7 +499,9 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         times the measured one with the momentum flux of the roller on the
         beach of \citet{ting1994} and with regular and random waves on a
         1/20 slope, and that of the inner surf zone, with the roller on the
-        beach of \citet{hansen1979}. The energy that the flume waves lose
+        beach of \citet{hansen1979}. The breaking point of the closure,
+        which follows the bed friction and is late on that beach with it
+        (Section~\ref{sec:bedstress}). The energy that the flume waves lose
         before they break, which leaves the crests of five and ten layers
         1.5 to 2.5~cm high before the breaking point, and the onset of more
         than ten layers. The front that stays non-hydrostatic
@@ -498,7 +525,9 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         needs and a way to keep \code{nhCrankNicolson} from overshooting
         where a bore runs over dry land.
   \item Sediment. The depression downstream of the trenches of van Rijn
-        and the adjustment of the pick-up flume, then a dam break over a
+        and the adjustment of the pick-up flume, a skin friction for waves
+        (a wave friction factor in place of the log law at the centre of a
+        thick bottom cell), then a dam break over a
         mobile bed, a beach profile under waves, graded sediment and a
         slope effect on the threshold. For the dune of
         Section~\ref{sec:current-sediment}, the scour at the lee foot, the

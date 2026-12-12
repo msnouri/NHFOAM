@@ -384,6 +384,57 @@
         }
     }
 
+    // Bed shear stress at the gauges (createGauges.H)
+    if (gaugeBedStress && gaugePoints.size())
+    {
+        const label bottomID = columns.bottomPatchID();
+        const fvPatch& bp = mesh.boundary()[bottomID];
+        const label start = bp.patch().start();
+        const scalarField nuEffb(turbulence->nuEff(bottomID));
+        const vectorField snGradUb(U.boundaryField()[bottomID].snGrad());
+        const vectorField nb(bp.nf());
+
+        List<FixedList<scalar, 2>> gTau(gaugePoints.size());
+
+        forAll(gaugeColumn, gaugei)
+        {
+            FixedList<scalar, 2>& v = gTau[gaugei];
+            v = Zero;
+
+            if (gaugeColumn[gaugei] >= 0)
+            {
+                const label coli = gaugeColumn[gaugei];
+                const label c = columns.columnCells()[coli].last();
+                const label i = columns.columnBottomFace()[coli] - start;
+
+                // friction of the bottom cell, Cd |u_h| u (UEqn.H)
+                vector tau(botDrag[c]*mesh.V()[c]/bp.magSf()[i]*U[c]);
+
+                // viscous stress of the patch, its tangential part
+                const vector tv(-nuEffb[i]*snGradUb[i]);
+                tau += tv - nb[i]*(nb[i] & tv);
+
+                v[0] = tau.x(); v[1] = tau.y();
+            }
+            forAll(v, i)
+            {
+                reduce(v[i], sumOp<scalar>());
+            }
+        }
+
+        if (Pstream::master())
+        {
+            OFstream& os = gaugeTauFilePtr();
+
+            os  << runTime.value();
+            forAll(gTau, gaugei)
+            {
+                os  << tab << gTau[gaugei][0] << tab << gTau[gaugei][1];
+            }
+            os  << endl;
+        }
+    }
+
     // Free-surface snapshots (createGauges.H)
     if
     (

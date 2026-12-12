@@ -435,20 +435,23 @@ restarts reproduce the continuous runs to 4·10⁻¹¹ m, and the seven
 parallel runs, with MPICH, the serial runs to 5·10⁻⁷ m, as with v1912
 and Open MPI. The case `tkk` of 6.42, added later, gives the record of
 v1912 to 10⁻¹⁰ with v2412, its restart the continuous run to 5·10⁻¹¹ m
-and its parallel run the serial run to 3·10⁻⁷ m. Releases after v2412
+and its parallel run the serial run to 3·10⁻⁷ m. The case `tkbed` of
+6.45 does the same (10⁻¹⁰, 4·10⁻¹¹ m and 3·10⁻⁷ m, with 7·10⁻¹⁰ m²/s² in
+the bed shear stress of the parallel run). Releases after v2412
 have not been tried. `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs thirty-two short cases (about
+*Tests.* `validation/regression.py <workDir>` runs thirty-three short cases (about
 5 minutes on one core: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
 restarted at half time reproduce the serial, continuous run (with Open
-MPI or MPICH). `--update` stores new references.
+MPI or MPICH), and that the recorded bed shear stress is the one of the
+recorded velocity of the bottom layer. `--update` stores new references.
 
 ---
 
@@ -524,6 +527,10 @@ gauges                       // free-surface time series of the nearest column
 }
 gaugeVelocity   no;          // yes: also U.dat with the depth-averaged,
                              // surface-layer and bottom-layer velocity
+gaugeBedStress  no;          // yes: also tauBed.dat with the bed shear
+                             // stress over the density [m2/s2] as the
+                             // momentum equation has it: bottomFriction
+                             // and the stress of a no-slip bottom patch
 
 forcingZones
 {
@@ -1786,10 +1793,10 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): thirty-two
-  short cases against stored references; the parallel runs of its eight
+- **Regression suite** (`validation/regression.py`, section 2): thirty-three
+  short cases against stored references; the parallel runs of its nine
   breaking cases (`structured` decomposition, the boundary near the
-  breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34, one with the roller momentum of 6.36 too, one with the blended scheme and the time scheme `nhCrankNicolson` of 6.40, one with the k–ω model, the flux of k and the surface without stress of 6.42) match the serial ones to 5·10⁻⁷ m, the restarted runs
+  breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34, one with the roller momentum of 6.36 too, one with the blended scheme and the time scheme `nhCrankNicolson` of 6.40, one with the k–ω model, the flux of k and the surface without stress of 6.42, one with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45) match the serial ones to 5·10⁻⁷ m, the restarted runs
   to 10⁻¹¹ m at the gauges and 5·10⁻¹¹ m in the fields.
 - **Run time on 1 and 2 cores** (`structured` decomposition, an otherwise
   idle 2-core machine): Ting & Kirby's beach with breaking and wetting and
@@ -2242,6 +2249,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | turbulence through the surface of the breaking fronts and a surface without tangential stress, with the k–ω closure: the turbulent kinetic energy and the undertow with five and ten layers | Ting & Kirby (1994); Derakhti et al. (2016a, b), Feddersen & Trowbridge (2005) | 6.42 |
 | the flux of k with the roller on beaches that did not set it: the undertow of regular and random waves, and wave heights on a beach and over a submerged breakwater | Okayasu & Katayama (1992), Hansen & Svendsen (1979), Hieu & Tanimoto (2006) | 6.43 |
 | a length scale of the turbulence at the surface of the fronts, and the k–ω closure on a slip bed with quadratic friction in place of the no-slip bed | Ting & Kirby (1994), Hansen & Svendsen (1979), Okayasu & Katayama (1992); Feddersen & Trowbridge (2005) | 6.44 |
+| the bed shear stress of the slip bed and of the wall functions next to the laminar boundary layer, the breaking point against the bed friction, and the skin friction of the sediment module under waves | Ting & Kirby (1994), Hansen & Svendsen (1979); Jensen et al. (1989), Soulsby (1997), Soulsby & Clarke (2005) | 6.45 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -7152,16 +7160,17 @@ set changed little (edge 6.12–6.17 m, heights 0.52 cm, undertow
 0.026 √(gh)). So the early breaking of the closure with five layers
 (6.31) belonged to the no-slip bed too.
 
-Why the wall functions on a no-slip bed do this with bottom cells 2 to
-4 cm thick was not examined. The bed shear stress itself was not
-compared, and a case that needs it (sediment) should check it before
-taking the slip bed.
+Section 6.45 looks at why the wall functions on a no-slip bed do this
+with bottom cells 2 to 4 cm thick, and at the bed shear stress of the
+slip bed.
 
 **Where this leaves the three items.** The turbulence of the first metre
 after breaking is still 1.5 times the measured one at 7.28 m, and the
 surface condition for ω lowers it only at the cost of the undertow. The
 late breaking with ten layers and the undertow before breaking are
-largely gone with the slip bed. What stays is the largest height of the
+largely gone with the slip bed (on Hansen & Svendsen's beach that bed
+had no friction, and with it the late breaking is back, 6.45). What
+stays is the largest height of the
 closure on Hansen & Svendsen's beach, 0.9 to 1.2 cm above the measured
 10.4 cm, the line just after the breaking point (1.37 times the measured
 undertow on Okayasu & Katayama's slope with regular waves, 1.41 at 6.67 m
@@ -7171,6 +7180,280 @@ flumes should use the slip bed with the quadratic friction when the
 bottom cells are centimetres thick. `validation/tk_kflux.py` and
 `validation/kflux_beaches.py` build the runs of this section, and the
 regression case `tkk` now has `kSurfaceLength 3` as well.
+
+### 6.45 The bed under the closure: the bed shear stress of the slip bed, and why the wall functions fail on thick cells
+
+Section 6.44 left two things open. It did not say why wall functions on
+a no-slip bed move the breaking point and the undertow when the bottom
+cells are 2 to 4 cm thick, and it did not compare the bed shear stress of
+the slip bed that replaced them. This section does it on Ting & Kirby's
+beach, with a record of the bed shear stress that the solver now writes,
+and looks at what follows for sediment.
+
+**The record** (`gaugeBedStress yes`). With this switch the solver writes
+`postProcessing/gauges/<t0>/tauBed.dat`, the horizontal components of the
+bed shear stress over the density at the gauge columns, as the momentum
+equation has it in each step. It is the sum of the quadratic friction
+C_d |u_h| u of the bottom cell (`bottomFriction`, with the speed of the
+step before) and of the stress (ν + ν_t) ∂u/∂n of the bottom patch, which
+a no-slip bed has with a wall function or without one and a slip bed has
+not. `gaugeVelocity yes` writes the velocity of the bottom layer next to
+it.
+
+**Runs.** All runs are on the measured bed with the present default
+breaking set and the closure `kOmegaLF`, 60 s, with the means and the
+records of the last ten periods at 15 stations. The beds are a slip bed
+with C_d = 0, 0.0015, 0.003, 0.006 and 0.012, the wall functions on a
+no-slip bed (the bed of 6.31 to 6.43), the same with C_d = 0.006 added,
+and the wall functions on layers graded towards the bed (the lowest
+fifth of the depth in five cells that grow by a factor 8, four uniform
+layers above, so the bottom cell is 1.1% of the depth and its centre 1.2
+to 1.9 mm above the bed). Two more runs have the set of 6.42 on the slip
+bed with C_d = 0.006 and on the no-slip bed, and three have ten layers.
+`validation/bed_stress.py` builds the runs, prints the tables and draws
+the figures.
+
+**What the stress should be.** With velocity amplitudes of 0.23 to 0.43 m/s and
+a period of 2 s the Reynolds number of the boundary layer, Re = U_w A/ν
+with A = U_w T/2π, is 2·10⁴ to 6·10⁴ along this beach. On a smooth bed
+the boundary layer is then laminar, since Jensen et al. (1989) saw the
+first turbulence at about 10⁵. Its stress follows from the velocity above it
+without a constant to choose. Each harmonic U cos ωt carries
+√(νω) U cos(ωt + π/4), which is the friction factor f_w = 2/√Re with a
+lead of 45°. `bed_stress.py` sums the harmonics of the recorded velocity
+of the bottom cell, taking the false bottom of the flume as smooth. The
+boundary layer is a few Stokes lengths √(2ν/ω) = 0.8 mm thick, so the
+bottom cell of five layers (centre 2.1 to 3.5 cm above the bed before
+breaking) is outside it. After breaking the turbulence of the fronts can
+reach the bed, and the laminar value is then a lower bound of the
+oscillating part. Ting & Kirby did not measure the bed shear stress.
+
+| x [m] | h [cm] | u_b at the crest / trough, slip bed [cm/s] | laminar | slip bed, C_d = 0.006 | no-slip bed, wall functions | no-slip bed, bottom cell 1.1% of the depth |
+|---|---|---|---|---|---|---|
+| 2.00 | 32.0 | 34.9 / −24.8 | 7.1 / −3.9 | 7.3 / −3.7 (1.02) | 1.3 / −1.0 (0.18) | 3.9 / −2.2 (0.55) |
+| 4.00 | 26.3 | 41.0 / −24.0 | 9.1 / −4.3 | 10.1 / −3.5 (1.11) | 1.7 / −1.1 (0.19) | 5.7 / −2.1 (0.61) |
+| 5.50 | 22.0 | 45.9 / −22.9 | 11.0 / −4.6 | 12.7 / −3.2 (1.16) | 2.5 / −1.7 (0.23) | 7.3 / −2.2 (0.65) |
+| 6.67 | 18.7 | 44.8 / −37.3 | 20.2 / −5.1 | 12.1 / −8.3 (0.60) | 4.6 / −3.5 (0.23) | 7.6 / −5.5 (0.33) |
+| 7.89 | 15.2 | 37.3 / −33.0 | 16.9 / −4.4 | 8.4 / −6.6 (0.49) | 2.2 / −2.4 (0.15) | 17.4 / −3.4 (0.58) |
+| 9.11 | 11.7 | 28.5 / −30.7 | 12.1 / −3.3 | 4.9 / −5.7 (0.40) | 1.2 / −1.7 (0.11) | 15.1 / −3.5 (0.58) |
+
+*Bed shear stress over the density at the crest / trough [10⁻⁴ m²/s²],
+means of the last ten periods, the closure alone with five layers and
+with the graded layers. Laminar: under the velocity of the slip bed. In
+brackets the stress at the crest over the laminar one under the run's own
+velocity.*
+
+![bed shear stress](doc/figures/bed_stress_tingkirby.png)
+
+*Velocity of the bottom cell and bed shear stress over a wave period
+before breaking (4.0 m), just after it (6.67 m) and in the inner surf
+zone (8.50 m): the slip bed with C_d = 0.006, the wall functions on a
+no-slip bed with five uniform layers and with the bottom cell 1.1% of
+the depth, and the laminar boundary layer under the velocity of the slip
+bed.*
+
+Before breaking the slip bed with C_d = 0.006 gave 0.94 to 1.16 of the
+laminar stress at the crest and 0.66 to 0.94 at the trough. This is a
+coincidence of the scale, where the laminar stress is 5.2 to
+6.4·10⁻³ u_b² at the crest of these waves. The slip bed has the stress in phase with the
+velocity, without the lead of 45°. The wall functions on the no-slip bed
+gave 0.16 to 0.23 of the laminar stress at the crest (1.1 to 1.4·10⁻³
+u_b²) and 0.21 to 0.37 at the trough. After breaking the laminar stress
+at the crest rises to 8 to 16·10⁻³ u_b², since the front is steep. The
+slip bed had 0.37 to 0.77 of it and the wall functions 0.10 to 0.34. At
+the trough the slip bed had 1.4 to 2.4 times the laminar stress, which
+does not feel the undertow, and a mean stress of −0.6 to −3.4·10⁻⁴ m²/s²
+against the undertow (−0.3 to −2.2·10⁻⁴ with the wall functions). With
+the set of 6.42 the numbers were close to these: 0.93 to 1.12 of the
+laminar stress at the crest before breaking on the slip bed and 0.16 to
+0.22 on the no-slip bed, 0.23 to 0.85 and 0.20 to 0.33 after it.
+
+**Why the wall functions give a fifth.** The wall function takes the
+stress from the log law between the bed and the centre of the bottom
+cell, with the friction velocity of the turbulent kinetic energy of that
+cell: τ_b = C_μ^¼ √k κ u_b / ln(E y⁺), y⁺ = C_μ^¼ √k y/ν. Two things
+go wrong when the cell is centimetres thick.
+
+- The k of the cell does not follow the wave. Its production and
+  dissipation in the wall cell bring it to equilibrium over
+  κ y/(C_μ^½ u_*) = 3.5 to 6 s with y = 2.3 to 3.2 cm, two to three wave
+  periods. It stays near its mean (√k = 1.4 to 1.7 cm/s at 2 to 5 m),
+  and the stress is linear in the velocity, τ_b = c u_b with c = 4 to
+  5·10⁻⁴ m/s at the crest and at the trough, which the mean k of the
+  cell gives within 7%.
+- The log law itself is too weak there. In equilibrium with the velocity
+  of the crest it gives 2.3·10⁻³ u_b² at 3.2 cm, 0.4 of the laminar
+  stress, since it lets the velocity grow up to the cell centre where
+  the boundary layer of a 2 s wave ends millimetres above the bed.
+
+With the bottom cell 1.1% of the depth (y⁺ = 15 to 22) the wall
+functions gave 2.8·10⁻³ u_b² at the crest, 0.53 to 0.65 of the laminar
+stress. The wall functions also fill the bottom cell with the turbulence
+of a log layer. Before breaking the eddy viscosity of the lower two
+layers was 23 to 54 ν with the no-slip bed and 1 to 9 ν with the slip
+bed, where the boundary layer of the flume is laminar and thinner than a
+tenth of the cell.
+
+**What the weak friction does.** The runs with a slip bed and a range of
+friction coefficients show that the bed of 6.31 to 6.43 misbehaved
+because its friction was weak, and not because of the no-slip condition
+or of the turbulence of the wall functions:
+
+| bed | 10³ τ_b/(ρ u_b²) at the crest before breaking | edge, first breaking waves [m] | edge, last ten periods [m] | mean u_b at 2.0 / 4.0 / 5.5 m [cm/s] | front steepness at 5.0 m |
+|---|---|---|---|---|---|
+| slip, C_d = 0 | 0 | 6.12 | 5.85–5.90 | −3.3 / −5.0 / −8.8 | 0.48 |
+| slip, C_d = 0.0015 | 1.5 | 6.15 | 5.95–6.02 | −2.9 / −4.3 / −6.4 | 0.47 |
+| no-slip, wall functions | 1.1–1.4 | 6.12 | 5.97–6.02 | −2.9 / −4.2 / −6.5 | 0.46 |
+| slip, C_d = 0.003 | 3.0 | 6.17 | 6.10–6.15 | −2.5 / −3.6 / −4.8 | 0.44 |
+| slip, C_d = 0.006 | 6.0 | 6.20 | 6.25–6.42 | −1.8 / −2.9 / −3.8 | 0.42 |
+| no-slip, wall functions and C_d = 0.006 | 7.1–7.2 | 6.20 | 6.32–6.40 | −1.8 / −2.9 / −3.9 | 0.42 |
+| slip, C_d = 0.012 | 12 | 6.25 | 6.32–6.55 | −1.2 / −2.3 / −3.1 | 0.42 |
+| ten layers: slip, C_d = 0 | 0 | 6.32 | 5.95–6.02 | −3.5 / −4.9 / −12.4 | 0.49 |
+| ten layers: no-slip, wall functions | 1.3–1.6 | 6.32 | 6.15–6.20 | −2.0 / −2.6 / −3.8 | 0.46 |
+| ten layers: slip, C_d = 0.006 | 6.0 | 6.37 | 6.07–6.32 | −1.3 / −2.2 / −4.4 | 0.46 |
+| measured (laminar: 5.2–6.4) | | | 6.40 | | |
+
+*The closure alone on Ting & Kirby's beach. Edge: seaward edge of the
+breaking columns. u_b: velocity of the bottom cell. Front steepness:
+largest ∂η/∂t over √(gD), mean of the last ten periods.*
+
+![breaking point against the bed friction](doc/figures/bed_stress_edge.png)
+
+*(a) Seaward edge of breaking in each wave period. (b) The edge of the
+last ten periods (mean and range) against the stress at the crest before
+breaking. (c) Stress at the crest over the square of the velocity of the
+bottom cell. (d) Mean velocity of the bottom cell. Five layers, the
+closure alone.*
+
+With five layers the edge of breaking moved from 5.85–5.90 m without
+friction to 6.32–6.55 m with C_d = 0.012. The wall functions sit on that
+line at their own stress. A slip bed with C_d = 0.0015 gave their edge
+(5.95–6.02 m against 5.97–6.02 m) and their mean velocities of the bottom
+cell to 0.1 cm/s. With C_d = 0.006 added, the no-slip bed gave the edge
+and the velocities of the slip bed with C_d = 0.006. So the turbulence
+that the wall functions put in the lower layers did not move the
+breaking point, and the stress did.
+
+The friction acts through the mean flow more than on the waves. The
+first breaking waves, which meet no undertow yet, broke at 6.12 m without
+friction and at 6.25 m with C_d = 0.012. The rest of the 0.6 m came
+between 30 and 45 s, as the mean flow settled. Without friction the return
+flow below the trough is uniform over the lower layers before breaking
+(−5.0 cm/s in the bottom cell at 4.0 m) and the undertow leaves the surf
+zone along the bed (−8.8 cm/s at 5.5 m, 0.4 m before the edge). With
+C_d = 0.006 the bottom cell carried −2.9 and −3.8 cm/s there and the
+fronts at 5.0 m were 11% less steep (0.42 against 0.48) with heights
+within 4%. The
+lowest measured points before breaking have +0.4 cm/s (2 cm above the
+bed at −1.27 m) and −1.6 cm/s (2 cm above the bed at 5.95 m), where the
+bottom cell of the slip bed with C_d = 0.006 has −1.4 and −4.4 cm/s and
+the bed without friction −2.4 cm/s and waves that break already. Which
+part of the mean flow steepens the fronts was not isolated.
+
+With ten layers the wall functions gave 1.3 to 1.6·10⁻³ u_b², still a
+quarter of the laminar stress, and their turbulence filled the lower
+four layers (12 to 93 ν before breaking). Their edge (6.15–6.20 m) was
+then close to that of the slip bed with C_d = 0.006 (6.07–6.32 m) and
+0.2 m shoreward of the bed without friction (5.95–6.02 m). The set of
+6.44 had the two beds within 0.05 m with ten layers too. The graded layers move the first breaking waves by
+themselves (6.57 m against 6.12 m with five uniform layers), so the
+edge of that run (6.37–6.55 m) does not say what its bed does.
+
+**Hansen & Svendsen's beach with the friction.** The slip bed of 6.44
+on this beach had no friction, as its default run has none. With
+C_d = 0.006, which the same laminar boundary layer asks for (T =
+1.667 s), ten layers gave:
+
+| run | largest H | seaward edge of breaking | rms before 7 m [cm] | rms after 8.3 m [cm] |
+|---|---|---|---|---|
+| measured | 10.4 cm at 8.22 m | | | |
+| default set, no closure (6.43) | 10.0 cm at 7.80 m | 8.13–8.47 m | 0.31 (+0.18) | 0.45 (−0.11) |
+| closure alone, slip bed without friction (6.44) | 11.3 cm at 8.30 m | 8.37–8.41 m | 0.31 (+0.18) | 0.30 (+0.12) |
+| closure alone, no-slip bed, wall functions (6.43) | 11.5 cm at 8.50 m | 8.53–8.55 m | 0.26 (+0.17) | 0.77 (+0.64) |
+| closure alone, slip bed, C_d = 0.006 | 11.7 cm at 8.50 m | 8.55–8.67 m | 0.23 (+0.14) | 0.96 (+0.82) |
+| set, slip bed without friction (6.44) | 11.6 cm at 8.30 m | 8.39–8.41 m | 0.32 (+0.18) | 0.39 (+0.26) |
+| set, no-slip bed, wall functions (6.43) | 11.5 cm at 8.40 m | 8.47–8.49 m | 0.26 (+0.15) | 0.58 (+0.50) |
+| set, slip bed, C_d = 0.006 | 11.7 cm at 8.50 m | 8.49–8.51 m | 0.23 (+0.12) | 0.76 (+0.60) |
+
+The friction moved the breaking point shoreward here too, by 0.1 to
+0.25 m, and on this beach the closure with ten layers was late already.
+The heights after 8.3 m went from 0.30 and 0.39 cm rms to 0.96 and
+0.76 cm, further from the measured ones than with the wall functions.
+So the gain that 6.44 reported on this beach belonged to a bed without
+friction, and the late breaking of the closure with ten layers is open
+again. The heights before 7 m came 0.08 to 0.09 cm closer with the
+friction.
+
+**For sediment.** The sediment module does not use the bed shear stress
+of the flow. It takes its own skin friction from the velocity of the
+bottom cell with the log law at the cell centre,
+u_* = κ |u_b| / ln(30 z₁/k_s) with k_s = 2.5 d₅₀ (`sediment.H`), on
+either bed. Three things follow.
+
+- The choice of bed reaches the sediment through the velocity of the
+  bottom cell. With the set of 6.42 the two beds differed by 0.8 to
+  1.4 cm/s in the mean before breaking (−1.5 to −5.1 cm/s on the slip
+  bed, −2.6 to −6.3 cm/s on the no-slip bed), by up to 4% at the crest
+  before breaking and up to 13% after 7 m, and by the 0.2 m of the
+  breaking point. At the lowest measured points of the inner surf zone
+  the two gave the same undertow (−0.062 to −0.100 √(gh) from 7.89 m
+  on, measured −0.085 to −0.110).
+- The log law at the centre of a thick cell is too weak under waves,
+  for the same reason as the wall function. The table has it next to
+  half the wave friction factor of Soulsby (1997) and Soulsby & Clarke
+  (2005), the larger of the rough value 1.39 (A/z₀)^−0.52 with z₀ =
+  d₅₀/12 and the smooth one (2/√Re below Re = 1.5·10⁵), for sand of
+  0.2 mm under the velocities of the set on the slip bed:
+
+  | x [m] | U_w [cm/s] | Re | ½ f_w, smooth bed | ½ f_w, sand of 0.2 mm | log law, 5 layers | 10 layers | 20 layers | z₁ = 2 mm |
+  |---|---|---|---|---|---|---|---|---|
+  | 2.00 | 29.8 | 2.8·10⁴ | 0.0059 | 0.0077 | 0.0029 (0.38) | 0.0036 (0.46) | 0.0044 (0.57) | 0.0073 (0.95) |
+  | 4.00 | 31.0 | 3.1·10⁴ | 0.0057 | 0.0076 | 0.0031 (0.41) | 0.0038 (0.50) | 0.0047 (0.62) | 0.0073 (0.97) |
+  | 5.95 | 34.0 | 3.7·10⁴ | 0.0052 | 0.0072 | 0.0033 (0.46) | 0.0041 (0.56) | 0.0051 (0.71) | 0.0073 (1.01) |
+  | 6.67 | 41.7 | 5.5·10⁴ | 0.0042 | 0.0065 | 0.0034 (0.52) | 0.0042 (0.65) | 0.0053 (0.81) | 0.0073 (1.13) |
+  | 7.89 | 31.1 | 3.1·10⁴ | 0.0057 | 0.0076 | 0.0036 (0.47) | 0.0044 (0.59) | 0.0056 (0.75) | 0.0073 (0.97) |
+  | 9.11 | 26.0 | 2.1·10⁴ | 0.0068 | 0.0083 | 0.0038 (0.46) | 0.0048 (0.57) | 0.0061 (0.73) | 0.0073 (0.88) |
+
+  *U_w: half the range of the velocity of the bottom cell. In brackets
+  the log law over ½ f_w of the sand.*
+
+  On the cells of five layers the module has 0.35 to 0.52 of the wave
+  skin friction, 0.42 to 0.65 with ten layers and 0.52 to 0.81 with
+  twenty. The log law gives it within 17% when it is taken 2 mm above
+  the bed, about the thickness of the boundary layer. At 4.0 m (crest
+  velocity 0.40 m/s) the Shields number of this sand is 0.37 with ½ f_w
+  and 0.15 with the log law of five layers, and with a critical value
+  of 0.05 the pick-up of van Rijn (T^1.5) is then 5.6 times and his
+  bedload (T^2.1) 11 times smaller. `bottomFriction { ks ...; }` takes
+  the same log law, so a wave run should give C_d.
+- The mixing at the bed follows the turbulence of the bottom cell.
+  Before breaking the slip bed has 1 to 9 ν there and the wall functions
+  23 to 54 ν. Where the wall function has an eddy viscosity at the bed,
+  the profile between the reference level and the cell centre takes its
+  friction velocity from that weak stress, on either bed.
+
+**What this settles.** With bottom cells of centimetres the closure runs
+of the flumes should have the slip bed with the quadratic friction. Its
+stress is the stress of the boundary layer of these waves at the crest,
+within 16% before breaking, where the wall functions have a fifth of it.
+C_d = 0.006 belongs to waves of 2 s and 0.3 to 0.45 m/s. At another
+scale C_d should be half the wave friction factor. Here ½ f_w of the
+smooth bed is 0.004 to 0.008 and that of sand of 0.2 mm 0.0064 to 0.0088.
+The slip bed has the stress in phase with the velocity and 0.2 to 0.85
+of the laminar stress under the steep fronts of the surf zone.
+The sediment module needs its own skin friction corrected for waves (a
+wave friction factor, or the log law at the thickness of the boundary
+layer) before a beach profile is run on these layers, which was not
+done here. No sediment run was made, the reference for sand is a formula and
+not a resolved boundary layer, and the stress under the broken waves was
+compared with the laminar one only. On Hansen & Svendsen's beach the
+closure with ten layers has its largest height 0.3 m shoreward of the
+measured one with the friction.
+The regression case `tkbed` records the bed shear stress of the closure
+on a no-slip bed with the quadratic friction, its parallel run gives the
+record of the serial run, and a new check of the suite compares the
+record with the velocity of the bottom layer (C_d |u| u on a slip bed to
+4·10⁻¹⁰, ν u/z₁ on a no-slip bed without a turbulence model to 0.2%).
 
 ## 7. Limitations (this version)
 
@@ -7268,10 +7551,16 @@ regression case `tkk` now has `kSurfaceLength 3` as well.
   cells 2 to 4 cm thick the waves break 0.2 to 0.5 m early on Ting &
   Kirby's beach and, with ten layers, 0.2 to 0.3 m late on Hansen &
   Svendsen's, and the undertow before breaking is too strong at the bed.
-  A slip bed with the quadratic friction removes most of this and brings
-  the undertow of regular waves on Okayasu & Katayama's slope to
-  3.76 cm/s and of random waves to 1.55 cm/s; the bed shear stress of
-  that choice was not checked (6.7, 6.31, 6.32, 6.42–6.44).
+  The wall functions have a fifth of the bed shear stress there. A slip
+  bed with the quadratic friction has the stress of the laminar boundary
+  layer of the flume waves at the crest (C_d = 0.006 for waves of 2 s)
+  and brings the undertow of regular waves on Okayasu & Katayama's slope
+  to 3.76 cm/s and of random waves to 1.55 cm/s. The breaking point of
+  the closure follows the bed friction (0.6 m between none and
+  C_d = 0.012 with five layers on Ting & Kirby's beach), and with the
+  friction the closure with ten layers still has its largest height
+  0.3 m shoreward of the measured one on Hansen & Svendsen's beach
+  (6.7, 6.31, 6.32, 6.42–6.45).
 - **Longshore current** (test 4.7) has been run on a grid three to four
   times coarser alongshore than Ma et al.'s. There both NHFOAM and NHWAVE
   give two thirds of the measured current, at about the right place
@@ -7332,7 +7621,11 @@ regression case `tkk` now has `kSurfaceLength 3` as well.
   run from a SWAN computation. In the wake of the island the period is 15%
   short on the grid that two cores allow.
 - **Sediment** (5.15, 6.24). One grain size. No effect of the bed slope on
-  the critical Shields number, no bedform roughness. The damping of the
+  the critical Shields number, no bedform roughness. The skin friction is
+  the log law of a current at the centre of the bottom cell: under waves
+  it gives 0.35 to 0.5 of the wave skin friction on cells of 2 to 4 cm
+  and 0.5 to 0.8 with twenty layers in a flume, and no case with sediment
+  under waves has been run (6.45). The damping of the
   mixing by the suspension is van Rijn's algebraic one, not a buoyancy
   term of the turbulence model. A pick-up placed in the bottom cell
   (`pickupHeight 0`) acts on its height; with `pickupHeight` or the
@@ -7436,8 +7729,8 @@ Next:
    the roller on Hansen & Svendsen's beach; the turbulence of the first
    metre after breaking, 1.5 times the measured one, which a length scale
    at the surface lowers only at the cost of the undertow (6.44); the
-   wall functions on a no-slip bed with thick bottom cells, and the bed
-   shear stress of the slip bed that replaces them (6.44); the energy the flume waves lose before
+   breaking point of the closure, which follows the bed friction and is
+   late on Hansen & Svendsen's beach with it (6.45); the energy the flume waves lose before
    they break, which leaves the crests of five and ten layers 1.5 to
    2.5 cm high before the breaking point on Ting & Kirby's beach (6.38),
    and the onset of more than ten layers; the front that stays non-hydrostatic
@@ -7468,7 +7761,9 @@ Next:
    overshooting where a bore runs over dry land.
 3. Sediment: the depression downstream of van Rijn's trenches (6.24),
    where the bed comes back too soon, and the adjustment of the pick-up
-   flume, faster than measured; then a dam break over a mobile bed, a
+   flume, faster than measured; a skin friction for waves (a wave
+   friction factor in place of the log law at the centre of a thick
+   bottom cell, 6.45); then a dam break over a mobile bed, a
    beach profile under waves, graded sediment and a slope effect on the
    threshold. For the dune of 6.30: the scour
    at the lee foot, the measured concentrations, a sheet-flow layer, and
@@ -7688,6 +7983,12 @@ Next:
 - Meyer-Peter, E., Müller, R. (1948). Formulas for bed-load transport.
   *Proc. 2nd IAHR Congress*, Stockholm, 39–64.
 - Soulsby, R.L. (1997). *Dynamics of Marine Sands*. Thomas Telford.
+- Soulsby, R.L., Clarke, S. (2005). Bed shear-stresses under combined
+  waves and currents on smooth and rough beds. Report TR 137, HR
+  Wallingford.
+- Jensen, B.L., Sumer, B.M., Fredsøe, J. (1989). Turbulent oscillatory
+  boundary layers at high Reynolds numbers. *J. Fluid Mech.* 206,
+  265–297.
 - Grass, A.J. (1981). Sediment transport by waves and currents. SERC London
   Centre for Marine Technology, Report FL29.
 - The SWAN team (2024). *SWAN User Manual*, appendix D: spectrum files.

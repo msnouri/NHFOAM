@@ -207,7 +207,11 @@ def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
               theory="streamFunction", alpha=0.6, beta=0.3, gauge_dx=0.1,
               brk_model="HFA", brk_extra="", les_Ck=None, rans=None,
               brk_defaults=False, x_toe=TK_TOE, averaging=None, avg_fields=None,
-              stress_free=False):
+              stress_free=False, gauges=None, records=False, zgrade=1.0):
+    """gauges: the x of the gauges in place of the row every gauge_dx;
+    records: the velocity and the bed shear stress at the gauges as well
+    (U.dat, tauBed.dat); zgrade: the grading of the layers, as blockMesh
+    takes it (a number, or the list of a multi-grading)"""
     from stream_function import fenton, foam_entries
     x0 = -(zone + flat)
     xs0 = [x0, x_toe, xEnd]
@@ -216,7 +220,10 @@ def tingkirby(case, nz=10, dx=0.025, dt=0.005, nPeriods=30, zone=3.8,
     dy = dx
     gx = sorted(set([round(x, 3) for x in np.arange(-3.0, 13.0 + 1e-9, gauge_dx)]
                     + TK_STATIONS))
+    if gauges is not None:
+        gx = sorted(set(round(x, 3) for x in gauges))
     gtxt = "\n".join(f"    G{i:03d}    ({x:g} {dy/2:g} 0);" for i, x in enumerate(gx))
+    rec = "\ngaugeVelocity   yes;\ngaugeBedStress  yes;\n" if records else ""
     if theory == "streamFunction":
         sol = fenton(TK_H, TK_T, TK_D, N=N)
         wave = foam_entries(sol, indent="        ")
@@ -254,7 +261,7 @@ gauges
 {{
 {gtxt}
 }}
-
+{rec}
 forcingZones
 {{
     inlet
@@ -279,7 +286,7 @@ wettingDrying
     mc.system_files(case, endTime=endTime, deltaT=dt,
                     writeInterval=int(round(endTime / dt)), nCorr=3, nNonOrth=1,
                     pTol=1e-10, conv=conv)
-    mc.blockmesh_profile(case, xs, hs, dy, dx, nz, ztop=zt)
+    mc.blockmesh_profile(case, xs, hs, dy, dx, nz, zgrade=zgrade, ztop=zt)
     mc.common_fields(case)
     if les_Ck:
         mc.les_files(case, Ck=les_Ck)

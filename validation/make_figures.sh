@@ -476,3 +476,8 @@ python3 crest_front.py $OUT/crest_front.png $TK94 \
     "hs:$BD/hs_sf_L3_a6:0.55--:3 layers" "hs:$OB/hsd_L3:0.35-:3 layers, delay 2" \
     "hs:$OB/hs_a7_L5:#1f5fa8--:5 layers" "hs:$OB/hsd_L5:#1f5fa8-:5 layers, delay 2" \
     "hs:$OB/hs_a10_L10:#e67e22--:10 layers" "hs:$OB/hsd_L10:#e67e22-:10 layers, delay 2"
+# the bed under the closure (README 6.45): bed_stress.py build $BS and
+# $BS/Allrun (13 runs on Ting & Kirby's beach, two on Hansen & Svendsen's);
+# bed_stress.py table $BS prints the tables
+BS=${BS:-/home/claude/runs_bs}
+python3 bed_stress.py plot $BS $OUT/bed_stress_tingkirby.png $OUT/bed_stress_edge.png

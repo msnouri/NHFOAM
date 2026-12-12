@@ -8,17 +8,21 @@ usage: regression.py [--update] [--np N] [--keep] <workDir> [case ...]
     --np N     processors of the parallel check (default 2; 0: skip it)
 
 Each case writes a fingerprint: for up to 8 gauges the elevation at the end
-and its maximum and minimum over the run, the shoreline (wetting and drying
+and its maximum and minimum over the run (and the same of the bed shear
+stress where a case records it), the shoreline (wetting and drying
 runs), the water volume change of closed runs, and the mean, spread and
 range of the scalar fields S, C, bedChange, k and nut where a case writes
 them.  A case passes when every
 number is within its absolute tolerance of the reference.  On one machine
 the runs repeat to round-off; the tolerances allow for other compilers and
 platforms, and are wide for the breaking cases, where the on/off breaking
-flags turn a perturbation of 1e-10 into millimetres within seconds.  Two checks need
+flags turn a perturbation of 1e-10 into millimetres within seconds.  Three checks need
 no reference: the parallel run (decomposePar, mpirun) and the restart (run
 to half time, restart from the written fields) must reproduce the serial,
-continuous run to round-off.  The OpenFOAM environment must be sourced and
+continuous run to round-off, and the recorded bed shear stress must be the
+one of the recorded velocity of the bottom layer (a slip bed with the
+quadratic friction, and a no-slip bed without a turbulence model).  The
+OpenFOAM environment must be sourced and
 NHFOAM built; gmsh is needed for the unstructured case (skipped without it).
 Run time: about 3 minutes on one core.
 """
@@ -138,6 +142,16 @@ def c_tkk(case):
                      alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=0,
                      rans=dict(model="kOmegaLF"), stress_free=True,
                      brk_extra="\n    kSurfaceFlux 0.1;\n    kSurfaceLength 3;")
+
+
+def c_tkbed(case):
+    # the k-omega closure on a no-slip bed with the quadratic friction as
+    # well, and the velocity and the bed shear stress at three gauges
+    # (README 6.45)
+    wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
+                     alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=0.006,
+                     rans=dict(model="kOmegaLF"), gauges=[2.0, 6.0, 8.0],
+                     records=True)
 
 
 def c_veg(case):
@@ -264,6 +278,7 @@ CASES = {
     "tkm": (c_tkm, 5e-3),
     "tkn": (c_tkn, 5e-3),
     "tkk": (c_tkk, 5e-3),
+    "tkbed": (c_tkbed, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "canopy": (c_canopy, 1e-6),
@@ -329,6 +344,14 @@ def fingerprint(case):
             out[f"g{i}_end"] = float(e[-1])
             out[f"g{i}_max"] = float(e.max())
             out[f"g{i}_min"] = float(e.min())
+    tf = os.path.join(os.path.dirname(gf), "tauBed.dat")
+    if os.path.exists(tf):
+        # bed shear stress at the gauges in 1e-3 m2/s2
+        s = 1e3 * np.loadtxt(tf, comments="#", ndmin=2)[:, 1::2]
+        for i in range(min(s.shape[1], 8)):
+            out[f"tau{i}_end"] = float(s[-1, i])
+            out[f"tau{i}_max"] = float(s[:, i].max())
+            out[f"tau{i}_min"] = float(s[:, i].min())
     sf = os.path.join(case, "postProcessing/wettingDrying/0/shoreline.dat")
     if os.path.exists(sf):
         s = np.loadtxt(sf, comments="#", ndmin=2)
@@ -408,7 +431,17 @@ structuredCoeffs
     tp, ep = last_gauges(case, "0")
     diff = float(np.abs(es - ep).max())
     ok = abs(ts - tp) < 1e-9 and diff < 1e-6
-    return ok, f"max |eta_serial - eta_parallel| at t = {tp:g} s: {diff:.2e} m ({wall:.0f} s wall)"
+    msg = f"max |eta_serial - eta_parallel| at t = {tp:g} s: {diff:.2e} m"
+    tf = os.path.join(os.path.dirname(gauge_file(base)), "tauBed.dat")
+    if os.path.exists(tf):
+        # the bed shear stress of the gauges, written by the master
+        a = np.loadtxt(tf, comments="#", ndmin=2)
+        b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case)), "tauBed.dat"),
+                       comments="#", ndmin=2)
+        dtau = float(np.abs(a[-1, 1:] - b[-1, 1:]).max()) if a.shape == b.shape else np.inf
+        ok = ok and dtau < 1e-7
+        msg += f", bed shear stress {dtau:.2e} m2/s2"
+    return ok, f"{msg} ({wall:.0f} s wall)"
 
 
 def check_restart(work, base, build=None):
@@ -444,6 +477,46 @@ def check_restart(work, base, build=None):
     ok = abs(ts - tr) < 1e-9 and diff < 1e-9 and dfield < 1e-9
     return ok, (f"max |eta_continuous - eta_restart| at t = {tr:g} s: gauges {diff:.2e} m,"
                 f" field {dfield:.2e} m")
+
+
+def check_bed_stress(work):
+    """The bed shear stress at the gauges (gaugeBedStress) against the
+    velocity of the bottom layer (gaugeVelocity): on a slip bed with the
+    quadratic friction it is Cd |u| u with the speed of the step before, and
+    on a no-slip bed without a turbulence model nu u/z1, z1 half the height
+    of the bottom cell."""
+    out = []
+    for name, Cd, noslip in (("bed_slip", 0.006, False), ("bed_noslip", 0.0, True)):
+        case = os.path.join(work, name)
+        shutil.rmtree(case, ignore_errors=True)
+        wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=3, brk_model="hybrid",
+                         alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=Cd,
+                         gauges=[2.0, 4.0], records=True)
+        if noslip:
+            f = os.path.join(case, "0", "U")
+            txt = open(f).read()
+            old = "    bottom\n    {\n        type            slip;\n    }"
+            assert txt.count(old) == 1
+            open(f, "w").write(txt.replace(
+                old, "    bottom\n    {\n        type            noSlip;\n    }"))
+        if not run_case(case):
+            return False, f"{name}: run failed"
+        d = os.path.dirname(gauge_file(case))
+        e = np.loadtxt(os.path.join(d, "eta.dat"), comments="#", ndmin=2)
+        u = np.loadtxt(os.path.join(d, "U.dat"), comments="#", ndmin=2)[:, 5::6]
+        tau = np.loadtxt(os.path.join(d, "tauBed.dat"), comments="#", ndmin=2)[:, 1::2]
+        if noslip:
+            # depth of the gauge columns: the bed of tingkirby with x_toe = 0
+            h = wetdry.tk_depth(np.array([2.0, 4.0]), 0.0)
+            z1 = (h + e[:, 1:3]) / 10.0
+            ref = 1e-6 * u / z1
+            err = float(np.abs(tau - ref).max() / np.abs(ref).max())
+            out.append((err < 0.01, f"no-slip bed {err:.1e} of nu u/z1"))
+        else:
+            ref = Cd * np.abs(u[:-1]) * u[1:]
+            err = float(np.abs(tau[1:] - ref).max() / np.abs(ref).max())
+            out.append((err < 1e-6, f"slip bed {err:.1e} of Cd |u| u"))
+    return all(o for o, m in out), "largest difference: " + ", ".join(m for o, m in out)
 
 
 # ------------------------------------------------------------------ main
@@ -497,7 +570,8 @@ def main(argv):
     for n, build, tag in (("tk", c_tk, ""), ("tkw", c_tkw, " (tkw)"),
                           ("tkb", c_tkb, " (tkb)"), ("tkr", c_tkr, " (tkr)"),
                           ("tkq", c_tkq, " (tkq)"), ("tkm", c_tkm, " (tkm)"),
-                          ("tkn", c_tkn, " (tkn)"), ("tkk", c_tkk, " (tkk)")):
+                          ("tkn", c_tkn, " (tkn)"), ("tkk", c_tkk, " (tkk)"),
+                          ("tkbed", c_tkbed, " (tkbed)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue
@@ -508,6 +582,11 @@ def main(argv):
             print(f"{label:10s} {'PASS' if ok else 'FAIL'}  {msg}{tag}")
             if not ok:
                 failed.append(label + tag)
+    if "tkbed" in names:
+        ok, msg = check_bed_stress(work)
+        print(f"{'bed stress':10s} {'PASS' if ok else 'FAIL'}  {msg}")
+        if not ok:
+            failed.append("bed stress")
     if update:
         ref.update(results)
         with open(REF, "w") as f:
