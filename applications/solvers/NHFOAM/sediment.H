@@ -265,8 +265,9 @@
         // Near-bed mixing of the waves (waveMixing, createSediment.H): the
         // coefficient eps_w of each column and the thickness delta_s of
         // the layer that has it, from the running amplitude of the
-        // velocity of the bottom cell, and eps_w on the faces between the
-        // layers that are within delta_s of the bed
+        // velocity of the bottom cell (sqrt(2) rms, or 2 rms with
+        // waveMixingAmplitude significant), and eps_w on the faces between
+        // the layers that are within delta_s of the bed
         scalarField epsWave(fc.size(), 0), deltaS(fc.size(), 0);
         scalarField epsWf(sedWaveMixing ? mesh.nInternalFaces() : 0, 0);
         if (sedWaveMixing)
@@ -276,7 +277,8 @@
                 const label coli = cellCol[fc[i]];
                 const scalar D = etaCol[coli] - zbCol[coli];
                 const scalar Uw =
-                    Foam::sqrt(2*max(uBedVar[fc[i]], scalar(0)));
+                    sedWaveMixAmp
+                   *Foam::sqrt(2*max(uBedVar[fc[i]], scalar(0)));
 
                 if (Uw > SMALL && D > 2*minDepth)
                 {
@@ -386,6 +388,13 @@
         scalarField centreShare(fc.size(), 1), topShare(fc.size(), 1);
         scalarField anchorRatio(fc.size(), 1), anchorDc(fc.size(), -1);
         const scalarField nutBed(turbulence->nut()().boundaryField()[bottomID]);
+
+        // the profile of the bottom cells with waveMixing, for the record
+        // of the concentration at given heights (createGauges.H): the
+        // level of the exchange, the factor K of the turbulent mixing and
+        // the integral I
+        scalarField profA(fc.size(), -1), profK(fc.size(), 0);
+        scalarField profI(fc.size(), 0);
 
         // Integral of phi from a to zTop and its values at z1 and at zTop
         // (a <= z1 < zTop): the trapezoidal rule in ln z between a,
@@ -568,6 +577,9 @@
                     depFactor[i] = dz/I;
                     centreShare[i] = phi1*dz/I;
                     topShare[i] = phiTop*dz/I;
+                    profA[i] = ac;
+                    profK[i] = Kc;
+                    profI[i] = I;
                     if (zs > z1)
                     {
                         const labelList& lf =
@@ -918,6 +930,114 @@
                     forAll(gLoad[gaugei], k)
                     {
                         os  << tab << gLoad[gaugei][k];
+                    }
+                }
+                os  << endl;
+            }
+        }
+
+        // Concentration at the heights gaugeConcentrationHeights above the
+        // bed at the gauge columns (createGauges.H): along the exponential
+        // profile between two cell centres, the value of the top cell
+        // above its centre, and below the centre of the bottom cell the
+        // value of that cell or, with waveMixing, the profile that the
+        // cell carries above the level of the exchange with the bed
+        if (gaugeConcHeights.size() && gaugePoints.size())
+        {
+            const label start = bp.patch().start();
+            const label nh = gaugeConcHeights.size();
+            List<scalarList> gConc(gaugePoints.size(), scalarList(nh, Zero));
+
+            forAll(gaugeColumn, gaugei)
+            {
+                scalarList& v = gConc[gaugei];
+
+                if (gaugeColumn[gaugei] >= 0)
+                {
+                    const label coli = gaugeColumn[gaugei];
+                    const label i = columns.columnBottomFace()[coli] - start;
+                    const labelList& cc = columns.columnCells()[coli];
+                    const scalar D =
+                        max(etaCol[coli] - zbCol[coli], minDepth);
+                    const scalar dz = Vc[fc[i]]/planA[i];
+                    const bool prof = sedWaveMixing && profA[i] > 0;
+
+                    // heights of the cell centres above the bed
+                    scalarList zc(cc.size());
+                    forAll(cc, k)
+                    {
+                        zc[k] = mesh.C()[cc[k]].z() - zbCol[coli];
+                    }
+                    labelList order;
+                    sortedOrder(zc, order);
+
+                    forAll(gaugeConcHeights, hi)
+                    {
+                        const scalar z = gaugeConcHeights[hi];
+                        scalar zl = zc[order[0]], cl = C[cc[order[0]]];
+
+                        if (prof)
+                        {
+                            scalar phiz = 1, phiTop = 1;
+                            profileLoad
+                            (
+                                profA[i], min(max(z, profA[i]), dz), dz, D,
+                                profK[i], epsWave[i], deltaS[i], phiz, phiTop
+                            );
+                            if (z <= dz)
+                            {
+                                v[hi] = phiz*dz/profI[i]*C[fc[i]];
+                                continue;
+                            }
+                            zl = dz;
+                            cl = phiTop*dz/profI[i]*C[fc[i]];
+                        }
+                        else if (z <= zl)
+                        {
+                            v[hi] = cl;
+                            continue;
+                        }
+
+                        label k = 1;
+                        while (k < order.size() && zc[order[k]] < z)
+                        {
+                            zl = zc[order[k]];
+                            cl = C[cc[order[k]]];
+                            ++k;
+                        }
+                        if (k == order.size())
+                        {
+                            v[hi] = cl;
+                        }
+                        else
+                        {
+                            const scalar zu = zc[order[k]];
+                            const scalar cu = C[cc[order[k]]];
+                            const scalar w = (z - zl)/max(zu - zl, VSMALL);
+
+                            v[hi] =
+                                (cl > VSMALL && cu > VSMALL)
+                              ? cl*Foam::pow(cu/cl, w)
+                              : cl + w*(cu - cl);
+                        }
+                    }
+                }
+                forAll(v, hi)
+                {
+                    reduce(v[hi], sumOp<scalar>());
+                }
+            }
+
+            if (Pstream::master())
+            {
+                OFstream& os = gaugeConcFilePtr();
+
+                os  << runTime.value();
+                forAll(gConc, gaugei)
+                {
+                    forAll(gConc[gaugei], hi)
+                    {
+                        os  << tab << gConc[gaugei][hi];
                     }
                 }
                 os  << endl;

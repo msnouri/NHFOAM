@@ -263,6 +263,65 @@ if
     os  << endl;
 }
 
+// Concentration of the suspended sediment at given heights above the bed at
+// the gauge columns, written to
+// postProcessing/gauges/<startTime>/sedConc.dat
+//
+//     gaugeConcentrationHeights (0.015 0.05 0.1);
+//
+// Between two cell centres it is taken along the exponential profile that
+// joins them (the profile of the exponential fitting), and above the centre
+// of the top cell it is the value of that cell. Below the centre of the
+// bottom cell it is the value of that cell, or, with waveMixing, the
+// profile that the bottom cell carries (sediment.H): from the level of the
+// exchange with the bed, below which the value of that level stands, to
+// the top of the cell
+const scalarList gaugeConcHeights
+(
+    nhProperties.getOrDefault<scalarList>
+    (
+        "gaugeConcentrationHeights",
+        scalarList()
+    )
+);
+autoPtr<OFstream> gaugeConcFilePtr;
+
+if
+(
+    gaugeConcHeights.size() && sedimentOn && sedSuspended
+ && gaugePoints.size() && Pstream::master()
+)
+{
+    const fileName caseDir
+    (
+        Pstream::parRun() ? runTime.path()/".." : runTime.path()
+    );
+    gaugeConcFilePtr.reset
+    (
+        new OFstream
+        (
+            caseDir/"postProcessing"/"gauges"/runTime.timeName()/"sedConc.dat"
+        )
+    );
+    OFstream& os = gaugeConcFilePtr();
+    os.precision(10);
+    os  << "# Concentration of the suspended sediment (volume fraction) at"
+        << " the gauge columns at the heights above the bed [m]:";
+    forAll(gaugeConcHeights, hi)
+    {
+        os  << ' ' << gaugeConcHeights[hi];
+    }
+    os  << nl << "# Time";
+    forAll(gaugeNames, gaugei)
+    {
+        forAll(gaugeConcHeights, hi)
+        {
+            os  << tab << gaugeNames[gaugei] << "_c" << hi + 1;
+        }
+    }
+    os  << endl;
+}
+
 
 // Free-surface snapshots: x, y, bed and eta of every column at the end of the
 // time step nearest to each listed time, written to

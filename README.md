@@ -442,16 +442,19 @@ the bed shear stress of the parallel run), and the case `sedwave` of
 3·10⁻⁷ m, with 10⁻⁹ m²/s² in the skin friction of the parallel run).
 The case `sedmix` of 6.47 does that too, with its record of the
 suspended load (no difference in the load of the restart, 6·10⁻⁷ of the
-largest load in the parallel run).
+largest load in the parallel run), and so does the case `sedirr` of
+6.48, with its record of the concentration at heights (no difference in
+the restart, 3.5·10⁻⁶ m at the gauge of the parallel run, as with
+v1912).
 Releases after v2412
 have not been tried. `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs thirty-five short cases (about
+*Tests.* `validation/regression.py <workDir>` runs thirty-six short cases (about
 13 minutes with its checks, 7 of them for the cases: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, with sand and the skin friction of the wave boundary layer of 6.46, with the near-bed mixing of the waves of 6.47, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, with sand and the skin friction of the wave boundary layer of 6.46, with the near-bed mixing of the waves of 6.47, irregular waves over sand with the record of the concentration at heights of 6.48, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -460,7 +463,9 @@ MPI or MPICH), that the recorded bed shear stress is the one of the
 recorded velocity of the bottom layer, that the recorded skin
 friction of the sediment under waves is the one of its law (6.46), and
 that the suspended load with the near-bed mixing of the waves is that
-of a resolved column (6.47).
+of a resolved column (6.47), and that the record of the concentration at
+heights is the profile of the bottom cell and keeps the balance of the
+load (6.48).
 `--update` stores new references.
 
 ---
@@ -547,6 +552,14 @@ gaugeBedStress  no;          // yes: also tauBed.dat with the bed shear
                              // sedLoad.dat, the suspended load of the
                              // column, the concentration of its bottom
                              // cell and its suspended transport (6.47)
+gaugeConcentrationHeights (0.015 0.05 0.1);
+                             // with a suspended load: sedConc.dat, the
+                             // concentration at these heights above the
+                             // bed [m] at the gauge columns, along the
+                             // exponential profile between two cell
+                             // centres and, with waveMixing, along the
+                             // profile that the bottom cell carries
+                             // (6.48)
 
 forcingZones
 {
@@ -782,6 +795,12 @@ sediment                     // suspended load, bedload and bed change
     // waveMixingLayer 0.05;        or the thickness itself [m]
     // waveRoughness 5e-4;          wave roughness of that boundary layer
     //                              (default ks)
+    // waveMixingAmplitude rms;     amplitude of the near-bed velocity in
+    //                              that mixing: sqrt(2) rms (rms, the
+    //                              amplitude of a regular wave) or 2 rms
+    //                              (significant, the amplitude that goes
+    //                              with the significant height of
+    //                              irregular waves; 6.48)
     // referenceHeight 0.0125;      level a of the reference concentration
     // pickupHeight 4.6e-4;         bed level of the pick-up function
     //                              (2 d50; Rouse profile up to the centre
@@ -968,7 +987,20 @@ profile at its centre. U_w is the running amplitude of the velocity of
 the bottom cell, as for `skinFriction wave`, and T is `wavePeriod`. In
 van Rijn's model this mixing acts above a reference level of 1 cm or
 more, with his reference concentration there, so the option belongs
-with `pickup reference`.
+with `pickup reference`. Van Rijn gives his coefficients for the orbital
+velocity of the significant wave height. Under irregular waves
+`waveMixingAmplitude significant` takes twice the rms of the velocity of
+the bottom cell for U_w in the mixing, where the default takes √2 times
+the rms, the amplitude of a regular wave (6.48).
+`gaugeConcentrationHeights` (in `NHFOAMProperties`, next to the gauges)
+writes the concentration at given heights above the bed at the gauge
+columns to `sedConc.dat`. Between two cell centres it follows the
+exponential profile that joins them, above the centre of the top cell it
+is the value of that cell, and below the centre of the bottom cell it is
+the value of that cell or, with `waveMixing`, the profile that the cell
+carries above the level of its exchange with the bed. A sample taken a
+few centimetres above the bed lies inside the bottom cell of most
+meshes, so the record is what such a sample compares with.
 `cohesive` has E = M (τ_b/τ_ce − 1)/ρ_s and deposition below τ_cd. The
 bedload is 8 (θ − θ_cr)^1.5 √((s − 1) g d₅₀³) (Meyer-Peter & Müller), van
 Rijn's 0.053 √((s − 1) g) d₅₀^1.5 T^2.1/D*^0.3, or A |u|^(m−1) u with the
@@ -1854,11 +1886,14 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): thirty-five
+- **Regression suite** (`validation/regression.py`, section 2): thirty-six
   short cases against stored references; the parallel runs of its eleven
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34, one with the roller momentum of 6.36 too, one with the blended scheme and the time scheme `nhCrankNicolson` of 6.40, one with the k–ω model, the flux of k and the surface without stress of 6.42, one with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, one with sand and the skin friction of the wave boundary layer of 6.46, one with the near-bed mixing of the waves of 6.47) match the serial ones to 5·10⁻⁷ m, the restarted runs
-  to 10⁻¹¹ m at the gauges and 5·10⁻¹¹ m in the fields.
+  to 10⁻¹¹ m at the gauges and 5·10⁻¹¹ m in the fields. The irregular
+  waves of 6.48 (30 s, no breaking) give the serial run to 3.5·10⁻⁶ m at
+  a gauge next to the processor boundary. The difference starts there
+  at about 10⁻⁷ m and grows over the run.
 - **Run time on 1 and 2 cores** (`structured` decomposition, an otherwise
   idle 2-core machine): Ting & Kirby's beach with breaking and wetting and
   drying (9 200 cells, 10 s) 102 s → 62 s (speed-up 1.64), the 3D landslide
@@ -2313,6 +2348,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the bed shear stress of the slip bed and of the wall functions next to the laminar boundary layer, the breaking point against the bed friction, and the skin friction of the sediment module under waves | Ting & Kirby (1994), Hansen & Svendsen (1979); Jensen et al. (1989), Soulsby (1997), Soulsby & Clarke (2005) | 6.45 |
 | a skin friction of the sediment for waves, the log law at the edge of the wave boundary layer: its limits, a steady current, and sand on a beach with five and ten layers | Ting & Kirby (1994); Soulsby (1997), Soulsby & Clarke (2005), van der A et al. (2013) | 6.46 |
 | the near-bed mixing of the waves and a bottom cell with the load of its profile: the suspended load in a flat flume with five to 40 layers against a resolved column, a steady current, and a beach with five and ten layers (no measured concentrations) | van Rijn (2007), van Rijn (1986) for the steady flume, Ting & Kirby (1994) for the beach | 6.47 |
+| suspended sand under irregular waves that do not break against measured concentrations: the flume that Lesser et al. used for DELFT3D and eight Delta Flume tests of van Rijn's table, with the inputs of a flat bed and those of van Rijn for ripples | Lesser et al. (2004), van Rijn (2007), van Rijn et al. (1993) | 6.48 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -7769,7 +7805,7 @@ mixing (`waveMixing yes` in the `sediment` dictionary, after van Rijn
 2007) and a bottom cell that carries the load of its profile. It checks
 the two against a column that resolves the profile and against a steady
 flume, and shows what they give in a flat flume and on Ting & Kirby's
-beach. No measured concentration under waves was compared.
+beach. No measured concentration under waves was compared (6.48 does).
 
 **The mixing.** Van Rijn (2007) describes the sand that waves keep in
 suspension above the bed by a mixing coefficient that is constant over
@@ -8114,6 +8150,243 @@ integral of the bottom cell on the Rouse and the exponential profile.
 `validation/wave_mixing.py` builds the runs of this section, prints the
 tables and draws the figure.
 
+### 6.48 Suspended sand under irregular waves against measurements
+
+Section 6.47 left a suspended load that no longer followed the layers
+but had not been compared with measured concentrations. This section
+compares the concentrations of `waveMixing` with measurements that
+XBeach and Delft3D were tested on, for irregular waves over a flat bed
+that do not break.
+
+**Which benchmarks.** The skill tests of XBeach (its skillbed, report of
+March 2012) compare a measured concentration in one test only, Deltaflume
+2006 T01, a dune eroded by breaking waves, as a depth-averaged
+concentration. XBeach carries a depth-averaged concentration that
+relaxes to an equilibrium value, so it has no profile to compare. Its
+LIP11D tests compare the waves, the flow and the bed. The measurements
+of LIP11D lie in the data repository of Deltares (svn.oss.deltares.nl),
+which the network of this workspace does not reach, and its surf zone
+needs the factor for breaking waves and the
+mixing of the upper half of the depth that the option leaves out
+(6.47). Lesser et al. (2004) validated the sediment of DELFT3D against
+one case with waves and measured profiles, a wave and current flume of
+Delft University (45 m long, the experiment that they attribute to
+Dekker & Jacobs 2000): random waves of H_s = 15 cm over sand of 165 μm,
+without a current and with currents of 0.26 and 0.40 m/s, measured 14 m
+from the start of the sand bed, with the k–ε model on 20 layers and the
+default settings. Their Fig. 16 has the waves alone. Van Rijn (2007),
+whose near-bed mixing the option takes, lists the concentration at the
+lowest sampling point of laboratory and field cases in his Table 5. Its
+laboratory cases without a current are eight Delta Flume tests of 1987
+and 1997, with waves of 0.3 to 1.6 m on 2.1 to 4.55 m of water over sand
+of 160 to 330 μm. These two sets are compared here. The data reports of
+the experiments were not found online in a form that could be read.
+
+**The measurements.** The concentrations of Lesser et al. come from
+their figure, a bitmap 806 pixels wide in which one pixel is 3.2 mm in
+height and 4% in concentration, with the axes fitted to the grid lines.
+Three series of markers overlap at ten heights from 1.3 to 26 cm (the
+paper does not say what the series are), and the tables take the centre
+of each cluster. The paper gives neither the depth nor the period. The
+runs take 0.5 m of water over the sand and a peak period of 2.5 s, the
+depth and the period of the irregular waves of van Rijn et al. (1993) in
+a flume of Delft University of the same length, and the depth that the
+sketch of the flume (their Fig. 15) shows.
+Table 5 of van Rijn (2007) was read from the text of the paper. Its
+headings came out scrambled, so the column of the sampling height was
+told from the values, and two readings gave the same numbers. The
+lowest samples were 3 to 6.5 cm above the bed.
+
+**The runs** (`validation/wave_concentration.py`). Each test has a flat
+flume of five peak wavelengths with its depth, JONSWAP waves (γ = 3.3,
+100 components) from the boundary wavemaker with active absorption, a
+sponge over the last one and a half wavelengths and the gauge two and a
+half wavelengths from the wavemaker. A peak wavelength has 55 to 59
+columns, the steps are about half the Courant limit of the long waves
+(0.02 s in the flume of Lesser et al., 0.04 s in the Delta Flume), the
+schemes are `nhCrankNicolson` and the blended convection scheme, and
+there is no turbulence model. A run lasts 110 peak periods, and the
+tables have the means of the last 100. The wavemaker is given 1.05 H_s,
+which put H_m0 at the gauge at 0.99 to 1.01 of H_s (0.93 in test 1E).
+The amplitude 2 rms of the velocity of the bottom cell was 0.90 to 0.95
+of the amplitude of the significant wave in linear theory (0.84 in 1E).
+The waves of these tests do not break as a rule. The largest waves of
+1E (H_s = 0.36 h) stopped a run without a breaking model, so 1E has the
+breaking model, and 3% of its steps had breaking columns. The sand does
+not change the bed and has `skinFriction wave` with k_s = 2.5 d₅₀,
+`pickup reference` and `waveMixing yes`, in two settings, with five
+layers and with ten for two of the tests.
+
+- **a**, the module as it stands for a flat bed: the reference
+  concentration at 1 cm, the wave boundary layer of the grain roughness,
+  which put δ_s at its lower limit of 0.1 m, U_w = √2 rms and the
+  settling velocity of d₅₀.
+- **b**, the inputs of van Rijn's model for irregular waves over
+  ripples: U_w the amplitude of the significant wave
+  (`waveMixingAmplitude significant`, new, 2 rms), the ripple roughness
+  k_s,w,r of van Rijn (2007, Part I) for the wave boundary layer
+  (`waveRoughness`; 150 d₅₀ up to a mobility number ψ = U²/((s − 1) g d₅₀)
+  of 50, 20 d₅₀ from 250, linear between, with U the amplitude of H_s),
+  the reference level a = max(k_s,w,r/2, 1 cm) (`referenceHeight`), and
+  the settling velocity of his suspended size where d₁₀ is known,
+  d_s = [1 + 0.0006 (d₅₀/d₁₀ − 1)(ψ − 550)] d₅₀ and at least
+  (d₁₀ + d₅₀)/2 (`settlingVelocity`). The signs of the conditions of that
+  formula did not survive the extraction of the text. The reading here
+  makes d_s smaller than d₅₀ for weak waves and graded sand, as the text
+  around it says.
+
+| test | h [m] | H_s [m] | T_p [s] | d₅₀ [μm] | ψ | k_s,w,r [cm] | a [cm] | d_s [μm] | w_s of d_s / of d₅₀ [cm/s] |
+|---|---|---|---|---|---|---|---|---|---|
+| Lesser et al. | 0.5 | 0.15 | 2.5 | 165 | 33 | 2.48 | 1.24 | 165 | 1.93 / 1.93 |
+| 1997 1A | 4.55 | 1.0 | 5.0 | 330 | 57 | 4.79 | 2.40 | 232 | 3.16 / 4.88 |
+| 1997 1B | 4.55 | 1.25 | 5.0 | 330 | 89 | 4.10 | 2.05 | 232 | 3.16 / 4.88 |
+| 1997 1C | 4.5 | 1.0 | 5.0 | 160 | 120 | 1.67 | 1.00 | 124 | 1.12 / 1.77 |
+| 1997 1D | 4.5 | 1.25 | 5.0 | 160 | 188 | 0.96 | 1.00 | 129 | 1.22 / 1.77 |
+| 1997 1E | 4.5 | 1.6 | 5.0 | 160 | 307 | 0.32 | 1.00 | 139 | 1.39 / 1.77 |
+| 1987 2B | 2.1 | 0.3 | 5.1 | 210 | 25 | 3.15 | 1.57 | 187 | 1.79 / 2.19 |
+| 1987 2C | 2.1 | 0.4 | 5.1 | 210 | 44 | 3.15 | 1.57 | 187 | 1.81 / 2.19 |
+| 1987 2E | 2.1 | 0.75 | 5.1 | 210 | 153 | 1.73 | 1.00 | 192 | 1.89 / 2.19 |
+
+**The record.** `gaugeConcentrationHeights` (in `NHFOAMProperties`)
+writes the concentration at given heights above the bed at the gauge
+columns to `postProcessing/gauges/<t0>/sedConc.dat`. A sample a few
+centimetres above the bed lies in the bottom cell of these meshes (5 to
+90 cm thick), where the record is the profile that the cell
+carries.
+
+**The flume of Lesser et al.** The table has the mean concentration in
+kg/m³ at the heights of the samples.
+
+| z [cm] | measured | a, 5 layers | a, 10 layers | b, 5 layers | b, 10 layers |
+|---|---|---|---|---|---|
+| 1.3 | 1.3 | 0.315 | 0.312 | 0.278 | 0.276 |
+| 2.5 | 0.85 | 0.211 | 0.208 | 0.209 | 0.207 |
+| 3.5 | 0.58 | 0.152 | 0.149 | 0.166 | 0.163 |
+| 4.8 | 0.30 | 0.100 | 0.095 | 0.123 | 0.117 |
+| 7.3 | 0.092 | 0.045 | 0.046 | 0.069 | 0.069 |
+| 10.4 | 0.022 | 0.0074 | 0.017 | 0.015 | 0.032 |
+| 14.0 | 0.0037 | 0.0022 | 0.0045 | 0.0055 | 0.0094 |
+| 17.3 | 0.0016 | 0.0021 | 0.0010 | 0.0055 | 0.0022 |
+| 20.9 | 0.0017 | 0.0010 | 0.0002 | 0.0026 | 0.0005 |
+| 26.1 | 0.0014 | 0.0003 | 0.00003 | 0.0008 | 0.00006 |
+
+Below 5 cm the runs had 0.21 to 0.41 of the measured concentration,
+with either setting, and 0.49 to 0.75 at 7.3 cm. Ten layers had the
+concentrations of five within 7% up to 7.3 cm. Above the mixing layer
+(10 cm) they differed by factors of 0.04 to 2.4. These runs have no
+turbulence model, so above δ_s only the flow under the waves carries
+sand up, and that flow depends on the layers. The measurements stay at
+0.0014 to 0.0037 kg/m³ from 14 to 26 cm, where van Rijn's distribution
+has its mixing of the upper half of the depth, 0.035 h H_s/T_p, which
+the option leaves out (6.47). The line of DELFT3D in the same figure
+runs through the cluster of markers below 7 cm and lies 1.9 to 5 times
+above them from 7 to 17 cm.
+
+**The Delta Flume.** The table has the concentration at the lowest
+sample over the measured one, for the two settings and for an estimate
+with the time-averaged stress of van Rijn (below), with ψ of the
+amplitude 2 rms of the runs.
+
+| test | ψ | z [cm] | measured [kg/m³] | a | b | estimate |
+|---|---|---|---|---|---|---|
+| Lesser et al. | 28 | 1.3 | 1.3 | 0.24 | 0.21 | 0.54 |
+| 1997 1A | 48 | 6.5 | 1.2 | 0.15 | 0.43 | 0.61 |
+| 1997 1B | 74 | 6.5 | 1.55 | 0.32 | 0.77 | 0.93 |
+| 1997 1C | 101 | 6.5 | 0.8 | 0.53 | 0.93 | 1.39 |
+| 1997 1D | 155 | 6.5 | 1.3 | 0.68 | 1.05 | 1.16 |
+| 1997 1E | 217 | 6.5 | 1.47 | 0.98 | 1.30 | 0.89 |
+| 1987 2B | 22 | 3.5 | 0.42 | 0.16 | 0.18 | 0.17 |
+| 1987 2C | 39 | 3.0 | 1.1 | 0.20 | 0.18 | 0.31 |
+| 1987 2E | 123 | 5.0 | 1.8 | 0.58 | 0.86 | 1.04 |
+
+With the inputs of van Rijn (b) five of the eight tests were within a
+factor of two of the measured concentration (1B to 1E and 2E, 0.77 to
+1.30), and 1A had 0.43. Van Rijn (2007) found about 70% of 54 computed
+reference concentrations within a factor of two of the measured ones.
+The settling velocity of the suspended size, the ripple roughness and
+the amplitude of the significant wave raised the concentration at the
+lowest sample 1.3 to 2.9 times over setting a in the six tests with ψ
+above 45, and changed it by −12 to +11% under the weakest waves. Under
+the weak waves (ψ
+below 50: Lesser's flume, 1A, 2B and 2C) the two settings had 0.15 to 0.43
+of the measured concentration, and the ratio grew with ψ (figure,
+panel c). Ten layers had 0.96 to 0.97 of the concentrations of five in
+test 1C at all heights up to 10 cm, with either setting.
+
+![suspended sand under irregular waves against measurements](doc/figures/wave_concentration.png)
+
+*(a) Mean concentration in the flume of Lesser et al. (2004) without a
+current: the measurements and the line of DELFT3D read from their
+figure, and the runs with the two settings on five and ten layers.
+(b) Computed against measured concentration at the sampling heights:
+the lowest sample of the eight Delta Flume tests of van Rijn (2007) and
+the samples below 11 cm in the flume of Lesser et al. (c) The ratio at
+the lowest sample against the mobility number of the waves, with the
+estimate from the time-averaged stress of van Rijn (open circles).*
+
+**The reference concentration of weak waves.** The module takes the
+excess Shields number T of each time step from the skin friction of the
+grains (6.46) and averages T^1.5 over the waves. Van Rijn takes T of the
+time-averaged effective stress, the wave part μ_w τ_w with the friction
+factor of his ripple roughness, f_w = exp(−6 + 5.2 (A/k_s,w,r)^−0.19)
+(Part I), and the efficiency μ_w = 0.7/D* between 0.14 and 0.35 (Part
+II), with the critical Shields number of Part I. The estimate in the
+table takes his reference concentration with that stress, for the mean
+of ½ f_w U² over a sinusoid of the amplitude 2 rms of the runs, and the
+exponential profile of the mixing of setting b. It was computed from the
+records and not run. In the flume of Lesser et al. it had 2.5 times the
+mean reference concentration of setting b (0.71 against 0.28 kg/m³ at
+1.24 cm), and 0.54 to 0.91 of the measured concentration below 5 cm.
+In the Delta Flume it had 0.61 to 1.39 of the measurements in six
+tests. Under the weak waves the mean skin friction of the runs stays
+below the threshold of motion or just above it, and only the crests of
+the larger waves pick up sand. Under the strong waves the mean of T^1.5 of the runs was
+2.2 to 4.4 times T^1.5 of the mean skin friction. Tests 2B and 2C stayed
+at 0.17 and 0.31 with the estimate as well, and why was not found. The
+lowest samples of these two lay 3 to 3.5 cm above the bed, about the
+ripple roughness of Part I for these waves (3.15 cm).
+
+Within the mixing layer the mean concentration of the runs was that of
+the exponential profile of the mean reference concentration at the
+reference level and 1.1 to 2.2 times it at 10 cm. The wave-averaged
+profile has no vertical flow, and the runs have the flow under the
+waves.
+
+**What this settles, and what it does not.** Under irregular waves that
+do not break, the option with the inputs of van Rijn had the measured
+concentration at the lowest sample within a factor of two in five of
+eight Delta Flume tests, and five and ten layers agreed within 7% below
+the top of the mixing layer. The module as it stands for a flat bed (a)
+was low by 1.5 to 7 times in eight of the nine tests. The ripple roughness, the
+reference level and the suspended size have to be given for each case,
+and the amplitude of the significant wave is an option. Under the weak
+waves the concentrations were a fifth to two fifths of the measured
+ones. The estimate points at the reference concentration from the skin
+friction of each time step, but it was not run. Above the mixing layer
+the runs depend on the layers and lack the mixing of the upper half of
+the depth. The cases with a current, the surf zone (LIP11D) and the
+transport were not compared. The measurements came from a figure and
+from a table read from the text of a paper, the depth and the period of
+the flume of Lesser et al. were taken from van Rijn et al. (1993), and
+the beds of the Delta Flume tests were taken flat with the depth of the
+table.
+
+The regression case `sedirr` (twelve peak periods of the flume of Lesser
+et al. with setting b and five layers) keeps the record of the
+concentration at the heights. Its restart gives the continuous run (no
+difference in the record). Its parallel run gives the serial one to
+3.5·10⁻⁶ m at the gauge after 30 s, 1.5·10⁻⁵ of the largest load and
+7·10⁻⁶ of the largest concentration. The parallel runs of NHFOAM differ
+from the serial ones by about 10⁻⁷ m at the processor boundary, here
+next to the gauge, and the difference grows over the 30 s of irregular
+waves, so the check allows 10⁻⁵ m for this case (10⁻⁶ m for the others).
+A check of the suite compares the record in the bottom cell with the
+profile that the cell carries (to 1.2·10⁻⁵) and the growth of the load
+with the pick-up less the deposition at the reference level (within
+1.6% of the pick-up).
+`validation/wave_concentration.py` builds the runs, prints the tables
+and draws the figure.
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -8300,7 +8573,17 @@ tables and draws the figure.
   mixing of the upper half of the depth and his factor for breaking are
   left out. The net suspended transport of waves stays sensitive to the
   layers, the running amplitude reads any unsteadiness as waves, and the
-  pick-up function at 2 d₅₀ does not go with the option (6.47). No beach
+  pick-up function at 2 d₅₀ does not go with the option (6.47). Against
+  measured concentrations under irregular waves that do not break (6.48)
+  the option with van Rijn's inputs for ripples (his ripple roughness,
+  reference level and suspended size, which the user gives, and
+  `waveMixingAmplitude significant`) had the lowest sample of five of
+  eight Delta Flume tests within a factor of two, but a fifth to two
+  fifths of the measured concentration under weak waves, and the inputs
+  of a flat bed were low by 1.5 to 7 times. The reference concentration
+  from the skin friction of each time step is the likely cause under
+  weak waves (an estimate with van Rijn's time-averaged stress, not
+  run). No case with a current or a surf zone was compared. No beach
   profile has been run. The damping of the
   mixing by the suspension is van Rijn's algebraic one, not a buoyancy
   term of the turbulence model. A pick-up placed in the bottom cell
@@ -8438,10 +8721,14 @@ Next:
 3. Sediment: the depression downstream of van Rijn's trenches (6.24),
    where the bed comes back too soon, and the adjustment of the pick-up
    flume, faster than measured; under waves the skin friction of 6.46
-   and the near-bed mixing of 6.47 against measured concentrations and
-   transport (a phase lead and the roughness of a mobile bed with it,
-   the mixing layer at small scale, the net transport of waves, which
-   still depends on the layers), and a beach profile; a dam break over a
+   against measured transport (a phase lead and the roughness of a
+   mobile bed with it, the mixing layer at small scale, the net transport
+   of waves, which still depends on the layers); for the suspension under
+   waves (6.48) the reference concentration of van Rijn's time-averaged
+   effective stress as an option, his ripple roughness and suspended size
+   from the waves in place of user inputs, the mixing of the upper half
+   of the depth, and the cases with a current of Lesser et al. and the
+   surf zone of LIP11D; and a beach profile; a dam break over a
    mobile bed, graded sediment and a slope
    effect on the threshold. For the dune of 6.30: the scour
    at the lee foot, the measured concentrations, a sheet-flow layer, and
@@ -8599,6 +8886,9 @@ Next:
   doi:10.1016/j.coastaleng.2013.09.002
 - Benjamin, T.B. (1968). Gravity currents and related phenomena. *J. Fluid
   Mech.* 31, 209–248.
+- Lesser, G.R., Roelvink, J.A., van Kester, J.A.T.M., Stelling, G.S. (2004).
+  Development and validation of a three-dimensional morphological model.
+  *Coastal Engineering* 51, 883–915. doi:10.1016/j.coastaleng.2004.07.014
 - Lloyd, P.M., Stansby, P.K. (1997). Shallow-water flow around model conical
   islands of small side slope. II: Submerged. *J. Hydraul. Eng.* 123,
   1068–1077.
@@ -8649,6 +8939,10 @@ Next:
 - van Rijn, L.C. (1986). Mathematical modeling of suspended sediment in
   nonuniform flows. *J. Hydraul. Eng.* 112, 433–455. Applications of sediment
   pick-up function. *J. Hydraul. Eng.* 112, 867–874.
+- van Rijn, L.C., Nieuwjaar, M.W.C., van der Kaay, T., Nap, E., van Kampen,
+  A. (1993). Transport of fine sands by currents and waves. *J. Waterw.
+  Port Coast. Ocean Eng.* 119 (2), 123–143.
+  doi:10.1061/(ASCE)0733-950X(1993)119:2(123)
 - van Rijn, L.C. (1987). Mathematical modelling of morphological processes in
   the case of suspended sediment transport. Delft Hydraulics Communication
   382.
@@ -8671,6 +8965,10 @@ Next:
   Buijsrogge, R.H., Kranenburg, W.M. (2013). Practical sand transport
   formula for non-breaking waves and currents. *Coastal Engineering* 76,
   26–42. doi:10.1016/j.coastaleng.2013.01.007
+- van Rijn, L.C. (2007). Unified view of sediment transport by currents
+  and waves. I: Initiation of motion, bed roughness, and bed-load
+  transport. *J. Hydraul. Eng.* 133 (6), 649–667.
+  doi:10.1061/(ASCE)0733-9429(2007)133:6(649)
 - van Rijn, L.C. (2007). Unified view of sediment transport by currents
   and waves. II: Suspended transport. *J. Hydraul. Eng.* 133 (6), 668–689.
   doi:10.1061/(ASCE)0733-9429(2007)133:6(668)

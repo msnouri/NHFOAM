@@ -308,7 +308,11 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         cell that carries the load of its profile, the mean load of a
         flat flume was that of a resolved column within 1\% on five to
         40 layers, and on the beach ten layers had 0.89 to 1.20 times
-        the load of five (Section~\ref{sec:wavemix}).
+        the load of five (Section~\ref{sec:wavemix}). Against measured
+        concentrations under irregular waves that do not break, the
+        option with the inputs of van Rijn for ripples had the lowest
+        sample of five of eight Delta Flume tests within a factor of two
+        (Section~\ref{sec:wavemeas}).
   \item \textbf{Two OpenFOAM versions.} The code builds from the same
         sources with v1912 and v2412. With v2412 the regression suite gives
         the records of v1912 to the last digit written, the restarts the
@@ -498,14 +502,20 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         given by the user, and overstates the peaks of weak waves on a
         strong current. Under waves the suspended load follows the height
         of the bottom cell on layers of centimetres unless the near-bed
-        mixing of the waves is on. The size of the load with that option
-        was not checked against measurements. It rests on the
-        coefficients of \citet{vanrijn2007b} for mean profiles and on
-        his lower limit of 0.1 m for the mixing layer, without which the
-        load of a flume of 0.4 m was an eighth. The net suspended
-        transport of waves stays sensitive to the layers, and the running
-        amplitude reads any unsteadiness as waves. No beach profile has
-        been run (Sections~\ref{sec:skinwave} and~\ref{sec:wavemix}).
+        mixing of the waves is on. With that option and the inputs of
+        van Rijn for ripples (his ripple roughness, reference level and
+        suspended size, given by the user) the concentration under
+        irregular waves was within a factor of two of the measured one
+        in five of eight Delta Flume tests, but a fifth to two fifths of
+        it under weak waves, where the reference concentration from the
+        skin friction of each time step is the likely cause. The inputs
+        of a flat bed were low by 1.5 to 7 times. The mixing of the upper
+        half of the depth is left out, and no case with a current or a
+        surf zone was compared. The net suspended transport of waves
+        stays sensitive to the layers, and the running amplitude reads
+        any unsteadiness as waves. No beach profile has been run
+        (Sections~\ref{sec:skinwave}, \ref{sec:wavemix}
+        and~\ref{sec:wavemeas}).
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
         (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach,
         the late motion of the slide, breaking and the vertical
@@ -551,11 +561,15 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         where a bore runs over dry land.
   \item Sediment. The depression downstream of the trenches of van Rijn
         and the adjustment of the pick-up flume. Under waves, the skin
-        friction of Section~\ref{sec:skinwave} and the near-bed mixing
-        of Section~\ref{sec:wavemix} against measured concentrations
-        and transport, with a phase lead, the roughness of a mobile bed,
-        the mixing layer at small scale and the net transport of waves,
-        which still depends on the layers, and a beach profile. A dam break over a mobile bed, graded sediment and a
+        friction of Section~\ref{sec:skinwave} against measured
+        transport, with a phase lead, the roughness of a mobile bed, the
+        mixing layer at small scale and the net transport of waves,
+        which still depends on the layers. For the suspension under
+        waves (Section~\ref{sec:wavemeas}) the reference concentration
+        of the time-averaged effective stress of van Rijn as an option,
+        his ripple roughness and suspended size from the waves, the
+        mixing of the upper half of the depth, and the cases with a
+        current and the surf zone. A beach profile. A dam break over a mobile bed, graded sediment and a
         slope effect on the threshold. For the dune of
         Section~\ref{sec:current-sediment}, the scour at the lee foot, the
         measured concentrations, a sheet-flow layer and the thin fast flows

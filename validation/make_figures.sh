@@ -493,3 +493,10 @@ python3 sand_waves.py plot $SAND $OUT/sand_waves_skin.png
 # the tables; the figure also takes the runs of 6.46 without the mixing
 MIX=${MIX:-/home/claude/runs_mix}
 python3 wave_mixing.py plot $MIX $OUT/wave_mixing_load.png $SAND
+
+# suspended sand under irregular waves against measurements (README 6.48):
+# wave_concentration.py build $MEAS and $MEAS/Allrun (22 runs of flat
+# flumes, the flume of Lesser et al. and eight Delta Flume tests);
+# wave_concentration.py table $MEAS prints the tables
+MEAS=${MEAS:-/home/claude/runs_meas/c2}
+python3 wave_concentration.py plot $MEAS $OUT/wave_concentration.png

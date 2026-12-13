@@ -3643,7 +3643,8 @@ that mixing (\code{waveMixing yes}, after \citealt{vanrijn2007b}) and a
 bottom cell that carries the load of its profile. It checks the two
 against a column that resolves the profile and against a steady flume,
 and shows what they give in a flat flume and on the beach of
-\citet{ting1994}. No measured concentration under waves was compared.
+\citet{ting1994}. No measured concentration under waves was compared
+(Section~\ref{sec:wavemeas} does).
 
 \paragraph{The mixing.} \Citet{vanrijn2007b} describes the sand that
 waves keep in suspension above the bed by a mixing coefficient that is
@@ -4071,6 +4072,305 @@ of the largest load), and a check of the suite compares the mean load of
 the last two periods at the first gauge with the resolved column (1.07
 after six periods) and tests the integral of the bottom cell on the
 Rouse and the exponential profile.
+
+\subsection{Suspended sand under irregular waves against measurements}
+\label{sec:wavemeas}
+
+Section~\ref{sec:wavemix} left a suspended load that no longer followed
+the layers but had not been compared with measured concentrations. This
+section compares the concentrations of \code{waveMixing} with
+measurements that XBeach and Delft3D were tested on, for irregular waves
+over a flat bed that do not break.
+
+\paragraph{Which benchmarks.} The skill tests of XBeach (its skillbed,
+report of March 2012) compare a measured concentration in one test only,
+Deltaflume 2006 T01, a dune eroded by breaking waves, as a
+depth-averaged concentration. XBeach carries a depth-averaged
+concentration that relaxes to an equilibrium value, so it has no
+profile to compare. Its LIP11D tests compare the waves, the flow and the
+bed. The measurements of LIP11D lie in the data repository of Deltares
+(svn.oss.deltares.nl), which the network of this workspace does not
+reach, and its surf zone needs the factor for breaking waves and the
+mixing of the upper half of the depth that the option leaves out
+(Section~\ref{sec:wavemix}). \Citet{lesser2004} validated the sediment
+of DELFT3D against one case with waves and measured profiles, a wave and
+current flume of Delft University (45 m long, the experiment that they
+attribute to Dekker and Jacobs, 2000): random waves of $H_s = 15$ cm
+over sand of 165 $\mu$m, without a current and with currents of 0.26 and
+0.40 m/s, measured 14 m from the start of the sand bed, with the
+$k$--$\varepsilon$ model on 20 layers and the default settings. Their
+Fig.~16 has the waves alone. \Citet{vanrijn2007b}, whose near-bed mixing
+the option takes, lists the concentration at the lowest sampling point
+of laboratory and field cases in his Table~5. Its laboratory cases
+without a current are eight Delta Flume tests of 1987 and 1997, with
+waves of 0.3 to 1.6 m on 2.1 to 4.55 m of water over sand of 160 to
+330 $\mu$m. These two sets are compared here. The data reports of the
+experiments were not found online in a form that could be read.
+
+\paragraph{The measurements.} The concentrations of \citet{lesser2004}
+come from their figure, a bitmap 806 pixels wide in which one pixel is
+3.2 mm in height and 4\% in concentration, with the axes fitted to the
+grid lines. Three series of markers overlap at ten heights from 1.3 to
+26 cm (the paper does not say what the series are), and the tables take
+the centre of each cluster. The paper gives neither the depth nor the
+period. The runs take 0.5 m of water over the sand and a peak period of
+2.5 s, the depth and the period of the irregular waves of
+\citet{vanrijn1993} in a flume of Delft University of the same length,
+and the depth that the sketch of the flume (their Fig.~15) shows.
+Table~5 of \citet{vanrijn2007b} was read from the text of the paper. Its
+headings came out scrambled, so the column of the sampling height was
+told from the values, and two readings gave the same numbers. The
+lowest samples were 3 to 6.5 cm above the bed.
+
+\paragraph{The runs.} Each test has a flat flume of five peak
+wavelengths with its depth, JONSWAP waves ($\gamma = 3.3$, 100
+components) from the boundary wavemaker with active absorption, a sponge
+over the last one and a half wavelengths and the gauge two and a half
+wavelengths from the wavemaker. A peak wavelength has 55 to 59 columns,
+the steps are about half the Courant limit of the long waves (0.02 s in
+the flume of \citealt{lesser2004}, 0.04 s in the Delta Flume), the
+schemes are \code{nhCrankNicolson} and the blended convection scheme,
+and there is no turbulence model. A run lasts 110 peak periods, and the
+tables have the means of the last 100. The wavemaker is given
+$1.05\,H_s$, which put $H_{m0}$ at the gauge at 0.99 to 1.01 of $H_s$
+(0.93 in test 1E). The amplitude $2\,\mathrm{rms}$ of the velocity of
+the bottom cell was 0.90 to 0.95 of the amplitude of the significant
+wave in linear theory (0.84 in 1E). The waves of these tests do not
+break as a rule. The largest waves of 1E ($H_s = 0.36\,h$) stopped a run
+without a breaking model, so 1E has the breaking model, and 3\% of its
+steps had breaking columns. The sand does not change the bed and has
+\code{skinFriction wave} with $k_s = 2.5\,d_{50}$, \code{pickup
+reference} and \code{waveMixing yes}, in two settings, with five layers
+and with ten for two of the tests.
+\begin{itemize}
+\item Setting a, the module as it stands for a flat bed: the reference
+  concentration at 1 cm, the wave boundary layer of the grain roughness,
+  which put $\delta_s$ at its lower limit of 0.1 m,
+  $U_w = \sqrt{2}\,\mathrm{rms}$ and the settling velocity of $d_{50}$.
+\item Setting b, the inputs of the model of \citet{vanrijn2007b} for
+  irregular waves over ripples: $U_w$ the amplitude of the significant
+  wave (\code{waveMixingAmplitude significant}, new,
+  $2\,\mathrm{rms}$), the ripple roughness $k_{s,w,r}$ of
+  \citet{vanrijn2007a} for the wave boundary layer
+  (\code{waveRoughness}; $150\,d_{50}$ up to a mobility number
+  $\psi = U^2/((s-1) g d_{50})$ of 50, $20\,d_{50}$ from 250, linear
+  between, with $U$ the amplitude of $H_s$), the reference level
+  $a = \max(k_{s,w,r}/2, 1\ \mathrm{cm})$ (\code{referenceHeight}), and
+  the settling velocity of his suspended size where $d_{10}$ is known,
+  $d_s = [1 + 0.0006 (d_{50}/d_{10} - 1)(\psi - 550)]\, d_{50}$ and at
+  least $(d_{10} + d_{50})/2$ (\code{settlingVelocity}). The signs of
+  the conditions of that formula did not survive the extraction of the
+  text. The reading here makes $d_s$ smaller than $d_{50}$ for weak
+  waves and graded sand, as the text around it says.
+\end{itemize}
+Table~\ref{tab:wavemeasinputs} has the tests and the inputs of
+setting b.
+
+\begin{table}[!htbp]
+\centering
+\caption{The tests and the inputs of setting b: depth, significant wave
+height, peak period, median grain size, mobility number of the
+amplitude of $H_s$ in linear theory, ripple roughness, reference level,
+suspended size and the settling velocity of $d_s$ and of $d_{50}$.}
+\label{tab:wavemeasinputs}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccccccc}
+\toprule
+test & $h$ [m] & $H_s$ [m] & $T_p$ [s] & $d_{50}$ [$\mu$m] & $\psi$ & $k_{s,w,r}$ [cm] & $a$ [cm] & $d_s$ [$\mu$m] & $w_s$ of $d_s$ / of $d_{50}$ [cm/s] \\
+\midrule
+\citet{lesser2004} & 0.5 & 0.15 & 2.5 & 165 & 33 & 2.48 & 1.24 & 165 & 1.93 / 1.93 \\
+1997 1A & 4.55 & 1.0 & 5.0 & 330 & 57 & 4.79 & 2.40 & 232 & 3.16 / 4.88 \\
+1997 1B & 4.55 & 1.25 & 5.0 & 330 & 89 & 4.10 & 2.05 & 232 & 3.16 / 4.88 \\
+1997 1C & 4.5 & 1.0 & 5.0 & 160 & 120 & 1.67 & 1.00 & 124 & 1.12 / 1.77 \\
+1997 1D & 4.5 & 1.25 & 5.0 & 160 & 188 & 0.96 & 1.00 & 129 & 1.22 / 1.77 \\
+1997 1E & 4.5 & 1.6 & 5.0 & 160 & 307 & 0.32 & 1.00 & 139 & 1.39 / 1.77 \\
+1987 2B & 2.1 & 0.3 & 5.1 & 210 & 25 & 3.15 & 1.57 & 187 & 1.79 / 2.19 \\
+1987 2C & 2.1 & 0.4 & 5.1 & 210 & 44 & 3.15 & 1.57 & 187 & 1.81 / 2.19 \\
+1987 2E & 2.1 & 0.75 & 5.1 & 210 & 153 & 1.73 & 1.00 & 192 & 1.89 / 2.19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{The record.} \code{gaugeConcentrationHeights} (in
+\code{NHFOAMProperties}) writes the concentration at given heights above
+the bed at the gauge columns to \code{sedConc.dat}, next to the other
+records of the gauges. Between two cell centres
+it follows the exponential profile that joins them, above the centre of
+the top cell it is the value of that cell, and below the centre of the
+bottom cell it is the value of that cell or, with \code{waveMixing}, the
+profile that the cell carries above the level of its exchange with the
+bed. A sample a few centimetres above the bed lies in the bottom cell
+of these meshes (5 to 90 cm thick).
+
+\paragraph{The flume of Lesser et al.} Table~\ref{tab:wavemeaslesser}
+has the mean concentration at the heights of the samples
+(Fig.~\ref{fig:wavemeas}a).
+
+\begin{table}[!htbp]
+\centering
+\caption{Flume of \citet{lesser2004}, waves alone: mean concentration
+[kg/m$^3$] at the heights of the samples, measured (read from their
+figure) and of the runs.}
+\label{tab:wavemeaslesser}
+\scriptsize
+\begin{tabular}{cccccc}
+\toprule
+$z$ [cm] & measured & a, 5 layers & a, 10 layers & b, 5 layers & b, 10 layers \\
+\midrule
+1.3 & 1.3 & 0.315 & 0.312 & 0.278 & 0.276 \\
+2.5 & 0.85 & 0.211 & 0.208 & 0.209 & 0.207 \\
+3.5 & 0.58 & 0.152 & 0.149 & 0.166 & 0.163 \\
+4.8 & 0.30 & 0.100 & 0.095 & 0.123 & 0.117 \\
+7.3 & 0.092 & 0.045 & 0.046 & 0.069 & 0.069 \\
+10.4 & 0.022 & 0.0074 & 0.017 & 0.015 & 0.032 \\
+14.0 & 0.0037 & 0.0022 & 0.0045 & 0.0055 & 0.0094 \\
+17.3 & 0.0016 & 0.0021 & 0.0010 & 0.0055 & 0.0022 \\
+20.9 & 0.0017 & 0.0010 & 0.0002 & 0.0026 & 0.0005 \\
+26.1 & 0.0014 & 0.0003 & 0.00003 & 0.0008 & 0.00006 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Below 5 cm the runs had 0.21 to 0.41 of the measured concentration, with
+either setting, and 0.49 to 0.75 at 7.3 cm. Ten layers had the
+concentrations of five within 7\% up to 7.3 cm. Above the mixing layer
+(10 cm) they differed by factors of 0.04 to 2.4. These runs have no
+turbulence model, so above $\delta_s$ only the flow under the waves
+carries sand up, and that flow depends on the layers. The measurements
+stay at 0.0014 to 0.0037 kg/m$^3$ from 14 to 26 cm, where the
+distribution of \citet{vanrijn2007b} has its mixing of the upper half
+of the depth, $0.035\,h H_s/T_p$, which the option leaves out
+(Section~\ref{sec:wavemix}). The line of DELFT3D in the same figure runs
+through the cluster of markers below 7 cm and lies 1.9 to 5 times above
+them from 7 to 17 cm.
+
+\paragraph{The Delta Flume.} Table~\ref{tab:wavemeasdf} has the
+concentration at the lowest sample over the measured one, for the two
+settings and for an estimate with the time-averaged stress of van Rijn
+(below), with $\psi$ of the amplitude $2\,\mathrm{rms}$ of the runs
+(Fig.~\ref{fig:wavemeas}b, c).
+
+\begin{table}[!htbp]
+\centering
+\caption{Lowest sample: mobility number of the runs, height, measured
+concentration, and the concentration of the runs with the two settings
+and of the estimate with the time-averaged stress of van Rijn over the
+measured one.}
+\label{tab:wavemeasdf}
+\scriptsize
+\begin{tabular}{lcccccc}
+\toprule
+test & $\psi$ & $z$ [cm] & measured [kg/m$^3$] & a & b & estimate \\
+\midrule
+\citet{lesser2004} & 28 & 1.3 & 1.3 & 0.24 & 0.21 & 0.54 \\
+1997 1A & 48 & 6.5 & 1.2 & 0.15 & 0.43 & 0.61 \\
+1997 1B & 74 & 6.5 & 1.55 & 0.32 & 0.77 & 0.93 \\
+1997 1C & 101 & 6.5 & 0.8 & 0.53 & 0.93 & 1.39 \\
+1997 1D & 155 & 6.5 & 1.3 & 0.68 & 1.05 & 1.16 \\
+1997 1E & 217 & 6.5 & 1.47 & 0.98 & 1.30 & 0.89 \\
+1987 2B & 22 & 3.5 & 0.42 & 0.16 & 0.18 & 0.17 \\
+1987 2C & 39 & 3.0 & 1.1 & 0.20 & 0.18 & 0.31 \\
+1987 2E & 123 & 5.0 & 1.8 & 0.58 & 0.86 & 1.04 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the inputs of van Rijn (b) five of the eight tests were within a
+factor of two of the measured concentration (1B to 1E and 2E, 0.77 to
+1.30), and 1A had 0.43. \Citet{vanrijn2007b} found about 70\% of 54
+computed reference concentrations within a factor of two of the measured
+ones. The settling velocity of the suspended size, the ripple roughness
+and the amplitude of the significant wave raised the concentration at
+the lowest sample 1.3 to 2.9 times over setting a in the six tests with
+$\psi$ above 45, and changed it by $-12$ to $+11$\% under the weakest
+waves. Under the weak waves ($\psi$ below 50: the flume of
+\citealt{lesser2004}, 1A, 2B and 2C) the two settings had 0.15 to 0.43 of
+the measured concentration, and the ratio grew with $\psi$
+(Fig.~\ref{fig:wavemeas}c). Ten layers had 0.96 to 0.97 of the
+concentrations of five in test 1C at all heights up to 10 cm, with
+either setting.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/wave_concentration.pdf}
+\caption{(a) Mean concentration in the flume of \citet{lesser2004}
+without a current: the measurements and the line of DELFT3D read from
+their figure, and the runs with the two settings on five and ten
+layers. (b) Computed against measured concentration at the sampling
+heights: the lowest sample of the eight Delta Flume tests of
+\citet{vanrijn2007b} and the samples below 11 cm in the flume of
+\citet{lesser2004}. (c) The ratio at the lowest sample against the
+mobility number of the waves, with the estimate from the time-averaged
+stress of van Rijn (open circles).}
+\label{fig:wavemeas}
+\end{figure}
+
+\paragraph{The reference concentration of weak waves.} The module takes
+the excess Shields number $T$ of each time step from the skin friction
+of the grains (Section~\ref{sec:skinwave}) and averages $T^{1.5}$ over
+the waves. Van Rijn takes $T$ of the time-averaged effective stress, the
+wave part $\mu_w \tau_w$ with the friction factor of his ripple
+roughness, $f_w = \exp(-6 + 5.2 (A/k_{s,w,r})^{-0.19})$
+\citep{vanrijn2007a}, and the efficiency $\mu_w = 0.7/D_*$ between 0.14
+and 0.35 \citep{vanrijn2007b}, with the critical Shields number of
+\citet{vanrijn2007a}. The estimate in Table~\ref{tab:wavemeasdf} takes
+his reference concentration with that stress, for the mean of
+$\tfrac12 f_w U^2$ over a sinusoid of the amplitude $2\,\mathrm{rms}$ of
+the runs, and the exponential profile of the mixing of setting b. It
+was computed from the records and not run. In the flume of
+\citet{lesser2004} it had 2.5 times the mean reference concentration of
+setting b (0.71 against 0.28 kg/m$^3$ at 1.24 cm), and 0.54 to 0.91 of
+the measured concentration below 5 cm. In the Delta Flume it had 0.61
+to 1.39 of the measurements in six tests. Under the weak waves the mean
+skin friction of the runs stays below the threshold of motion or just
+above it, and only the crests of the larger waves pick up sand. Under
+the strong waves the mean of $T^{1.5}$ of the runs was 2.2 to 4.4 times
+$T^{1.5}$ of the mean skin friction. Tests 2B and 2C stayed at 0.17 and
+0.31 with the estimate as well, and why was not found. The lowest
+samples of these two lay 3 to 3.5 cm above the bed, about the ripple
+roughness of \citet{vanrijn2007a} for these waves (3.15 cm).
+
+Within the mixing layer the mean concentration of the runs was that of
+the exponential profile of the mean reference concentration at the
+reference level and 1.1 to 2.2 times it at 10 cm. The wave-averaged
+profile has no vertical flow, and the runs have the flow under the
+waves.
+
+\paragraph{What this settles, and what it does not.} Under irregular
+waves that do not break, the option with the inputs of van Rijn had the
+measured concentration at the lowest sample within a factor of two in
+five of eight Delta Flume tests, and five and ten layers agreed within
+7\% below the top of the mixing layer. The module as it stands for a
+flat bed (setting a) was low by 1.5 to 7 times in eight of the nine
+tests. The ripple roughness, the reference level and the suspended size
+have to be given for each case, and the amplitude of the significant
+wave is an option. Under the weak waves the concentrations were a fifth
+to two fifths of the measured ones. The estimate points at the
+reference concentration from the skin friction of each time step, but
+it was not run. Above the mixing layer the runs depend on the layers and
+lack the mixing of the upper half of the depth. The cases with a
+current, the surf zone (LIP11D) and the transport were not compared.
+The measurements came from a figure and from a table read from the text
+of a paper, the depth and the period of the flume of \citet{lesser2004}
+were taken from \citet{vanrijn1993}, and the beds of the Delta Flume
+tests were taken flat with the depth of the table.
+
+\code{validation/wave\_concentration.py} builds the runs, prints the
+tables and draws the figure. The regression case \code{sedirr} (twelve
+peak periods of the flume of \citet{lesser2004} with setting b and five
+layers) keeps the record of the concentration at the heights. Its
+restart gave the continuous run (no difference in the record). Its
+parallel run gave the serial one to $3.5\times10^{-6}$ m at the gauge
+after 30 s, $1.5\times10^{-5}$ of the largest load and
+$7\times10^{-6}$ of the largest concentration. The parallel runs differ
+from the serial ones by about $10^{-7}$ m at the processor boundary,
+here next to the gauge, and the difference grows over the 30 s of
+irregular waves, so the check allows $10^{-5}$ m for this case
+($10^{-6}$ m for the others). A check of the suite compares the record
+in the bottom cell with the profile that the cell carries (to
+$1.2\times10^{-5}$) and the growth of the load with the pick-up less
+the deposition at the reference level (within 1.6\% of the pick-up).
 
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
@@ -5817,7 +6117,7 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-five short
+\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-six short
 cases in about 13 minutes with its checks (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
@@ -5831,7 +6131,9 @@ Section~\ref{sec:kflux}, with the $k$--$\omega$ model on a no-slip bed
 with the quadratic friction and the record of the bed shear stress of
 Section~\ref{sec:bedstress}, with sand and the skin friction of the wave
 boundary layer of Section~\ref{sec:skinwave}, with the near-bed mixing
-of the waves of Section~\ref{sec:wavemix}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
+of the waves of Section~\ref{sec:wavemix}, irregular waves over sand
+with the record of the concentration at heights of
+Section~\ref{sec:wavemeas}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and
@@ -5839,8 +6141,12 @@ restarted at half time reproduce the serial, continuous runs, to
 $5\times10^{-7}$ m and, at the gauges, $10^{-11}$ m, that the recorded
 bed shear stress is the one of the recorded velocity of the bottom layer,
 that the recorded skin friction of the sediment under waves is the one
-of its law, and that the suspended load with the near-bed mixing of the
-waves is that of a resolved column. The parallel check runs with Open MPI
+of its law, that the suspended load with the near-bed mixing of the
+waves is that of a resolved column, and that the record of the
+concentration at heights is the profile of the bottom cell and keeps the
+balance of the load. The parallel run of the irregular waves of
+Section~\ref{sec:wavemeas} (30 s) gave the serial run to
+$3.5\times10^{-6}$ m at a gauge next to the processor boundary. The parallel check runs with Open MPI
 or MPICH. With OpenFOAM v2412 the 31 cases gave the stored records of v1912
 to the last digit written (one value of the turbulence of the pores,
 $\nu_t$, differed by $3\times10^{-8}$~m$^2$/s), the seven restarts

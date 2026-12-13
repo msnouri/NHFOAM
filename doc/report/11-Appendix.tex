@@ -24,7 +24,11 @@ Section~\ref{sec:skinwave} do the same ($10^{-10}$ and the last digit
 written, $4\times10^{-11}$~m and $3\times10^{-7}$~m), and so does
 \code{sedmix} of Section~\ref{sec:wavemix} (the last digit written,
 with no difference in the suspended load of the restart and
-$6\times10^{-7}$ of the largest load in the parallel run). Releases
+$6\times10^{-7}$ of the largest load in the parallel run), and so does
+\code{sedirr} of Section~\ref{sec:wavemeas} (no difference in the
+record of the concentration at heights of the restart, and
+$3.5\times10^{-6}$~m at the gauge of the parallel run, as with v1912).
+Releases
 after v2412 have not been tried.
 
 With the OpenFOAM environment loaded (its \code{etc/bashrc}),
@@ -116,6 +120,9 @@ gaugeVelocity    no;          // yes: U.dat, velocity of the gauge columns
 gaugeBedStress   no;          // yes: tauBed.dat, their bed shear stress
                               // (with sediment also tauSkin.dat and
                               // sedLoad.dat)
+gaugeConcentrationHeights (0.015 0.05);  // sedConc.dat, the suspended
+                              // concentration at these heights above
+                              // the bed (Section 8.24)
 
 forcingZones
 {
@@ -328,9 +335,9 @@ the validation cases and make the figures of this report:
         \code{onset\_layers.py}, \code{crest\_front.py},
         \code{okayasu1992.py}, \code{tk\_kflux.py},
         \code{kflux\_beaches.py}, \code{bed\_stress.py},
-        \code{sand\_waves.py}, \code{wave\_mixing.py}: the surf zone
-        and the sand under waves of
-        Sections~\ref{sec:edge} to~\ref{sec:wavemix};
+        \code{sand\_waves.py}, \code{wave\_mixing.py},
+        \code{wave\_concentration.py}: the surf zone and the sand under
+        waves of Sections~\ref{sec:edge} to~\ref{sec:wavemeas};
   \item \code{irregular\_loss.py}, \code{directional.py},
         \code{second\_order.py}, \code{timeseries\_input.py}: waves on the
         way, short-crested waves, second-order generation and measured

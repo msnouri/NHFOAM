@@ -38,7 +38,8 @@
 //         //                  its profile, for pickup reference
 //         //                  (wavePeriod; waveMixingCoeff 0.018,
 //         //                  waveMixingLayerMin 0.1, waveMixingLayerMax
-//         //                  0.5 or waveMixingLayer, waveRoughness ks)
+//         //                  0.5 or waveMixingLayer, waveRoughness ks,
+//         //                  waveMixingAmplitude rms or significant)
 //         // settlingFlux exponential;  or scheme (div(phiC,C))
 //         // nu          1e-6;     viscosity of the water (D*, w_s)
 //         // shearStressDeviation 0;  [Pa] fluctuating skin stress
@@ -181,6 +182,11 @@ auto sedWaveFw = [&](const scalar Uw)
 // delta_s itself, and delta_s is not taken above half the depth. The
 // factor of wave breaking and the mixing of the upper half of the depth
 // of van Rijn's distribution are left to the turbulence of the model.
+// van Rijn gives his coefficients for the peak orbital velocity of the
+// significant wave height. waveMixingAmplitude significant takes twice
+// the rms of the velocity of the bottom cell for U_w in the mixing, the
+// amplitude that goes with the significant height of irregular waves;
+// the default rms takes sqrt(2) rms, the amplitude of a regular wave.
 //
 // With waveMixing the bottom cell carries the load of the profile between
 // the level a of the pick-up or of the reference concentration and its
@@ -209,6 +215,14 @@ const scalar sedWaveMixLayerMax
     sedDict.getOrDefault<scalar>("waveMixingLayerMax", 0.5)
 );
 const scalar sedWaveKs(sedDict.getOrDefault<scalar>("waveRoughness", sedKs));
+const word sedWaveMixAmpName
+(
+    sedDict.getOrDefault<word>("waveMixingAmplitude", "rms")
+);
+const scalar sedWaveMixAmp
+(
+    sedWaveMixAmpName == "significant" ? Foam::sqrt(scalar(2)) : scalar(1)
+);
 
 // Running mean and amplitude of the velocity of the bottom cells are kept
 // for either option
@@ -405,6 +419,18 @@ if (sedimentOn)
             << " and 0 <= waveMixingLayerMin <= waveMixingLayerMax (or a"
             << " waveMixingLayer >= 0)" << exit(FatalIOError);
     }
+    if
+    (
+        sedWaveMixing
+     && sedWaveMixAmpName != "rms" && sedWaveMixAmpName != "significant"
+    )
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "waveMixingAmplitude " << sedWaveMixAmpName << " unknown; use"
+            << " rms (sqrt(2) rms of the near-bed velocity, the amplitude"
+            << " of a regular wave) or significant (2 rms, irregular waves)"
+            << exit(FatalIOError);
+    }
     if (sedWaveMixing && !sedExpSettling)
     {
         FatalIOErrorInFunction(sedDict)
@@ -482,7 +508,9 @@ if (sedimentOn)
                 << sedWaveKs << " m) within " << sedWaveMixLayerMin
                 << " and " << sedWaveMixLayerMax << " m";
         }
-        Info<< ", wave period " << sedWavePeriod << " s" << nl;
+        Info<< ", wave period " << sedWavePeriod << " s, amplitude "
+            << (sedWaveMixAmp > 1 ? "2 rms (significant)" : "sqrt(2) rms")
+            << nl;
         if (sedSuspended && sedPickup == "vanRijn")
         {
             WarningInFunction

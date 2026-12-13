@@ -17,7 +17,7 @@ them.  A case passes when every
 number is within its absolute tolerance of the reference.  On one machine
 the runs repeat to round-off; the tolerances allow for other compilers and
 platforms, and are wide for the breaking cases, where the on/off breaking
-flags turn a perturbation of 1e-10 into millimetres within seconds.  Five checks need
+flags turn a perturbation of 1e-10 into millimetres within seconds.  Six checks need
 no reference: the parallel run (decomposePar, mpirun) and the restart (run
 to half time, restart from the written fields) must reproduce the serial,
 continuous run to round-off, the recorded bed shear stress must be the
@@ -29,7 +29,9 @@ cell, a law that must give the log law for a steady velocity and the wave
 friction factor under a sinusoid, and the suspended load with the
 near-bed mixing of the waves (waveMixing) must be that of a column that
 resolves the profile above the reference level, with a bottom-cell
-integral that gives the Rouse and the exponential profile.  The
+integral that gives the Rouse and the exponential profile, and the record
+of the concentration at heights above the bed must be the profile that
+the bottom cell carries and keep the balance of the load.  The
 OpenFOAM environment must be sourced and
 NHFOAM built; gmsh is needed for the unstructured case (skipped without it).
 Run time: about 13 minutes with the checks (7 for the cases).  The copies
@@ -182,6 +184,17 @@ def c_sedmix(case):
     c_sedwave(case, pickup="reference", waveMixing="yes")
 
 
+def c_sedirr(case):
+    # sand under irregular waves in a flat flume, the wave flume of Lesser
+    # et al. (2004) of README 6.48 for twelve peak periods: JONSWAP waves
+    # of the boundary wavemaker, the reference concentration at half van
+    # Rijn's ripple roughness, the near-bed mixing with the amplitude of
+    # the significant wave (waveMixingAmplitude significant) and the
+    # record of the concentration at heights above the bed
+    import wave_concentration as wc
+    wc.flume(case, "lesser", "b", 5, periods=12)
+
+
 def c_veg(case):
     # waves over rigid stems (README 5.12), shortened
     import resistance
@@ -309,6 +322,7 @@ CASES = {
     "tkbed": (c_tkbed, 5e-3),
     "sedwave": (c_sedwave, 5e-3),
     "sedmix": (c_sedmix, 5e-3),
+    "sedirr": (c_sedirr, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "canopy": (c_canopy, 1e-6),
@@ -391,6 +405,14 @@ def fingerprint(case):
         for i in range(min(s.shape[1], 8)):
             out[f"load{i}_end"] = float(s[-1, i])
             out[f"load{i}_max"] = float(s[:, i].max())
+    cf = os.path.join(os.path.dirname(gf), "sedConc.dat")
+    if os.path.exists(cf):
+        # concentration at the heights of the record (the first ones of the
+        # first gauge) in 1e-4 of the volume
+        s = 1e4 * np.loadtxt(cf, comments="#", ndmin=2)[:, 1:]
+        for i in range(min(s.shape[1], 8)):
+            out[f"conc{i}_end"] = float(s[-1, i])
+            out[f"conc{i}_max"] = float(s[:, i].max())
     sf = os.path.join(case, "postProcessing/wettingDrying/0/shoreline.dat")
     if os.path.exists(sf):
         s = np.loadtxt(sf, comments="#", ndmin=2)
@@ -440,8 +462,17 @@ def mpirun(nproc):
     return ["mpirun"] + extra + ["-np", str(nproc)]
 
 
+# Tolerances of the parallel check for the elevation [m] and for the
+# suspended load and the concentration at heights (of the largest value):
+# the parallel runs differ from the serial ones by about 1e-7 m at the
+# processor boundary, which grows over the 30 s of the irregular waves of
+# sedirr to 3.5e-6 m at its gauge, next to that boundary (README 6.48)
+PAR_TOL = {"sedirr": (1e-5, 1e-4)}
+
+
 def check_parallel(work, base, nproc, build=None):
     """A tk case (breaking, wetting and drying) on nproc processors."""
+    etol, ltol = PAR_TOL.get(os.path.basename(base), (1e-6, 1e-5))
     case = base + "_par"
     shutil.rmtree(case, ignore_errors=True)
     (build or c_tk)(case)
@@ -469,7 +500,7 @@ structuredCoeffs
     ts, es = last_gauges(base, "0")
     tp, ep = last_gauges(case, "0")
     diff = float(np.abs(es - ep).max())
-    ok = abs(ts - tp) < 1e-9 and diff < 1e-6
+    ok = abs(ts - tp) < 1e-9 and diff < etol
     msg = f"max |eta_serial - eta_parallel| at t = {tp:g} s: {diff:.2e} m"
     for name, what in (("tauBed.dat", "bed shear stress"), ("tauSkin.dat", "skin friction")):
         tf = os.path.join(os.path.dirname(gauge_file(base)), name)
@@ -489,8 +520,16 @@ structuredCoeffs
         b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case)), "sedLoad.dat"),
                        comments="#", ndmin=2)[-1, 1::4]
         dload = float(np.abs(a - b).max() / np.abs(a).max())
-        ok = ok and dload < 1e-5
+        ok = ok and dload < ltol
         msg += f", suspended load {dload:.1e} of the largest"
+    cf = os.path.join(os.path.dirname(gauge_file(base)), "sedConc.dat")
+    if os.path.exists(cf):
+        a = np.loadtxt(cf, comments="#", ndmin=2)[-1, 1:]
+        b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case)), "sedConc.dat"),
+                       comments="#", ndmin=2)[-1, 1:]
+        dconc = float(np.abs(a - b).max() / np.abs(a).max())
+        ok = ok and dconc < ltol
+        msg += f", concentration at the heights {dconc:.1e} of the largest"
     return ok, f"{msg} ({wall:.0f} s wall)"
 
 
@@ -546,6 +585,14 @@ def check_restart(work, base, build=None):
             dload = float(np.abs(a - b).max() / np.abs(a).max())
             ok = ok and dload < 1e-8
             msg += f", suspended load {dload:.1e} of the largest"
+        cf = os.path.join(os.path.dirname(tf), "sedConc.dat")
+        if os.path.exists(cf):
+            a = np.loadtxt(cf, comments="#", ndmin=2)[-1, 1:]
+            b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case, starts[-1])),
+                                        "sedConc.dat"), comments="#", ndmin=2)[-1, 1:]
+            dconc = float(np.abs(a - b).max() / np.abs(a).max())
+            ok = ok and dconc < 1e-8
+            msg += f", concentration at the heights {dconc:.1e} of the largest"
     return ok, msg
 
 
@@ -671,6 +718,58 @@ def check_wave_mixing(base):
             f" the bottom cell: Rouse to {rouse:.0e}, exponential to {expo:.0e}")
 
 
+def check_concentration(base):
+    """The record of the concentration at heights above the bed of sedirr
+    (gaugeConcentrationHeights, with waveMixing and the amplitude of the
+    significant wave).  Within the bottom cell it must be the profile that
+    the cell carries, C_1 dz/I phi(z), with the integral of
+    sediment.profile_load for the mixing of the recorded velocity of the
+    bottom cell (the last step).  And the load of the gauge column must
+    grow by the pick-up less the deposition: over the run, w_s times the
+    mean reference concentration of the recorded skin friction less the
+    mean of the recorded concentration at the reference level is the load
+    at the end over the time, within 5% of the mean pick-up (the rest is
+    the transport along the flume)."""
+    import sediment
+    import wave_concentration as wc
+    p = wc.CASES["lesser"]
+    num = wc.settings("lesser", "b")[1]
+    dstar, thcr, _ = wc.sand_numbers(p)
+    nz, T, ws, nu, d50 = 5, p["Tp"], num["ws"], p["nu"], p["d50"]
+    d = os.path.dirname(gauge_file(base))
+    e = np.loadtxt(os.path.join(d, "eta.dat"), comments="#", ndmin=2)
+    sk = np.loadtxt(os.path.join(d, "tauSkin.dat"), comments="#", ndmin=2)
+    ld = np.loadtxt(os.path.join(d, "sedLoad.dat"), comments="#", ndmin=2)
+    cc = np.loadtxt(os.path.join(d, "sedConc.dat"), comments="#", ndmin=2)
+    z = np.array(wc.heights("lesser"))
+    t = sk[:, 0]
+    um, Uw = sediment.running_amplitude(t, sk[:, 3], T)
+    a = min(num["a"], 0.2 * p["h"])
+    # the last step: the profile of the bottom cell
+    D = p["h"] + e[-1, 1]
+    dz = D / nz
+    eW, dS = sediment.wave_mixing(num["amp"] * Uw[-1], T, ws, D, 2.5 * d50, kw=num["ksw"], nu=nu)
+    K = nu / (0.5 * dz * (1 - 0.5 / nz))
+    ac = min(a, 0.8 * dz)
+    I = sediment.profile_load(ac, ac, dz, D, K, eW, dS, ws, 0.0)[0]
+    worst = 0.0
+    for k, zz in enumerate(z):
+        if zz < dz:
+            phi = sediment.profile_load(ac, max(zz, ac), dz, D, K, eW, dS, ws, 0.0)[1]
+            worst = max(worst, abs(cc[-1, 1 + k] / (ld[-1, 2] * dz / I * phi) - 1))
+    # the balance of the load over the run
+    sgd = (2.65 - 1) * 9.81 * d50
+    T15 = np.maximum(np.abs(sk[:, 1]) / sgd / thcr - 1, 0) ** 1.5
+    ca = np.minimum(0.015 * d50 / a * T15 / dstar ** 0.3, 0.05).mean()
+    k0 = int(np.argmin(z))
+    assert z[k0] <= ac
+    res = (ws * (ca - cc[:, 1 + k0].mean()) - ld[-1, 1] / t[-1]) / (ws * ca)
+    return (worst < 0.01 and abs(res) < 0.05,
+            f"record of the last step over the profile of the bottom cell within {worst:.1e};"
+            f" pick-up less deposition less the growth of the load {100 * res:.1f}% of the mean"
+            f" pick-up (within 5%)")
+
+
 # ------------------------------------------------------------------ main
 def main(argv):
     update = "--update" in argv
@@ -725,7 +824,8 @@ def main(argv):
                           ("tkn", c_tkn, " (tkn)"), ("tkk", c_tkk, " (tkk)"),
                           ("tkbed", c_tkbed, " (tkbed)"),
                           ("sedwave", c_sedwave, " (sedwave)"),
-                          ("sedmix", c_sedmix, " (sedmix)")):
+                          ("sedmix", c_sedmix, " (sedmix)"),
+                          ("sedirr", c_sedirr, " (sedirr)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue
@@ -757,6 +857,11 @@ def main(argv):
         print(f"{'mixing':10s} {'PASS' if ok else 'FAIL'}  {msg}")
         if not ok:
             failed.append("wave mixing")
+    if "sedirr" in names and os.path.exists(os.path.join(work, "sedirr", "log.NHFOAM")):
+        ok, msg = check_concentration(os.path.join(work, "sedirr"))
+        print(f"{'heights':10s} {'PASS' if ok else 'FAIL'}  {msg}")
+        if not ok:
+            failed.append("concentration at heights")
     if update:
         ref.update(results)
         with open(REF, "w") as f:
