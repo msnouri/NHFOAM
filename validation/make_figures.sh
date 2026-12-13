@@ -495,8 +495,11 @@ MIX=${MIX:-/home/claude/runs_mix}
 python3 wave_mixing.py plot $MIX $OUT/wave_mixing_load.png $SAND
 
 # suspended sand under irregular waves against measurements (README 6.48):
-# wave_concentration.py build $MEAS and $MEAS/Allrun (22 runs of flat
+# wave_concentration.py build $MEAS and $MEAS/Allrun (33 runs of flat
 # flumes, the flume of Lesser et al. and eight Delta Flume tests);
 # wave_concentration.py table $MEAS prints the tables
 MEAS=${MEAS:-/home/claude/runs_meas/c2}
 python3 wave_concentration.py plot $MEAS $OUT/wave_concentration.png
+# the reference concentration of van Rijn's time-averaged stress (README
+# 6.49): the runs of setting c, built and run with the others
+python3 wave_concentration.py plotmean $MEAS $OUT/wave_concentration_mean.png

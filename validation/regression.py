@@ -48,6 +48,7 @@ import wetdry
 
 REF = os.path.join(HERE, "regression_ref.json")
 SEDWAVE_X = [1.975, 5.975, 7.975]       # gauges of sedwave, at column centres
+SEDIRR_SETTING = "c"                     # setting of wave_concentration.py for sedirr
 
 
 # ------------------------------------------------------------------ cases
@@ -188,11 +189,13 @@ def c_sedirr(case):
     # sand under irregular waves in a flat flume, the wave flume of Lesser
     # et al. (2004) of README 6.48 for twelve peak periods: JONSWAP waves
     # of the boundary wavemaker, the reference concentration at half van
-    # Rijn's ripple roughness, the near-bed mixing with the amplitude of
-    # the significant wave (waveMixingAmplitude significant) and the
-    # record of the concentration at heights above the bed
+    # Rijn's ripple roughness from his time-averaged effective stress
+    # (referenceStress timeAveraged, README 6.49), the near-bed mixing with
+    # the amplitude of the significant wave (waveMixingAmplitude
+    # significant) and the record of the concentration at heights above
+    # the bed
     import wave_concentration as wc
-    wc.flume(case, "lesser", "b", 5, periods=12)
+    wc.flume(case, "lesser", SEDIRR_SETTING, 5, periods=12)
 
 
 def c_veg(case):
@@ -726,14 +729,16 @@ def check_concentration(base):
     sediment.profile_load for the mixing of the recorded velocity of the
     bottom cell (the last step).  And the load of the gauge column must
     grow by the pick-up less the deposition: over the run, w_s times the
-    mean reference concentration of the recorded skin friction less the
-    mean of the recorded concentration at the reference level is the load
-    at the end over the time, within 5% of the mean pick-up (the rest is
-    the transport along the flume)."""
+    mean reference concentration (of the recorded skin friction, or with
+    referenceStress timeAveraged of the time-averaged stress replayed from
+    the recorded velocity of the bottom cell, sediment.mean_reference_stress)
+    less the mean of the recorded concentration at the reference level is
+    the load at the end over the time, within 5% of the mean pick-up (the
+    rest is the transport along the flume)."""
     import sediment
     import wave_concentration as wc
     p = wc.CASES["lesser"]
-    num = wc.settings("lesser", "b")[1]
+    num = wc.settings("lesser", SEDIRR_SETTING)[1]
     dstar, thcr, _ = wc.sand_numbers(p)
     nz, T, ws, nu, d50 = 5, p["Tp"], num["ws"], p["nu"], p["d50"]
     d = os.path.dirname(gauge_file(base))
@@ -760,6 +765,10 @@ def check_concentration(base):
     # the balance of the load over the run
     sgd = (2.65 - 1) * 9.81 * d50
     T15 = np.maximum(np.abs(sk[:, 1]) / sgd / thcr - 1, 0) ** 1.5
+    if num["mean"]:
+        T15 = sediment.mean_reference_stress(t, sk[:, 3], 0.5 * (p["h"] + e[:len(t), 1]) / nz, T,
+                                             2.5 * d50, num["ksw"], wc.mu_w(p), num["amp"],
+                                             sgd, thcr)[0]
     ca = np.minimum(0.015 * d50 / a * T15 / dstar ** 0.3, 0.05).mean()
     k0 = int(np.argmin(z))
     assert z[k0] <= ac

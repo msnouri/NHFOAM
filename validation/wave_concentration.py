@@ -31,10 +31,13 @@ bed that does not change)
         for the wave boundary layer (waveRoughness), the reference level
         a = max(k_s,w,r/2, 1 cm), and the settling velocity of his
         suspended size d_s where d10 is known
+    c   setting b with the reference concentration of his time-averaged
+        effective stress (referenceStress timeAveraged; README 6.49)
 
 usage: wave_concentration.py build <dir> [names]   cases <case>_<setting>_<nz>
        wave_concentration.py table <dir>
-       wave_concentration.py plot <dir> <out.png>
+       wave_concentration.py plot <dir> <out.png>       the figure of 6.48
+       wave_concentration.py plotmean <dir> <out.png>   the figure of 6.49
 """
 import math
 import os
@@ -93,8 +96,9 @@ CASES = {
                     z=[0.05], c=[1.8], label="Delta Flume 1987, 2E"),
 }
 EXTRA_Z = [0.01, 0.02, 0.03, 0.05, 0.065, 0.1, 0.15, 0.2, 0.3]
-RUNS = [(c, s, 5) for c in CASES for s in "ab"] + [("lesser", "a", 10), ("lesser", "b", 10),
-                                                    ("df97_1c", "a", 10), ("df97_1c", "b", 10)]
+RUNS = ([(c, s, 5) for c in CASES for s in "ab"] + [("lesser", "a", 10), ("lesser", "b", 10),
+                                                     ("df97_1c", "a", 10), ("df97_1c", "b", 10)]
+        + [(c, "c", 5) for c in CASES] + [("lesser", "c", 10), ("df97_1c", "c", 10)])
 NPER, NSKIP = 100, 10
 # the wavemaker is given GAIN times H_s: at the gauge, two and a half peak
 # wavelengths on, the first runs had 0.94 to 0.96 of the height given
@@ -156,6 +160,9 @@ def settings(name, setting):
         d.update(referenceHeight=f"{v['a']:.6g}", waveRoughness=f"{v['ksw']:.6g}",
                  waveMixingAmplitude="significant", settlingVelocity=f"{v['ws']:.6g}")
         num = dict(a=v["a"], ksw=v["ksw"], amp=math.sqrt(2.0), ws=v["ws"])
+    if setting == "c":
+        d.update(referenceStress="timeAveraged")
+    num["mean"] = setting == "c"
     return d, num
 
 
@@ -278,6 +285,10 @@ def analyse(top, name, setting, nz, j=0):
                Ulin=math.pi * p["Hs"] / (p["Tp"] * math.sinh(k * p["h"])))
     sgd = (S - 1) * G * p["d50"]
     T15 = np.maximum(np.abs(r["tau"][:, j]) / sgd / thcr - 1, 0) ** 1.5
+    if num["mean"]:
+        z1 = 0.5 * (p["h"] + r["eta"][:, j]) / nz
+        T15 = sd.mean_reference_stress(r["t"], r["ub"][:, j], z1, p["Tp"], 2.5 * p["d50"],
+                                       num["ksw"], mu_w(p), num["amp"], sgd, thcr)[0]
     a = min(num["a"], 0.2 * p["h"])
     ca = np.minimum(0.015 * p["d50"] / a * T15 / dstar ** 0.3, 0.05)
     out.update(a=a, ca=ca[m].mean(), shmax=(np.abs(r["tau"][m, j]) / sgd).max(), thcr=thcr,
@@ -295,6 +306,12 @@ def analyse(top, name, setting, nz, j=0):
     return out
 
 
+def mu_w(p):
+    """efficiency of the wave stress of van Rijn (2007), 0.7/D* between
+    0.14 and 0.35, as the default waveEfficiency"""
+    return min(max(0.7 / sand_numbers(p)[0], 0.14), 0.35)
+
+
 def effective_stress(o, p):
     """Estimate with the time-averaged effective bed shear stress of van
     Rijn (2007) in place of the skin friction of each time step: the mean
@@ -304,7 +321,9 @@ def effective_stress(o, p):
     efficiency mu_w = 0.7/D* (0.14 to 0.35), with his critical Shields
     number; the reference concentration of that stress at a =
     max(k_s,w,r/2, 1 cm) and the profile with the mixing and the settling
-    velocity of setting b.  Returns the numbers and c [kg/m3] at the
+    velocity of setting b.  A in f_w is the peak orbital diameter
+    U T/pi, as Part I defines it (README 6.48 had first taken the
+    excursion U T/2 pi).  Returns the numbers and c [kg/m3] at the
     heights of the record."""
     dstar = sand_numbers(p)[0]
     U = 2 * o["urms"]
@@ -312,7 +331,7 @@ def effective_stress(o, p):
     f = 150.0 if psi <= 50 else (20.0 if psi >= 250 else 182.5 - 0.652 * psi)
     ksw = f * p["d50"]
     a = max(0.5 * ksw, 0.01)
-    A = U * p["Tp"] / (2 * math.pi)
+    A = U * p["Tp"] / math.pi
     fw = min(math.exp(-6 + 5.2 * (A / ksw) ** -0.19), 0.3)
     mu = min(max(0.7 / dstar, 0.14), 0.35)
     th = mu * 0.25 * fw * U * U / ((S - 1) * G * p["d50"])
@@ -493,10 +512,105 @@ def plot(top, out):
     A.axhline(1, color="k", lw=0.8)
     A.axhline(2, color="k", lw=0.8, ls=":")
     A.axhline(0.5, color="k", lw=0.8, ls=":")
-    A.set_ylim(0.1, 5)
-    A.set_xlim(0, 170)
+    A.set_ylim(0.03, 5)
+    A.set_xlim(0, 230)
     from matplotlib.ticker import FixedLocator, FormatStrFormatter, NullLocator
-    A.yaxis.set_major_locator(FixedLocator([0.1, 0.2, 0.5, 1, 2, 5]))
+    A.yaxis.set_major_locator(FixedLocator([0.05, 0.1, 0.2, 0.5, 1, 2, 5]))
+    A.yaxis.set_major_formatter(FormatStrFormatter("%g"))
+    A.yaxis.set_minor_locator(NullLocator())
+    A.set_xlabel(r"mobility number $\psi = U^2/((s-1) g d_{50})$")
+    A.set_ylabel("computed over measured, lowest sample")
+    A.set_title("(c) against the mobility of the waves")
+    A.legend(fontsize=7, loc="upper left")
+    A.grid(alpha=0.3)
+    fig.tight_layout()
+    latex_style.save(fig, out)
+    print("wrote", out)
+
+
+def plot_mean(top, out):
+    """the figure of README 6.49: setting c (the reference concentration of
+    van Rijn's time-averaged effective stress) against b and a"""
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.ticker import FixedLocator, FormatStrFormatter, NullLocator
+    import latex_style
+    latex_style.use_latex()
+    res = {}
+    for name, setting, nz in RUNS:
+        if done(top, f"{name}_{setting}_{nz}"):
+            res[(name, setting, nz)] = analyse(top, name, setting, nz)
+    col = {"a": "C0", "b": "C3", "c": "C2"}
+    lab = {"a": "flat-bed inputs", "b": "van Rijn's inputs",
+           "c": "van Rijn's inputs, time-averaged stress"}
+    fig, ax = plt.subplots(1, 3, figsize=(13.5, 4.6))
+    A = ax[0]
+    A.errorbar(LESSER_C, LESSER_Z, xerr=[np.array(LESSER_C) - LESSER_LO, np.array(LESSER_HI) - LESSER_C],
+               fmt="ko", ms=4, capsize=2, label="measured (read from the figure)")
+    A.plot(DELFT3D_C, DELFT3D_Z, "-", color="0.5", lw=1.2, label="DELFT3D (read from the figure)")
+    for s_, nz, ls in (("b", 5, "-"), ("c", 5, "-"), ("c", 10, "--")):
+        if ("lesser", s_, nz) in res:
+            o = res[("lesser", s_, nz)]
+            ok = o["c"] > 1e-6
+            A.plot(o["c"][ok], o["z"][ok], ls, color=col[s_], marker="s" if nz == 5 else "x", ms=3,
+                   label=f"{lab[s_]}, {nz} layers")
+    A.set_xscale("log")
+    A.set_xlim(1e-3, 10)
+    A.set_ylim(0, 0.3)
+    A.set_xlabel(r"concentration [kg/m$^3$]")
+    A.set_ylabel("height above the bed [m]")
+    A.set_title(r"(a) flume of Lesser et al.\ (2004), $H_s = 15$ cm")
+    A.legend(fontsize=7, loc="upper right")
+    A.grid(alpha=0.3)
+    A = ax[1]
+    for s_, mk in (("b", "s"), ("c", "o")):
+        x, y = [], []
+        for n in CASES:
+            if n != "lesser" and (n, s_, 5) in res:
+                o = res[(n, s_, 5)]
+                x.append(o["cm"][0])
+                y.append(o["cz"][0])
+                A.annotate(n[-2:].upper(), (o["cm"][0], o["cz"][0]), fontsize=6, xytext=(3, 2),
+                           textcoords="offset points", color=col[s_])
+        A.loglog(x, y, mk, color=col[s_], label=lab[s_])
+        if ("lesser", s_, 5) in res:
+            o = res[("lesser", s_, 5)]
+            ok = np.array(LESSER_Z) < 0.11
+            A.loglog(np.array(LESSER_C)[ok], o["cz"][ok], "^", color=col[s_], mfc="none", ms=4)
+    A.loglog([], [], "^", color="0.4", mfc="none", label="flume of Lesser et al., below 11 cm")
+    q = np.array([0.01, 10])
+    A.loglog(q, q, "k-", lw=0.8)
+    A.loglog(q, 2 * q, "k:", lw=0.8)
+    A.loglog(q, 0.5 * q, "k:", lw=0.8)
+    A.set_xlim(0.01, 10)
+    A.set_ylim(0.01, 10)
+    A.set_xlabel(r"measured [kg/m$^3$]")
+    A.set_ylabel(r"NHFOAM [kg/m$^3$]")
+    A.set_title("(b) at the sampling heights")
+    A.legend(fontsize=7, loc="upper left")
+    A.grid(alpha=0.3)
+    A = ax[2]
+    for n in CASES:
+        p = CASES[n]
+        mk = "^" if n == "lesser" else "o"
+        for s_ in "abc":
+            if (n, s_, 5) in res:
+                o = res[(n, s_, 5)]
+                psi = (2 * res[(n, "b", 5)]["urms"]) ** 2 / ((S - 1) * G * p["d50"])
+                A.semilogy(psi, o["cz"][0] / p["c"][0], mk, color=col[s_], ms=6)
+                if s_ == "c":
+                    A.annotate("L" if n == "lesser" else n[-2:].upper(), (psi, o["cz"][0] / p["c"][0]),
+                               fontsize=6, xytext=(4, -2), textcoords="offset points", color=col[s_])
+    for s_ in "abc":
+        A.semilogy([], [], "o", color=col[s_], label=lab[s_])
+    A.semilogy([], [], "^", color="0.4", label="Lesser et al., 1.3 cm; circles: Delta Flume")
+    A.axhline(1, color="k", lw=0.8)
+    A.axhline(2, color="k", lw=0.8, ls=":")
+    A.axhline(0.5, color="k", lw=0.8, ls=":")
+    A.set_ylim(0.03, 5)
+    A.set_xlim(0, 230)
+    A.yaxis.set_major_locator(FixedLocator([0.05, 0.1, 0.2, 0.5, 1, 2, 5]))
     A.yaxis.set_major_formatter(FormatStrFormatter("%g"))
     A.yaxis.set_minor_locator(NullLocator())
     A.set_xlabel(r"mobility number $\psi = U^2/((s-1) g d_{50})$")
@@ -516,5 +630,7 @@ if __name__ == "__main__":
         table(sys.argv[2])
     elif len(sys.argv) == 4 and sys.argv[1] == "plot":
         plot(sys.argv[2], sys.argv[3])
+    elif len(sys.argv) == 4 and sys.argv[1] == "plotmean":
+        plot_mean(sys.argv[2], sys.argv[3])
     else:
         sys.exit(__doc__)

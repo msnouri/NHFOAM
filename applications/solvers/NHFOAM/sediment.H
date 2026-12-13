@@ -56,6 +56,10 @@
     // Skin friction, Shields number and transport stage of the bottom cells
     scalarField theta(fc.size(), 0), Tstage(fc.size(), 0), uStar(fc.size(), 0);
     scalarField T15(fc.size(), 0), T21(fc.size(), 0);
+
+    // T^1.5 of the time-averaged effective stress (referenceStress
+    // timeAveraged, createSediment.H) for the reference concentration
+    scalarField T15ref(sedRefMean ? fc.size() : 0, 0);
     scalarField planA(fc.size()), avail(fc.size(), 1);
     scalarField uStarTot(fc.size(), 0), betaMix(fc.size(), 1);
     vectorField uBed(fc.size(), Zero), uCell(fc.size(), Zero);
@@ -141,6 +145,40 @@
                 uStar[i] =
                     0.41*mag(uBed[i])/max(Foam::log(30*z1/sedKs), scalar(1));
             }
+        }
+
+        // T^1.5 of the time-averaged effective stress: the log law of the
+        // mean velocity at the cell centre and mu_w f_w U_w^2/4
+        if (sedRefMean && D > 2*minDepth)
+        {
+            const scalar z1 = 0.5*Vc[c]/planA[i];
+            const scalar L1 = max(Foam::log(30*z1/sedKs), scalar(1));
+            const vector um
+            (
+                uBedMean[c].x(), uBedMean[c].y(), scalar(0)
+            );
+            scalar tauMean = sqr(0.41*mag(um)/L1);
+            const scalar Uw =
+                sedWaveMixAmp*Foam::sqrt(2*max(uBedVar[c], scalar(0)));
+            if (Uw > SMALL)
+            {
+                // the exponent capped at that of waveFrictionMax: a small
+                // amplitude (the first steps over still water) would
+                // overflow the exponential
+                const scalar Aw = Uw*sedWavePeriod/constant::mathematical::pi;
+                const scalar fw =
+                    Foam::exp
+                    (
+                        min
+                        (
+                            -6 + 5.2*Foam::pow(Aw/sedWaveKs, -0.19),
+                            Foam::log(sedWaveFwMax)
+                        )
+                    );
+                tauMean += sedWaveEff*0.25*fw*sqr(Uw);
+            }
+            T15ref[i] =
+                Foam::pow(max(tauMean/sgd/sedThetaCr - 1, scalar(0)), 1.5);
         }
 
         // Friction velocity of the flow and factor of the sediment mixing
@@ -487,7 +525,7 @@
                 const scalar ca =
                     min
                     (
-                        0.015*sedD50/a*T15[i]
+                        0.015*sedD50/a*(sedRefMean ? T15ref[i] : T15[i])
                        /Foam::pow(sedDstar, 0.3),
                         sedCaMax
                     );

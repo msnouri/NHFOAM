@@ -40,6 +40,10 @@
 //         //                  waveMixingLayerMin 0.1, waveMixingLayerMax
 //         //                  0.5 or waveMixingLayer, waveRoughness ks,
 //         //                  waveMixingAmplitude rms or significant)
+//         // referenceStress timeAveraged;  the reference concentration
+//         //                  from the time-averaged effective stress of
+//         //                  van Rijn (2007), with skinFriction wave
+//         //                  (waveEfficiency 0.7/D*)
 //         // settlingFlux exponential;  or scheme (div(phiC,C))
 //         // nu          1e-6;     viscosity of the water (D*, w_s)
 //         // shearStressDeviation 0;  [Pa] fluctuating skin stress
@@ -222,6 +226,37 @@ const word sedWaveMixAmpName
 const scalar sedWaveMixAmp
 (
     sedWaveMixAmpName == "significant" ? Foam::sqrt(scalar(2)) : scalar(1)
+);
+
+// Reference concentration from the time-averaged effective bed shear stress
+// (referenceStress timeAveraged, with skinFriction wave and pickup
+// reference). The default takes T^1.5 of the skin friction of each time
+// step. van Rijn (2007) takes the excess Shields number T of the
+// time-averaged effective stress, the sum of a current part and the wave
+// part mu_w tau_w. Here the current part is the log law of the running
+// mean velocity of the bottom cell at its centre with ks (the skin friction
+// of a steady flow), and the wave part is mu_w f_w U_w^2/4, the mean of
+// f_w u^2/2 over a sinusoid of the running amplitude U_w (as in the
+// near-bed mixing, sqrt(2) rms or 2 rms with waveMixingAmplitude
+// significant), with the friction factor of van Rijn,
+//     f_w = exp(-6 + 5.2 (A_w/k_sw)^-0.19),   A_w = U_w T/pi,
+// A_w the peak orbital diameter, k_sw = waveRoughness, at most
+// waveFrictionMax, and the efficiency mu_w = waveEfficiency (default
+// 0.7/D* between 0.14 and 0.35). His wave-current interaction factor of
+// the current part is left out (1). T, and so T^1.5, is the same over the
+// wave; the bedload keeps the skin friction of each time step.
+const word sedRefStressName
+(
+    sedDict.getOrDefault<word>("referenceStress", "instantaneous")
+);
+const bool sedRefMean(sedRefStressName == "timeAveraged");
+const scalar sedWaveEff
+(
+    sedDict.getOrDefault<scalar>
+    (
+        "waveEfficiency",
+        min(max(0.7/sedDstar, scalar(0.14)), scalar(0.35))
+    )
 );
 
 // Running mean and amplitude of the velocity of the bottom cells are kept
@@ -431,6 +466,21 @@ if (sedimentOn)
             << " of a regular wave) or significant (2 rms, irregular waves)"
             << exit(FatalIOError);
     }
+    if (sedRefStressName != "instantaneous" && !sedRefMean)
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "referenceStress " << sedRefStressName << " unknown; use"
+            << " instantaneous (the skin friction of each time step) or"
+            << " timeAveraged (van Rijn's time-averaged effective stress)"
+            << exit(FatalIOError);
+    }
+    if (sedRefMean && (!sedSkinWave || sedPickup != "reference"))
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "referenceStress timeAveraged needs skinFriction wave (the"
+            << " running mean and amplitude of the near-bed velocity) and"
+            << " pickup reference" << exit(FatalIOError);
+    }
     if (sedWaveMixing && !sedExpSettling)
     {
         FatalIOErrorInFunction(sedDict)
@@ -510,6 +560,13 @@ if (sedimentOn)
         }
         Info<< ", wave period " << sedWavePeriod << " s, amplitude "
             << (sedWaveMixAmp > 1 ? "2 rms (significant)" : "sqrt(2) rms")
+            << nl;
+    }
+    if (sedRefMean)
+    {
+        Info<< "    reference concentration from the time-averaged"
+            << " effective stress (van Rijn 2007), wave efficiency "
+            << sedWaveEff << ", wave roughness " << sedWaveKs << " m"
             << nl;
         if (sedSuspended && sedPickup == "vanRijn")
         {
