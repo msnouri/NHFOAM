@@ -141,8 +141,9 @@ def mean_reference_stress(t, u, z1, T, ks, kw, eff, amp=1.0, sgd=None, thcr=None
     n x 2) of the velocity of the bottom cell at the times t: the log law
     of the running mean velocity at the cell centre z1 (a number or n
     values) with ks, plus eff f_w U_w^2/4 with U_w = amp sqrt(2) rms of the
-    running values and f_w = exp(-6 + 5.2 (A_w/kw)^-0.19), A_w = U_w T/pi,
-    at most fmax.  Returns T^1.5 and the stress over the density."""
+    running values and f_w = exp(-6 + 5.2 (A_w/kw)^-0.19), A_w = U_w T/2 pi
+    (the peak orbital excursion), at most fmax.  Returns T^1.5 and the
+    stress over the density."""
     t = np.asarray(t, float)
     u = np.asarray(u, float).reshape(len(t), -1)
     z1 = np.broadcast_to(np.asarray(z1, float), (len(t),))
@@ -150,7 +151,7 @@ def mean_reference_stress(t, u, z1, T, ks, kw, eff, amp=1.0, sgd=None, thcr=None
     L1 = np.maximum(np.log(30 * z1 / ks), 1.0)
     tau = (KAPPA * np.sqrt((um ** 2).sum(axis=1)) / L1) ** 2
     U = amp * Uw
-    x = -6 + 5.2 * (np.maximum(U, 1e-300) * T / math.pi / kw) ** -0.19
+    x = -6 + 5.2 * (np.maximum(U, 1e-300) * T / (2 * math.pi) / kw) ** -0.19
     fw = np.where(U > 1e-15, np.exp(np.minimum(x, math.log(fmax))), 0.0)
     tau = tau + eff * 0.25 * fw * U ** 2
     return np.maximum(tau / sgd / thcr - 1, 0.0) ** 1.5, tau

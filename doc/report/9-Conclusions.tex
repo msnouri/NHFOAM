@@ -313,8 +313,10 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         option with the inputs of van Rijn for ripples had the lowest
         sample of five of eight Delta Flume tests within a factor of two
         (Section~\ref{sec:wavemeas}). The time-averaged effective stress
-        of van Rijn, added as an option for the reference concentration,
-        gave lower concentrations (Section~\ref{sec:wavemean}).
+        of van Rijn, added as an option for the reference concentration
+        with $A_w$ the peak orbital excursion of his notes, had six of the
+        eight within a factor of two and raised the concentrations under
+        weak waves (Section~\ref{sec:wavemean}).
   \item \textbf{Two OpenFOAM versions.} The code builds from the same
         sources with v1912 and v2412. With v2412 the regression suite gives
         the records of v1912 to the last digit written, the restarts the
@@ -509,9 +511,12 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         suspended size, given by the user) the concentration under
         irregular waves was within a factor of two of the measured one
         in five of eight Delta Flume tests, but a fifth to two fifths of
-        it under weak waves, and the time-averaged effective stress of
-        van Rijn lowered the concentrations further, so the cause under
-        weak waves was not found. The inputs of a flat bed were low by
+        it under weak waves. The time-averaged effective stress of van
+        Rijn had six of the eight within a factor of two and 0.29 to 0.73
+        of the measured concentration under weak waves, with tests 2B and
+        2C still low, and it is off by default. The definition of $A_w$
+        in its friction factor rests on the notes of van Rijn. The inputs
+        of a flat bed were low by
         1.5 to 7 times. In a current that still changes, the skin
         friction of the wave boundary layer weights the departure of the
         velocity from its running mean by $L_1/L_\delta$ (a Shields
@@ -571,8 +576,9 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         mixing layer at small scale and the net transport of waves,
         which still depends on the layers. For the suspension under
         waves (Sections~\ref{sec:wavemeas} and~\ref{sec:wavemean}) the
-        cause of the low concentrations under weak waves, the ripple
-        roughness and suspended size of van Rijn from the waves, the
+        low concentrations of tests 2B and 2C, whether the time-averaged
+        stress should be the default, the ripple roughness and suspended
+        size of van Rijn from the waves, the
         mixing of the upper half of the depth, and the cases with a
         current and the surf zone. A beach profile. A dam break over a mobile bed, graded sediment and a
         slope effect on the threshold. For the dune of

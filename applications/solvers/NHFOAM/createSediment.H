@@ -238,9 +238,10 @@ const scalar sedWaveMixAmp
 // of a steady flow), and the wave part is mu_w f_w U_w^2/4, the mean of
 // f_w u^2/2 over a sinusoid of the running amplitude U_w (as in the
 // near-bed mixing, sqrt(2) rms or 2 rms with waveMixingAmplitude
-// significant), with the friction factor of van Rijn,
-//     f_w = exp(-6 + 5.2 (A_w/k_sw)^-0.19),   A_w = U_w T/pi,
-// A_w the peak orbital diameter, k_sw = waveRoughness, at most
+// significant), the 0.25 rho f_w U_w^2 of van Rijn's notes, with his
+// friction factor
+//     f_w = exp(-6 + 5.2 (A_w/k_sw)^-0.19),   A_w = U_w T/(2 pi),
+// A_w the peak orbital excursion, k_sw = waveRoughness, at most
 // waveFrictionMax, and the efficiency mu_w = waveEfficiency (default
 // 0.7/D* between 0.14 and 0.35). His wave-current interaction factor of
 // the current part is left out (1). T, and so T^1.5, is the same over the

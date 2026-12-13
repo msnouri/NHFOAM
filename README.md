@@ -1005,8 +1005,10 @@ the rms, the amplitude of a regular wave (6.48).
 time-averaged effective stress of van Rijn (2007), the log law of the
 mean velocity of the bottom cell plus μ_w f_w U_w²/4 with his friction
 factor of `waveRoughness`, in place of the skin friction of each time
-step (6.49). Against the measurements of 6.48 it gave lower
-concentrations than the default, and it stays off.
+step (6.49), with A_w the peak orbital excursion. Against the
+measurements of 6.48 it gave six of eight Delta Flume tests within a
+factor of two and raised the concentrations under weak waves, with van
+Rijn's inputs for ripples. It stays off by default.
 `gaugeConcentrationHeights` (in `NHFOAMProperties`, next to the gauges)
 writes the concentration at given heights above the bed at the gauge
 columns to `sedConc.dat`. Between two cell centres it follows the
@@ -2363,8 +2365,8 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the bed shear stress of the slip bed and of the wall functions next to the laminar boundary layer, the breaking point against the bed friction, and the skin friction of the sediment module under waves | Ting & Kirby (1994), Hansen & Svendsen (1979); Jensen et al. (1989), Soulsby (1997), Soulsby & Clarke (2005) | 6.45 |
 | a skin friction of the sediment for waves, the log law at the edge of the wave boundary layer: its limits, a steady current, and sand on a beach with five and ten layers | Ting & Kirby (1994); Soulsby (1997), Soulsby & Clarke (2005), van der A et al. (2013) | 6.46 |
 | the near-bed mixing of the waves and a bottom cell with the load of its profile: the suspended load in a flat flume with five to 40 layers against a resolved column, a steady current, and a beach with five and ten layers (no measured concentrations) | van Rijn (2007), van Rijn (1986) for the steady flume, Ting & Kirby (1994) for the beach | 6.47 |
-| suspended sand under irregular waves that do not break against measured concentrations: the flume that Lesser et al. used for DELFT3D and eight Delta Flume tests of van Rijn's table, with the inputs of a flat bed and those of van Rijn for ripples | Lesser et al. (2004), van Rijn (2007), van Rijn et al. (1993) | 6.48 |
-| the reference concentration of van Rijn's time-averaged effective stress: a steady current and the benchmarks of 6.48 | van Rijn (2007), van Rijn (1986), Lesser et al. (2004) | 6.49 |
+| suspended sand under irregular waves that do not break against measured concentrations: the flume that Lesser et al. used for DELFT3D and eight Delta Flume tests of van Rijn's table, with the inputs of a flat bed and those of van Rijn for ripples | Lesser et al. (2004), van Rijn (2007), van Rijn et al. (1993), Chung et al. (2001) | 6.48 |
+| the reference concentration of van Rijn's time-averaged effective stress, with A_w the peak orbital excursion: a steady current and the benchmarks of 6.48 | van Rijn (2007; n.d.; 2023), van Rijn (1986), Lesser et al. (2004) | 6.49 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -8211,7 +8213,17 @@ sketch of the flume (their Fig. 15) shows.
 Table 5 of van Rijn (2007) was read from the text of the paper. Its
 headings came out scrambled, so the column of the sampling height was
 told from the values, and two readings gave the same numbers. The
-lowest samples were 3 to 6.5 cm above the bed.
+lowest samples were 3 to 6.5 cm above the bed. The values bear the
+reading out. The column taken as the height has one value within a
+series of tests, 0.065 m in the five tests of 1997 and 0.1 m in the
+field cases of 1998, as a sampler fixed to a frame would have. The
+column taken as the concentration grows with the wave height within a
+series, from 1.2 to 1.55 kg/m³ in 1A and 1B (330 μm) and from 0.8 to
+1.47 kg/m³ in 1C to 1E (160 μm). With the two columns swapped, the
+concentration would not change with the waves. Chung et al. (2001) plot
+the mean concentration of a 1997 test with 160 μm sand and H_s = 1.0 m,
+the conditions of 1C, on an axis from 0 to 1.2 kg/m³ up to 0.5 m above
+the bed, which suits about 1 kg/m³ near the bed.
 
 **The runs** (`validation/wave_concentration.py`). Each test has a flat
 flume of five peak wavelengths with its depth, JONSWAP waves (γ = 3.3,
@@ -8305,15 +8317,15 @@ amplitude 2 rms of the runs.
 
 | test | ψ | z [cm] | measured [kg/m³] | a | b | estimate |
 |---|---|---|---|---|---|---|
-| Lesser et al. | 28 | 1.3 | 1.3 | 0.24 | 0.21 | 0.12 |
-| 1997 1A | 48 | 6.5 | 1.2 | 0.15 | 0.43 | 0.23 |
-| 1997 1B | 74 | 6.5 | 1.55 | 0.32 | 0.77 | 0.40 |
-| 1997 1C | 101 | 6.5 | 0.8 | 0.53 | 0.93 | 0.61 |
-| 1997 1D | 155 | 6.5 | 1.3 | 0.68 | 1.05 | 0.58 |
-| 1997 1E | 217 | 6.5 | 1.47 | 0.98 | 1.30 | 0.49 |
-| 1987 2B | 22 | 3.5 | 0.42 | 0.16 | 0.18 | 0.00 |
-| 1987 2C | 39 | 3.0 | 1.1 | 0.20 | 0.18 | 0.07 |
-| 1987 2E | 123 | 5.0 | 1.8 | 0.58 | 0.86 | 0.49 |
+| Lesser et al. | 28 | 1.3 | 1.3 | 0.24 | 0.21 | 0.54 |
+| 1997 1A | 48 | 6.5 | 1.2 | 0.15 | 0.43 | 0.61 |
+| 1997 1B | 74 | 6.5 | 1.55 | 0.32 | 0.77 | 0.93 |
+| 1997 1C | 101 | 6.5 | 0.8 | 0.53 | 0.93 | 1.39 |
+| 1997 1D | 155 | 6.5 | 1.3 | 0.68 | 1.05 | 1.16 |
+| 1997 1E | 217 | 6.5 | 1.47 | 0.98 | 1.30 | 0.89 |
+| 1987 2B | 22 | 3.5 | 0.42 | 0.16 | 0.18 | 0.17 |
+| 1987 2C | 39 | 3.0 | 1.1 | 0.20 | 0.18 | 0.31 |
+| 1987 2E | 123 | 5.0 | 1.8 | 0.58 | 0.86 | 1.04 |
 
 With the inputs of van Rijn (b) five of the eight tests were within a
 factor of two of the measured concentration (1B to 1E and 2E, 0.77 to
@@ -8338,32 +8350,36 @@ figure, and the runs with the two settings on five and ten layers.
 the lowest sample of the eight Delta Flume tests of van Rijn (2007) and
 the samples below 11 cm in the flume of Lesser et al. (c) The ratio at
 the lowest sample against the mobility number of the waves, with the
-estimate from the time-averaged stress of van Rijn (open circles; 2B has
-none, its stress stays below the threshold).*
+estimate from the time-averaged stress of van Rijn (open circles).*
 
 **The reference concentration of weak waves.** The module takes the
 excess Shields number T of each time step from the skin friction of the
 grains (6.46) and averages T^1.5 over the waves. Van Rijn takes T of the
-time-averaged effective stress, the wave part μ_w τ_w with the friction
-factor of his ripple roughness, f_w = exp(−6 + 5.2 (A_w/k_s,w,r)^−0.19)
-with A_w the peak orbital diameter (Part I), and the efficiency
-μ_w = 0.7/D* between 0.14 and 0.35 (Part II), with the critical Shields
-number of Part I. The estimate in the table takes his reference
-concentration with that stress, for the mean of ½ f_w U² over a
-sinusoid of the amplitude 2 rms of the runs, and the exponential profile
-of the mixing of setting b. It was computed from the records (6.49 runs
-it). It had 0.12 to 0.21 of the measured concentration below 5 cm in the
-flume of Lesser et al. (0.58 times the mean reference concentration of
-setting b) and 0.00 to 0.61 in the Delta Flume, below setting b in all
-tests but 1D. So the time-averaged stress does not explain the low
-concentrations of the weak waves. The first version of this section
-took the excursion U T/2π for A_w, which gives a larger f_w, and its
-estimate had 0.54 and 0.17 to 1.39 there. Under the weak waves the mean
-skin friction of the runs stays below the threshold of motion or just
-above it, and only the crests of the larger waves pick up sand. Under
-the strong waves the mean of T^1.5 of the runs was 2.2 to 4.4 times
-T^1.5 of the mean skin friction. Tests 2B and 2C stayed lowest in every
-setting, and why was not found. The lowest samples of these two lay 3
+time-averaged effective stress, the wave part μ_w τ_w with
+τ_w = ¼ ρ f_w U², the friction factor of his ripple roughness,
+f_w = exp(−6 + 5.2 (A_w/k_s,w,r)^−0.19) with A_w = U T_p/2π the peak
+orbital excursion (his notes, 6.49), and the efficiency μ_w = 0.7/D*
+between 0.14 and 0.35 (Part II), with the critical Shields number of
+Part I. The estimate in the table takes his reference concentration
+with that stress, for U the amplitude 2 rms of the runs, and the
+exponential profile of the mixing of setting b. It was computed from the
+records (6.49 runs it). It had 0.54 to 0.91 of the measured
+concentration below 5 cm in the flume of Lesser et al. (2.5 times the
+mean reference concentration of setting b) and 0.17 to 1.39 in the Delta
+Flume, with six of the eight tests within a factor of two. It lay above
+setting b in seven of the nine tests, level with it in 2B and below it
+in 1E. So the time-averaged stress raises the concentrations of the weak
+waves. Its wave part takes the friction factor of the ripple roughness
+times the efficiency μ_w, and near the threshold of motion a small rise
+of the stress raises T^1.5 several times. Under the weak waves the mean
+skin friction of the runs stays below the threshold or just above it,
+and only the crests of the larger waves pick up sand. Under the strong
+waves the mean of T^1.5 of the runs was 2.2 to 4.4 times T^1.5 of the
+mean skin friction. An earlier version of this section took the peak
+orbital diameter U T_p/π for A_w, as the text of Part I came out of the
+extraction of the paper, and its estimate had 0.12 to 0.21 in the flume
+of Lesser et al. and 0.00 to 0.61 in the Delta Flume. Tests 2B and 2C
+stayed lowest in every setting, and why was not found. The lowest samples of these two lay 3
 to 3.5 cm above the bed, about the ripple roughness of Part I for these
 waves (3.15 cm).
 
@@ -8382,12 +8398,13 @@ was low by 1.5 to 7 times in eight of the nine tests. The ripple roughness, the
 reference level and the suspended size have to be given for each case,
 and the amplitude of the significant wave is an option. Under the weak
 waves the concentrations were a fifth to two fifths of the measured
-ones, and the time-averaged stress of van Rijn does not raise them (the
-estimate above, and the runs of 6.49). Above the mixing layer
+ones, and the time-averaged stress of van Rijn raised them to 0.29 to
+0.73 (6.49). Above the mixing layer
 the runs depend on the layers and lack the mixing of the upper half of
 the depth. The cases with a current, the surf zone (LIP11D) and the
 transport were not compared. The measurements came from a figure and
-from a table read from the text of a paper, the depth and the period of
+from a table read from the text of a paper (its columns checked against
+the values and against Chung et al. 2001), the depth and the period of
 the flume of Lesser et al. were taken from van Rijn et al. (1993), and
 the beds of the Delta Flume tests were taken flat with the depth of the
 table.
@@ -8422,7 +8439,7 @@ default takes T^1.5 of the skin friction of each time step. The option
 takes the excess Shields number T of
 
 ```
-τ'/ρ = (κ |⟨u_b⟩| / L₁)² + μ_w f_w U_w²/4,     f_w = exp(−6 + 5.2 (A_w/k_sw)^−0.19),     A_w = U_w T_p/π,
+τ'/ρ = (κ |⟨u_b⟩| / L₁)² + μ_w f_w U_w²/4,     f_w = exp(−6 + 5.2 (A_w/k_sw)^−0.19),     A_w = U_w T_p/2π,
 ```
 
 with ⟨u_b⟩ and U_w the running mean and amplitude of the velocity of the
@@ -8430,68 +8447,78 @@ bottom cell (√2 rms, or 2 rms with `waveMixingAmplitude significant`),
 L₁ = ln(30 z₁/k_s) of the cell centre, k_sw = `waveRoughness`, f_w at
 most `waveFrictionMax`, and μ_w = `waveEfficiency` (default 0.7/D*
 between 0.14 and 0.35). Van Rijn sums a current part and the wave part
-μ_w τ_w (Part II) and gives f_w with A_w the peak orbital diameter (Part
-I). The parts read do not give τ_w, and the option takes the mean of
-½ f_w u² over a sinusoid. His current part has an efficiency and an
-interaction factor with the waves. Here it is the log law of the grain
-roughness at the cell centre, and the interaction factor is 1. T^1.5 is
-the same over a wave, and the bedload keeps the skin friction of each
-time step. The first runs stopped with a floating-point exception: over
-still water the amplitude is tiny and the exponential overflowed. The
-exponent is now capped at that of `waveFrictionMax`.
+μ_w τ_w (Part II). His notes on simple transport formulae and on his
+TSAND model give τ_w = ¼ ρ f_w U_w², the mean of the quadratic stress
+over a sinusoid, and A_w = U_w T_p/2π, the peak orbital excursion (van
+Rijn, n.d.; 2023). The text of Part I, as it came out of the
+extraction of the paper, calls A_w the peak orbital diameter, U_w T_p/π,
+and the first version of the option took that reading. The two notes,
+read online, agree with each other and with the excursion that
+`waveMixing` takes for the thickness of the wave boundary layer (6.47),
+so the option now takes the excursion. His current part has an
+efficiency and an interaction factor with the waves. Here it is the log
+law of the grain roughness at the cell centre, and the interaction
+factor is 1. T^1.5 is the same over a wave, and the bedload keeps the
+skin friction of each time step. The first runs stopped with a
+floating-point exception: over still water the amplitude is tiny and
+the exponential overflowed. The exponent is now capped at that of
+`waveFrictionMax`.
 
 **A steady current.** The pick-up flume of van Rijn (1986) of 6.24
 (reference concentration at 5 mm, 20 layers, 90 s) ran with
 `skinFriction wave` and without and with the option. With the option
-the concentrations above the bottom cell were 1.088 to 1.103 times
-those without, from 6 m on. Its Shields number at the end (0.214 at
-6 m) was within 1% of the log law of the velocity of the bottom cell
-(0.212), and that of `skinFriction wave` alone was 4% lower (0.203).
-The velocity of the bottom cell was still falling at 90 s and lay
-1.7 mm/s below its running mean over 10 s. `skinFriction wave` reads
-that departure as a wave velocity at the edge of the boundary layer and
-weights it by L₁/L_δ, 5 here. So the option keeps the log law in a
-steady current, and the skin friction of 6.46 is sensitive to a current
-that still changes.
+the concentrations above the bottom cell were 1.089 to 1.104 times
+those without, from 6 m on, with A_w the excursion as with the diameter.
+Its Shields number at the end (0.214 at 6 m) was within 1% of the log
+law of the velocity of the bottom cell (0.212), and that of
+`skinFriction wave` alone was 4% lower (0.203). The velocity of the
+bottom cell was still falling at 90 s and lay 1.7 mm/s below its running
+mean over 10 s. `skinFriction wave` reads that departure as a wave
+velocity at the edge of the boundary layer and weights it by L₁/L_δ, 5
+here. So the option keeps the log law in a steady current, and the skin
+friction of 6.46 is sensitive to a current that still changes.
 
 **The benchmarks** (setting c, setting b of 6.48 with the option; five
 layers, ten for the flume of Lesser et al. and test 1C). The table has
 the mean reference concentration of b and c at the reference level of
 each test, the concentration at the lowest sample over the measured one
-for b and c, and the estimate of 6.48 with A_w the diameter (as the
-option has it) and with the excursion (the first version of 6.48).
+for b, for c, for the first runs of c (with the diameter) and for the
+estimate of 6.48.
 
-| test | ψ | ⟨c_a⟩ b / c [kg/m³] | b | c | estimate, diameter | estimate, excursion |
+| test | ψ | ⟨c_a⟩ b / c [kg/m³] | b | c | c, diameter | estimate |
 |---|---|---|---|---|---|---|
-| Lesser et al. | 28 | 0.284 / 0.234 | 0.21 | 0.18 | 0.12 | 0.54 |
-| 1997 1A | 48 | 0.804 / 0.563 | 0.43 | 0.30 | 0.23 | 0.61 |
-| 1997 1B | 74 | 1.672 / 1.102 | 0.77 | 0.50 | 0.40 | 0.93 |
-| 1997 1C | 101 | 1.001 / 0.806 | 0.93 | 0.73 | 0.61 | 1.39 |
-| 1997 1D | 155 | 1.766 / 1.012 | 1.05 | 0.58 | 0.58 | 1.16 |
-| 1997 1E | 217 | 2.648 / 0.777 | 1.30 | 0.38 | 0.49 | 0.89 |
-| 1987 2B | 22 | 0.111 / 0.026 | 0.18 | 0.05 | 0.00 | 0.17 |
-| 1987 2C | 39 | 0.244 / 0.160 | 0.18 | 0.12 | 0.07 | 0.31 |
-| 1987 2E | 123 | 1.969 / 1.221 | 0.86 | 0.54 | 0.49 | 1.04 |
+| Lesser et al. | 28 | 0.284 / 0.820 | 0.21 | 0.62 | 0.18 | 0.54 |
+| 1997 1A | 48 | 0.804 / 1.395 | 0.43 | 0.73 | 0.30 | 0.61 |
+| 1997 1B | 74 | 1.672 / 2.403 | 0.77 | 1.07 | 0.50 | 0.93 |
+| 1997 1C | 101 | 1.001 / 1.700 | 0.93 | 1.52 | 0.73 | 1.39 |
+| 1997 1D | 155 | 1.766 / 1.889 | 1.05 | 1.08 | 0.58 | 1.16 |
+| 1997 1E | 217 | 2.648 / 1.306 | 1.30 | 0.63 | 0.38 | 0.89 |
+| 1987 2B | 22 | 0.111 / 0.176 | 0.18 | 0.29 | 0.05 | 0.17 |
+| 1987 2C | 39 | 0.244 / 0.522 | 0.18 | 0.40 | 0.12 | 0.31 |
+| 1987 2E | 123 | 1.969 / 2.460 | 0.86 | 1.08 | 0.54 | 1.04 |
 
-The option lowered the mean reference concentration in all nine tests,
-to 0.23 to 0.82 of that of setting b. The concentration at the lowest
-sample fell to 0.05 to 0.73 of the measured one. Three of the eight Delta
-Flume tests were within a factor of two (1C, 1D and 2E), and 1B was on
-its edge (0.50), where setting b had five. Under the weak waves it had
-0.05 to 0.30. In the flume of Lesser et al. it had 0.18 to 0.35 of the
-measured concentration below 5 cm and 0.65 at 7.3 cm, and ten layers had
-0.96 to 0.98 of the concentrations of five up to 7.3 cm (0.96 in 1C).
-The mean current added 0.1 to 2% to the stress.
+The option raised the mean reference concentration in eight of the nine
+tests, to 1.07 to 2.89 times that of setting b, and lowered it in 1E
+(0.49). The concentration at the lowest sample was 0.29 to 1.52 of the
+measured one. Six of the eight Delta Flume tests were within a factor of
+two (1A to 1E and 2E, 0.63 to 1.52), where setting b had five. Under the
+weak waves (the flume of Lesser et al., 1A, 2B and 2C) it had 0.29 to
+0.73, against 0.18 to 0.43 with setting b. In the flume of Lesser et al.
+it had 0.62 to 1.17 of the measured concentration below 5 cm and 2.1 at
+7.3 and 10.4 cm. Ten layers had 0.97 to 0.99 of the concentrations of
+five up to 7.3 cm there and 0.96 to 0.97 in 1C up to 10 cm. The mean
+current gave 0.05 to 2.4% of the mean stress. With the diameter, the first runs
+of c had 0.05 to 0.73, three of the eight tests within a factor of two.
 
-The runs had 1.0 to 1.3 times the estimate with the diameter in five
-tests. Under the weakest waves (the flume of Lesser et al. and 2C) they
-had 1.4 and 1.9 times it, since the running amplitude rises and falls
-with the wave groups and T^1.5 weighs the larger values. In 1E they had
-0.77 times it, since the runs take the ripple roughness of the linear
-amplitude (0.32 cm) and the estimate that of the runs (0.66 cm). The
-friction factor of the option was 0.017 to 0.078 in these tests. With
-the excursion it would have been 0.022 to 0.126, and the estimate had
-six of the eight tests within a factor of two.
+The runs had 0.93 to 1.20 times the estimate in six tests. Under the
+weakest waves (2C and 2B) they had 1.29 and 1.75 times it, since the
+running amplitude rises and falls with the wave groups and T^1.5 weighs
+the larger values. In 1E they had 0.71 times it, since the runs take the
+ripple roughness of the linear amplitude (0.32 cm) and the estimate that
+of the runs (0.66 cm). In the runs the friction factor of the option was
+0.016 to 0.20, largest under the weak waves over the rough ripples of
+the flume of Lesser et al., and that of the estimate was 0.022 to 0.126.
+With the diameter the estimate had 0.017 to 0.078.
 
 ![the reference concentration of van Rijn's time-averaged stress](doc/figures/wave_concentration_mean.png)
 
@@ -8502,29 +8529,37 @@ b and c. (c) The ratio at the lowest sample against the mobility number
 for the three settings.*
 
 **What this settles, and what it does not.** With van Rijn's
-time-averaged effective stress, read with the peak orbital diameter of
-Part I, the concentrations under irregular waves fell further below the
-measurements, most under the weak waves. The skin friction of each time
-step with van Rijn's inputs for ripples (setting b) stays the closer of
-the two, and the low concentrations under weak waves are not a matter of
-how the stress is averaged. The result hangs on the definition of A_w in
-f_w, the diameter that Part I writes against the excursion, and on τ_w
-as the mean of the quadratic stress, which the parts read do not give.
-The option stays off by default. In a steady current it gives the log
-law of the mean velocity, where the skin friction of 6.46 is sensitive
-to a flow that still changes.
+time-averaged effective stress, and A_w the peak orbital excursion of
+his notes, the concentrations under irregular waves came closer to the
+measurements than with the skin friction of each time step. Six of the
+eight Delta Flume tests were within a factor of two, and the weak waves
+rose from a fifth to two fifths of the measured concentration to 0.29 to
+0.73. Tests 2B and 2C stayed low (0.29 and 0.40), and 1E fell to 0.63.
+So part of the low concentrations under weak waves of 6.48 came from the
+skin friction of the grains in the reference concentration, where van
+Rijn takes the friction factor of the ripples with his efficiency. The
+option gives the reference concentration that van Rijn fitted his
+constants to, and that reference concentration needs his ripple
+roughness, reference level and suspended size of setting b. The option
+stays off by default, as the other sections ran without it, and setting
+c is the closer setting for irregular waves over ripples that do not
+break. In a steady current it gives the log law of the mean velocity,
+where the skin friction of 6.46 is sensitive to a flow that still
+changes. The definition of A_w rests on van Rijn's notes, since the
+published Part I was read only as extracted text.
 
-The regression case `sedirr` of 6.48 now has the option (setting c). Its
+The regression case `sedirr` of 6.48 has the option (setting c). Its
 restart gives the continuous run (no difference in the record), and its
-parallel run the serial one to 3.5·10⁻⁶ m at the gauge, 5·10⁻⁵ of the
-largest load and 4·10⁻⁵ of the largest concentration. The check of the
+parallel run the serial one to 3.5·10⁻⁶ m at the gauge, 3·10⁻⁶ of the
+largest load and 1.3·10⁻⁵ of the largest concentration. The check of the
 balance replays the time-averaged stress from the recorded velocity of
 the bottom cell (`sediment.mean_reference_stress`) and closes within 2%
 of the pick-up. Over the 275 s of the run of the flume of Lesser et al.
-it closes within 0.8%, and with the reference concentration of each time
-step in its place it would miss by 28%. `validation/wave_concentration.py`
-builds the runs of setting c with the others, `table` prints the
-numbers above and `plotmean` draws the figure.
+it closes within 0.7%, and with the reference concentration of each time
+step in its place it would miss by 1.5 times the pick-up.
+`validation/wave_concentration.py` builds the runs of setting c with the
+others, `table` prints the numbers above and `plotmean` draws the
+figure.
 
 ## 7. Limitations (this version)
 
@@ -8720,9 +8755,11 @@ numbers above and `plotmean` draws the figure.
   eight Delta Flume tests within a factor of two, but a fifth to two
   fifths of the measured concentration under weak waves, and the inputs
   of a flat bed were low by 1.5 to 7 times. Van Rijn's time-averaged
-  effective stress (`referenceStress timeAveraged`, 6.49) lowered the
-  concentrations further (three of eight within a factor of two), so the
-  cause under weak waves was not found. No case with a current or a surf
+  effective stress (`referenceStress timeAveraged`, 6.49) had six of the
+  eight within a factor of two and 0.29 to 0.73 of the measured
+  concentration under weak waves. Tests 2B and 2C stayed low (0.29 and
+  0.40), and the definition of A_w in its friction factor rests on van
+  Rijn's notes. The option is off by default. No case with a current or a surf
   zone was compared. In a current that still changes, `skinFriction wave`
   weights the departure of the velocity from its running mean by
   L₁/L_δ (a Shields number 4% low in van Rijn's pick-up flume at 90 s,
@@ -8867,8 +8904,9 @@ Next:
    against measured transport (a phase lead and the roughness of a
    mobile bed with it, the mixing layer at small scale, the net transport
    of waves, which still depends on the layers); for the suspension under
-   waves (6.48, 6.49) the cause of the low concentrations under weak
-   waves, van Rijn's ripple roughness and suspended size from the waves
+   waves (6.48, 6.49) the low concentrations of tests 2B and 2C, whether
+   the time-averaged stress should be the default, van Rijn's ripple
+   roughness and suspended size from the waves
    in place of user inputs, the mixing of the upper half of the depth,
    and the cases with a current of Lesser et al. and the surf zone of
    LIP11D; and a beach profile; a dam break over a
@@ -9115,6 +9153,16 @@ Next:
 - van Rijn, L.C. (2007). Unified view of sediment transport by currents
   and waves. II: Suspended transport. *J. Hydraul. Eng.* 133 (6), 668–689.
   doi:10.1061/(ASCE)0733-9429(2007)133:6(668)
+- van Rijn, L.C. (n.d.). Simple general formulae for sand transport in
+  rivers, estuaries and coastal waters. Note,
+  www.leovanrijn-sediment.com (papers/Formulaesandtransport.pdf), read
+  December 2026.
+- van Rijn, L.C. (2023). Sand transport in tidal flow. Note: TSAND-model,
+  December 2023, www.leovanrijn-sediment.com
+  (papers/Tsandmodel2015.pdf), read December 2026.
+- Chung, D.H., Grasmeijer, B.T., van Rijn, L.C. (2001). Wave-related
+  suspended sand transport in the ripple regime. *Coastal Engineering
+  2000*, ASCE, 2836–2839. doi:10.1061/40549(276)221
 - Grass, A.J. (1981). Sediment transport by waves and currents. SERC London
   Centre for Marine Technology, Report FL29.
 - The SWAN team (2024). *SWAN User Manual*, appendix D: spectrum files.

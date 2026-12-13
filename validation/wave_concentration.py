@@ -312,7 +312,7 @@ def mu_w(p):
     return min(max(0.7 / sand_numbers(p)[0], 0.14), 0.35)
 
 
-def effective_stress(o, p):
+def effective_stress(o, p, diameter=False):
     """Estimate with the time-averaged effective bed shear stress of van
     Rijn (2007) in place of the skin friction of each time step: the mean
     over a sinusoid, f_w U^2/4, for the significant amplitude U of the run
@@ -321,17 +321,17 @@ def effective_stress(o, p):
     efficiency mu_w = 0.7/D* (0.14 to 0.35), with his critical Shields
     number; the reference concentration of that stress at a =
     max(k_s,w,r/2, 1 cm) and the profile with the mixing and the settling
-    velocity of setting b.  A in f_w is the peak orbital diameter
-    U T/pi, as Part I defines it (README 6.48 had first taken the
-    excursion U T/2 pi).  Returns the numbers and c [kg/m3] at the
-    heights of the record."""
+    velocity of setting b.  A in f_w is the peak orbital excursion
+    U T/2 pi, as van Rijn's notes define it (README 6.49).  Returns the
+    numbers and c [kg/m3] at the heights of the record.  diameter: take
+    U T/pi instead (the reading of the extracted text of Part I)."""
     dstar = sand_numbers(p)[0]
     U = 2 * o["urms"]
     psi = U * U / ((S - 1) * G * p["d50"])
     f = 150.0 if psi <= 50 else (20.0 if psi >= 250 else 182.5 - 0.652 * psi)
     ksw = f * p["d50"]
     a = max(0.5 * ksw, 0.01)
-    A = U * p["Tp"] / math.pi
+    A = U * p["Tp"] / (math.pi if diameter else 2 * math.pi)
     fw = min(math.exp(-6 + 5.2 * (A / ksw) ** -0.19), 0.3)
     mu = min(max(0.7 / dstar, 0.14), 0.35)
     th = mu * 0.25 * fw * U * U / ((S - 1) * G * p["d50"])
@@ -406,9 +406,12 @@ def table(top):
         cz = np.array([e["c"][list(o["z"]).index(zz)] for zz in p["z"]])
         cmp_ = "; ".join(f"{100 * z:.1f}: {cm:.3g}, {c:.3g} ({c / cm:.2f})"
                          for z, cm, c in zip(o["zm"], o["cm"], cz))
+        ed = effective_stress(o, p, diameter=True)
+        czd = np.array([ed["c"][list(o["z"]).index(zz)] for zz in p["z"]])
         print(f"  {name:8s} | {e['psi']:6.1f} | {100 * e['ksw']:.2f} {100 * e['a']:.2f} | {e['fw']:.4f}"
               f" {e['mu']:.3f} | {e['th']:.3f} {e['thcr']:.4f} {e['T']:.2f} | {RHOS * e['ca']:.3f} |"
-              f" {cmp_} | {breaking_share(os.path.join(top, name + '_b_5')):.4f}")
+              f" {cmp_} | {breaking_share(os.path.join(top, name + '_b_5')):.4f}"
+              f" | with U T/pi: f_w {ed['fw']:.4f}, lowest {czd[0] / p['c'][0]:.2f}")
     print("\nthe run over the profile of the mean reference concentration, at the heights within"
           " the mixing layer")
     for key, o in res.items():

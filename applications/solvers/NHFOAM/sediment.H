@@ -165,7 +165,8 @@
                 // the exponent capped at that of waveFrictionMax: a small
                 // amplitude (the first steps over still water) would
                 // overflow the exponential
-                const scalar Aw = Uw*sedWavePeriod/constant::mathematical::pi;
+                const scalar Aw =
+                    Uw*sedWavePeriod/constant::mathematical::twoPi;
                 const scalar fw =
                     Foam::exp
                     (
