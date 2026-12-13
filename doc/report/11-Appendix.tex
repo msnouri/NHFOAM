@@ -18,7 +18,11 @@ runs to $5\times10^{-7}$~m, as with v1912 and Open MPI. The case
 \code{tkk} of Section~\ref{sec:kflux}, added later, gives the record of
 v1912 to $10^{-10}$ with v2412, its restart the continuous run to
 $5\times10^{-11}$~m and its parallel run the serial run to
-$3\times10^{-7}$~m. Releases after v2412 have not been tried.
+$3\times10^{-7}$~m. The cases \code{tkbed} of
+Section~\ref{sec:bedstress} and \code{sedwave} of
+Section~\ref{sec:skinwave} do the same ($10^{-10}$ and the last digit
+written, $4\times10^{-11}$~m and $3\times10^{-7}$~m). Releases after
+v2412 have not been tried.
 
 With the OpenFOAM environment loaded (its \code{etc/bashrc}),
 \code{./Allwmake} builds
@@ -107,6 +111,7 @@ gauges                        // -> postProcessing/gauges/<t0>/eta.dat
 }
 gaugeVelocity    no;          // yes: U.dat, velocity of the gauge columns
 gaugeBedStress   no;          // yes: tauBed.dat, their bed shear stress
+                              // (with sediment also tauSkin.dat)
 
 forcingZones
 {
@@ -318,8 +323,9 @@ the validation cases and make the figures of this report:
   \item \code{breaking\_edge.py}, \code{tk\_bed.py}, \code{tk\_roller.py},
         \code{onset\_layers.py}, \code{crest\_front.py},
         \code{okayasu1992.py}, \code{tk\_kflux.py},
-        \code{kflux\_beaches.py}, \code{bed\_stress.py}: the surf zone of
-        Sections~\ref{sec:edge} to~\ref{sec:bedstress};
+        \code{kflux\_beaches.py}, \code{bed\_stress.py},
+        \code{sand\_waves.py}: the surf zone of
+        Sections~\ref{sec:edge} to~\ref{sec:skinwave};
   \item \code{irregular\_loss.py}, \code{directional.py},
         \code{second\_order.py}, \code{timeseries\_input.py}: waves on the
         way, short-crested waves, second-order generation and measured

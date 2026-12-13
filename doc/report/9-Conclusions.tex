@@ -295,7 +295,14 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         where it was late already. The sediment module takes its own skin
         friction from the log law at the centre of the bottom cell, which
         under these waves is 0.35 to 0.52 of the wave skin friction with
-        five layers (Section~\ref{sec:bedstress}).
+        five layers (Section~\ref{sec:bedstress}). An option now takes the
+        log law at the edge of the wave boundary layer, the level where it
+        has the wave friction factor, for the velocity there. On the same
+        beach it gave 2.8 to 3.5 times the crest Shields number of the
+        default with five layers, the same values with ten layers within
+        3\% away from the breaking point, and the log law in a steady
+        current. The suspended load under waves stayed unresolved: ten
+        layers carried half the load of five (Section~\ref{sec:skinwave}).
   \item \textbf{Two OpenFOAM versions.} The code builds from the same
         sources with v1912 and v2412. With v2412 the regression suite gives
         the records of v1912 to the last digit written, the restarts the
@@ -476,11 +483,18 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         with a Brier skill of 0.86 to 0.90 on sloping land, but only
         with the pick-up damped at high Shields numbers and placed at
         the bed, and the scour behind the dune was 0.5 to 0.7 of the
-        measured one. The skin friction of the sediment is the log law of
-        a current at the centre of the bottom cell, which under waves
-        gives 0.35 to 0.5 of the wave skin friction on cells of 2 to 4 cm,
-        and no case with sediment under waves has been run
-        (Section~\ref{sec:bedstress}).
+        measured one. The default skin friction of the sediment is the
+        log law of a current at the centre of the bottom cell, which under
+        waves gives 0.3 to 0.5 of the wave skin friction on cells of 2 to
+        4 cm (Section~\ref{sec:bedstress}). The option for waves was
+        checked against its limits and not against measured transport, has
+        no phase lead, no effect of the acceleration and one wave period
+        given by the user, and overstates the peaks of weak waves on a
+        strong current. Under waves the suspended load is not resolved on
+        layers of centimetres with either option, since the profile
+        between the pick-up level and the centre of the bottom cell is at
+        its bound and the load follows the height of that cell. No beach
+        profile has been run (Section~\ref{sec:skinwave}).
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
         (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach,
         the late motion of the slide, breaking and the vertical
@@ -525,10 +539,13 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         needs and a way to keep \code{nhCrankNicolson} from overshooting
         where a bore runs over dry land.
   \item Sediment. The depression downstream of the trenches of van Rijn
-        and the adjustment of the pick-up flume, a skin friction for waves
-        (a wave friction factor in place of the log law at the centre of a
-        thick bottom cell), then a dam break over a
-        mobile bed, a beach profile under waves, graded sediment and a
+        and the adjustment of the pick-up flume. Under waves, the mixing
+        between the bed and the centre of a thick bottom cell, without
+        which the suspended load follows the height of that cell
+        (Section~\ref{sec:skinwave}), then the skin friction of that
+        section and the mixing against measured transport under waves,
+        with a phase lead and the roughness of a mobile bed, and a beach
+        profile. A dam break over a mobile bed, graded sediment and a
         slope effect on the threshold. For the dune of
         Section~\ref{sec:current-sediment}, the scour at the lee foot, the
         measured concentrations, a sheet-flow layer and the thin fast flows

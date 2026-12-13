@@ -1,3 +1,39 @@
+// Time averages of further scalar fields (createFields.H), e.g.
+// averaging { fields (k nut); }: <name>Mean. Set up here, after the fields
+// of the sediment, so that its concentration C and its Shields number
+// shields can be averaged too
+const wordList avgScalarNames
+(
+    avgDictPtr
+  ? avgDictPtr->getOrDefault<wordList>("fields", wordList())
+  : wordList()
+);
+PtrList<volScalarField> avgScalarMeans(avgScalarNames.size());
+
+forAll(avgScalarNames, i)
+{
+    const volScalarField& f =
+        mesh.lookupObject<volScalarField>(avgScalarNames[i]);
+
+    avgScalarMeans.set
+    (
+        i,
+        new volScalarField
+        (
+            IOobject
+            (
+                avgScalarNames[i] + "Mean",
+                runTime.timeName(),
+                mesh,
+                IOobject::READ_IF_PRESENT,
+                IOobject::AUTO_WRITE
+            ),
+            mesh,
+            dimensionedScalar(f.dimensions(), Zero)
+        )
+    );
+}
+
 // Wave gauges: free-surface elevation of the column nearest to each point,
 // written every time step to postProcessing/gauges/<startTime>/eta.dat
 //
@@ -153,6 +189,39 @@ if (gaugeBedStress && gaugePoints.size() && Pstream::master())
     {
         const word& n = gaugeNames[gaugei];
         os  << tab << n << "_taux" << tab << n << "_tauy";
+    }
+    os  << endl;
+}
+
+// With sediment, gaugeBedStress also writes the skin friction that the
+// sediment takes (sediment.H): its stress over the density [m2/s2], along
+// the velocity that the skinFriction option takes it from, and the velocity
+// of the bottom cell, to postProcessing/gauges/<startTime>/tauSkin.dat
+autoPtr<OFstream> gaugeSkinFilePtr;
+
+if (gaugeBedStress && sedimentOn && gaugePoints.size() && Pstream::master())
+{
+    const fileName caseDir
+    (
+        Pstream::parRun() ? runTime.path()/".." : runTime.path()
+    );
+    gaugeSkinFilePtr.reset
+    (
+        new OFstream
+        (
+            caseDir/"postProcessing"/"gauges"/runTime.timeName()/"tauSkin.dat"
+        )
+    );
+    OFstream& os = gaugeSkinFilePtr();
+    os.precision(10);
+    os  << "# Skin friction of the sediment over the density [m2/s2] at the"
+        << " gauge columns (taux tauy), and the velocity of the bottom cell"
+        << " [m/s] (ux uy)" << nl << "# Time";
+    forAll(gaugeNames, gaugei)
+    {
+        const word& n = gaugeNames[gaugei];
+        os  << tab << n << "_taux" << tab << n << "_tauy"
+            << tab << n << "_ux" << tab << n << "_uy";
     }
     os  << endl;
 }

@@ -20,7 +20,10 @@
 //         // criticalShields  0.05;   default: Soulsby & Whitehouse (1997)
 //         // ks          5e-4;        skin roughness, default 2.5 d50
 //         // skinFriction depthAveraged;  van Rijn's u*' (default bottomCell),
-//         //                  or efficiency (local stress, totalRoughness)
+//         //                  or efficiency (local stress, totalRoughness),
+//         //                  or wave (the log law at the edge of the wave
+//         //                  boundary layer; wavePeriod, waveAveraging 5,
+//         //                  waveFrictionMax 0.3)
 //         suspended   yes;
 //         pickup      vanRijn;     // vanRijn (pick-up function, 1984,
 //                                  // at pickupHeight) | reference (the
@@ -101,6 +104,60 @@ const word sedSkinName
 );
 const bool sedSkinDepthAveraged(sedSkinName == "depthAveraged");
 const bool sedSkinEfficiency(sedSkinName == "efficiency");
+
+// Skin friction under waves (wave). Under waves the boundary layer is
+// millimetres thick, and the log law at the centre z1 of a bottom cell of
+// centimetres has a third to a half of the skin friction. The option takes
+// the log law at the edge of the wave boundary layer instead, the level
+// z_d where it has the wave friction factor f_w,
+//     2 [kappa/ln(30 z_d/ks)]^2 = f_w,   L_d = kappa sqrt(2/f_w),
+// or at the cell centre where that is lower (L_d = min(L_1, L_d),
+// L_1 = ln(30 z1/ks)), for the velocity at that level. The mean <u_b> of
+// the velocity u_b of the bottom cell is brought down to it by the log law
+// and the rest of u_b is kept, as in the flow above a wave boundary layer:
+//     u_d = <u_b> L_d/L_1 + (u_b - <u_b>),   u*^2 = (kappa/L_d)^2 |u_d|^2,
+// with the stress and the bedload along u_d. Without waves (u_b = <u_b>)
+// this is the log law at the cell centre of bottomCell, without a mean it
+// is f_w |u_b|^2/2, and a cell thinner than the boundary layer keeps the
+// log law at its centre. f_w is the wave friction factor of Soulsby (1997)
+// and Soulsby & Clarke (2005): the larger of the rough one
+// 1.39 (A/z0)^-0.52 (z0 = ks/30) and the smooth one, 2 Re^-0.5 for
+// Re = U_w A/nu up to 1.5e5 and 0.0521 Re^-0.187 above, at most
+// waveFrictionMax, with A = U_w T/2 pi and T = wavePeriod. The mean <u_b>
+// and the amplitude U_w = sqrt(2) times the rms of u_b - <u_b> are running
+// values of each column over waveAveraging periods (from the start the mean
+// over the time run so far), kept for restarts in the fields uBedMean and
+// uBedVar and in sedWaveTime of the state. U_w is not taken below half of
+// |u_b - <u_b>|, which a sinusoid never reaches, so that the first waves
+// over still water do not meet the friction factor of a vanishing
+// amplitude.
+const bool sedSkinWave(sedSkinName == "wave");
+const scalar sedWavePeriod(sedDict.getOrDefault<scalar>("wavePeriod", 0));
+const scalar sedWaveAveraging
+(
+    sedDict.getOrDefault<scalar>("waveAveraging", 5)
+);
+const scalar sedWaveFwMax
+(
+    sedDict.getOrDefault<scalar>("waveFrictionMax", 0.3)
+);
+scalar sedWaveTime = nhState.getOrDefault<scalar>("sedWaveTime", 0);
+
+// Wave friction factor for the amplitude Uw of the near-bed velocity
+auto sedWaveFw = [&](const scalar Uw)
+{
+    if (Uw <= SMALL)
+    {
+        return scalar(0);
+    }
+    const scalar A = Uw*sedWavePeriod/constant::mathematical::twoPi;
+    const scalar Re = Uw*A/sedNu;
+    const scalar fRough = 1.39*Foam::pow(30*A/sedKs, -0.52);
+    const scalar fSmooth =
+        Re <= 1.5e5 ? 2/Foam::sqrt(Re) : 0.0521*Foam::pow(Re, -0.187);
+
+    return min(max(fRough, fSmooth), sedWaveFwMax);
+};
 
 // Mixing coefficient of the sediment, eps_s = beta phi eps_f, from the
 // turbulent part eps_f of the mixing (nu_t/Sc_t and the channel mixing).
@@ -265,12 +322,19 @@ if (sedimentOn)
     if
     (
         sedSkinName != "bottomCell" && sedSkinName != "depthAveraged"
-     && sedSkinName != "efficiency"
+     && sedSkinName != "efficiency" && sedSkinName != "wave"
     )
     {
         FatalIOErrorInFunction(sedDict)
             << "skinFriction " << sedSkinName << " unknown; use bottomCell,"
-            << " depthAveraged or efficiency" << exit(FatalIOError);
+            << " depthAveraged, efficiency or wave" << exit(FatalIOError);
+    }
+    if (sedSkinWave && (sedWavePeriod <= 0 || sedWaveAveraging <= 0))
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "skinFriction wave needs wavePeriod [s] (the period of the"
+            << " waves, the peak period of irregular ones) and a positive"
+            << " waveAveraging" << exit(FatalIOError);
     }
     if (sedMixDampingName != "none" && sedMixDampingName != "vanRijn")
     {
@@ -312,8 +376,14 @@ if (sedimentOn)
         << (sedBetaVanRijn ? word("vanRijn") : Foam::name(sedBetaConst))
         << ", damping " << sedMixDampingName << ", settling flux "
         << sedSettlingFlux << nl << "    skin friction " << sedSkinName
-        << ", deviation of the skin stress " << sedSigmaTau << " Pa" << nl
-        << endl;
+        << ", deviation of the skin stress " << sedSigmaTau << " Pa" << nl;
+    if (sedSkinWave)
+    {
+        Info<< "    wave friction factor with the period " << sedWavePeriod
+            << " s, running values over " << sedWaveAveraging
+            << " periods, at most " << sedWaveFwMax << nl;
+    }
+    Info<< endl;
 }
 
 // Concentration (0/C is optional: zero with zero-gradient boundaries)
@@ -388,6 +458,42 @@ volScalarField shieldsNumber
     ),
     mesh,
     dimensionedScalar(dimless, Zero),
+    zeroGradientFvPatchScalarField::typeName
+);
+
+// Running mean and variance of the velocity of the bottom cells, for the
+// skin friction under waves (skinFriction wave) and its restarts
+volVectorField uBedMean
+(
+    IOobject
+    (
+        "uBedMean",
+        runTime.timeName(),
+        mesh,
+        IOobject::READ_IF_PRESENT,
+        (sedimentOn && sedSkinWave)
+      ? IOobject::AUTO_WRITE
+      : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedVector(dimVelocity, Zero),
+    zeroGradientFvPatchVectorField::typeName
+);
+
+volScalarField uBedVar
+(
+    IOobject
+    (
+        "uBedVar",
+        runTime.timeName(),
+        mesh,
+        IOobject::READ_IF_PRESENT,
+        (sedimentOn && sedSkinWave)
+      ? IOobject::AUTO_WRITE
+      : IOobject::NO_WRITE
+    ),
+    mesh,
+    dimensionedScalar(sqr(dimVelocity), Zero),
     zeroGradientFvPatchScalarField::typeName
 );
 

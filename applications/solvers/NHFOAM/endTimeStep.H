@@ -117,6 +117,10 @@
 
         nhState.set("nEtaLevels", nEtaLevels);
         nhState.set("avgTime", avgTime);
+        if (sedimentOn && sedSkinWave)
+        {
+            nhState.set("sedWaveTime", sedWaveTime);
+        }
         nhState.instance() = runTime.timeName();
         nhState.regIOobject::write();
     }

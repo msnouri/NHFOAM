@@ -3326,7 +3326,8 @@ the smooth bed is 0.004 to 0.008 here and that of sand of 0.2 mm 0.0064 to
 0.85 of the laminar stress under the steep fronts of the surf zone. The
 sediment module needs its own skin friction corrected for waves (a wave
 friction factor, or the log law at the thickness of the boundary layer)
-before a beach profile is run on these layers, which was not done here. No
+before a beach profile is run on these layers, which was not done here
+(Section~\ref{sec:skinwave} does it). No
 sediment run was made, the reference for sand is a formula and not a
 resolved boundary layer, and the stress under the broken waves was
 compared with the laminar one only. On the beach of \citet{hansen1979} the
@@ -3339,6 +3340,296 @@ serial run, and a check of the suite compares the record with the
 velocity of the bottom layer ($C_d |u| u$ on a slip bed to
 $4\times10^{-10}$, $\nu u/z_1$ on a no-slip bed without a turbulence model
 to 0.2\%).
+
+\subsection{The skin friction of the sediment under waves}
+\label{sec:skinwave}
+
+Section~\ref{sec:bedstress} ended with the skin friction of the sediment
+module. The log law at the centre of a bottom cell of 2 to 4 cm has 0.35
+to 0.5 of the skin friction of the boundary layer of the waves, which is
+millimetres thick. This section adds an option that takes the log law
+where that boundary layer ends (\code{skinFriction wave}), checks it
+against the answers it must give and against a steady current, and shows
+what it changes over sand of 0.2 mm on the beach of \citet{ting1994}. No
+measured sediment transport was compared.
+
+\paragraph{The option.} The wave friction factor $f_w$ gives the largest
+stress under a wave of velocity amplitude $U_w$ as
+$\tfrac{1}{2} \rho f_w U_w^2$. The log law has the same stress for the same
+velocity at one level $z_\delta$ above the bed,
+\begin{equation}
+  2 \left[ \frac{\kappa}{\ln(30 z_\delta/k_s)} \right]^2 = f_w , \qquad
+  L_\delta = \ln \frac{30 z_\delta}{k_s} = \kappa \sqrt{\frac{2}{f_w}} ,
+  \label{eq:skinedge}
+\end{equation}
+which the option takes as the edge of the wave boundary layer. On this
+beach it was 1.1 to 2.0 mm above the bed, where the centres of the bottom
+cells were 11 to 40 mm (five layers) and 6 to 20 mm (ten layers) above
+it. Between that edge and the centre $z_1$ of the bottom cell the
+option takes the oscillating part of the velocity as uniform and the
+mean part as the log law of a current. The velocity at the edge is
+then the velocity $\mathbf{u}_b$ of the bottom cell with its mean
+$\langle \mathbf{u}_b \rangle$ brought down by the log law, and the skin
+friction is the log law for that velocity,
+\begin{equation}
+  \mathbf{u}_\delta = \frac{L_\delta}{L_1}\,\langle \mathbf{u}_b \rangle
+  + \left( \mathbf{u}_b - \langle \mathbf{u}_b \rangle \right) , \qquad
+  u_*^2 = \left( \frac{\kappa}{L_\delta} \right)^2 |\mathbf{u}_\delta|^2 ,
+  \qquad L_1 = \ln \frac{30 z_1}{k_s} ,
+  \label{eq:skinwave}
+\end{equation}
+with the stress and the bedload along $\mathbf{u}_\delta$. Where the
+bottom cell is thinner than the boundary layer ($L_1 < L_\delta$) the log
+law at the cell centre stays ($L_\delta = L_1$). Three answers follow
+from Eq.~(\ref{eq:skinwave}). A velocity that does not change
+($\mathbf{u}_b = \langle \mathbf{u}_b \rangle$) has the log law at the
+cell centre, whatever $f_w$ is. A velocity without a mean has
+$u_*^2 = \tfrac{1}{2} f_w |\mathbf{u}_b|^2$. A mesh that resolves the
+boundary layer has the default.
+
+The wave friction factor is the one of Section~\ref{sec:bedstress}, after
+\citet{soulsby1997} and \citet{soulsby2005}: the larger of the rough
+value $1.39\,(A/z_0)^{-0.52}$, with $z_0 = k_s/30$ and $A = U_w T/2\pi$,
+and of the smooth value ($2\,Re^{-1/2}$ for $Re = U_w A/\nu$ up to
+$1.5\times10^5$, $0.0521\,Re^{-0.187}$ above), at most
+\code{waveFrictionMax} (0.3). $T$ is \code{wavePeriod}. The mean
+$\langle \mathbf{u}_b \rangle$ and the amplitude
+$U_w = \sqrt{2}\,\mathrm{rms}(\mathbf{u}_b - \langle \mathbf{u}_b \rangle)$
+are running values of each column. Each step enters them with the weight
+$\Delta t/\min(t, nT)$, which is the plain mean over the time run so far
+at the start and an exponential mean over $n$ periods later
+(\code{waveAveraging}, 5). $U_w$ is not taken below
+$\tfrac{1}{2} |\mathbf{u}_b - \langle \mathbf{u}_b \rangle|$. A sinusoid
+never reaches that bound, and it keeps the first waves over still water
+from the friction factor of a vanishing amplitude. The running values are
+kept for restarts in the fields \code{uBedMean} and \code{uBedVar} and in
+the state file. The option acts on the Shields number, so on the pick-up,
+the reference concentration and the bedload. It does not change the flow
+or the mixing.
+
+\paragraph{The record.} With \code{gaugeBedStress yes} and sediment the
+solver also writes \code{tauSkin.dat}, the skin friction of the sediment
+over the density at the gauge columns (with its direction) and the
+velocity of the bottom cell, for any \code{skinFriction}. The
+\code{averaging} block now takes the fields of the sediment too
+(\code{fields (C shields)} gives \code{CMean} and \code{shieldsMean}).
+
+\paragraph{The law against its answers.} \code{validation/sediment.py} has
+the same law in Python, step by step as the solver has it. Applied to the
+recorded velocity of the bottom cell it gave the recorded skin friction
+to $1.4\times10^{-5}$ of its largest value in the regression case, and to
+$8\times10^{-4}$ and $9\times10^{-4}$ over the 60 s of the two runs below
+with the default option, which have the same flow as the runs with the
+new one (the stations there are not at column centres, so the depth of
+the replay is not exactly that of the column). For a velocity that rises
+to 0.5 m/s in 5 s and stays, the law gave the log law to
+$3\times10^{-13}$ at the end, with $f_w$ at its bound of 0.3 by then.
+Under a sinusoid of 0.3 m/s it gave $\tfrac{1}{2} f_w U^2$ at the crest
+within 0.1\%.
+
+\paragraph{A steady current.} A flume of 10 m, 0.4 m deep, with ten
+layers carried 0.5 m/s after a ramp of 5 s over sand of 0.2 mm. The
+running values see the ramp as a wave, so the Shields number of the
+option started above that of the same run with the default (0.258) and
+returned to it as the running mean settled (Table~\ref{tab:skinsteady}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Steady current of 0.5 m/s after a ramp of 5 s: Shields number
+of the option over that of the log law at the cell centre, range over
+the bottom cells between 2 and 8 m, for the option and for its first
+version, which weighted the friction factors.}
+\label{tab:skinsteady}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccccccccc}
+\toprule
+$t$ [s] & 10 & 20 & 30 & 40 & 50 & 60 & 70 & 80 & 90 \\
+\midrule
+option & 1.58--1.73 & 1.22--1.26 & 1.11--1.12 & 1.07 & 1.04 & 1.02 & 1.01 & 1.005 & 1.002 \\
+first version & 1.69--1.82 & 1.56--1.60 & 1.58--1.61 & 1.73--1.74 & 1.84--1.85 & 1.92 & 1.97 & 2.00 & 1.70--1.74 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Eq.~(\ref{eq:skinwave}) came out of this test, which the first version of
+the option did not pass. That version weighted the friction factor
+between the log law at the cell centre and the wave friction factor by
+the share of the mean in the velocity, $f = \alpha f_c + (1-\alpha) f_w$
+with
+$\alpha = |\langle \mathbf{u}_b \rangle|/(|\langle \mathbf{u}_b \rangle| + U_w)$,
+and applied it to the velocity of the bottom cell. \Citet{vandera2013}
+weigh the friction factor of their transport formula in this way,
+between the friction factor of the current at a level $\delta$ (0.20 m
+in their calibration, above the wave boundary layer) and the wave
+friction factor. The
+wave friction factor grows as the amplitude falls, up to its bound, so
+the wave part $(1-\alpha) f_w$ does not leave with the waves. With 1.4
+cm/s of the ramp left in the running amplitude at 80 s it was still as
+large as $f_c$, and the Shields number came within 4\% of the log law at
+150 s and within 1\% at 180 s. For a current of 0.5 m/s with waves of
+2 s and a tenth of its velocity that weighting has $1.87\,f_c$ at a cell
+centre 2 cm above the bed, and $2.0\,f_c$ with waves of 3\%. In
+Eq.~(\ref{eq:skinwave}) the wave friction factor acts on the part
+of the velocity that departs from the mean alone. It has the mean stress
+within 5\% of the stress of the current for waves of up to a tenth of the
+current, and the log law itself once the velocity is steady. Its largest
+stress for waves of a tenth of the current is 1.76 times the stress of
+the current, where the quadratic law at the cell centre has 1.21. The
+boundary layer of weak waves on a strong current is thickened by the
+turbulence of the current, which the wave friction factor does not know,
+so the option overstates the peaks there and the default suits such a
+flow better. \code{sand\_waves.py trial} prints these numbers and replays
+the first version, whose law it keeps in Python, on the records of the
+runs below (it gave the skin friction of the runs made with that version
+to $4\times10^{-4}$).
+
+\paragraph{On the beach of Ting \& Kirby.} Four runs of 60 s on the
+measured bed had the set of Section~\ref{sec:kflux} on the slip bed with
+$C_d = 0.006$ (the bed that Section~\ref{sec:bedstress} recommends), five
+or ten layers, and the default or the new option, over sand of 0.2 mm
+that does not change the bed ($k_s = 2.5\,d_{50}$, the pick-up function
+of van Rijn two grains above the bed, his bedload). The sediment does
+not act on the flow, so the two options had the same velocities.
+Breaking started at 6.1 to 6.2 m. Table~\ref{tab:skinbeach} and
+Fig.~\ref{fig:skinwave} have the last ten waves.
+
+\begin{table}[!htbp]
+\centering
+\caption{Sand of 0.2 mm on the beach of \citet{ting1994} with the log law
+at the cell centre and with the option, five and ten layers (5, 10):
+Shields number $\theta$ at the crest and at the trough and mean bedload
+$q_b$ in $10^{-6}$ m$^2$/s (onshore positive) over the last ten waves.
+$U_w = \sqrt{2}\,$rms and $\langle u_b \rangle$: amplitude and mean of
+the velocity of the bottom cell of five layers in cm/s.}
+\label{tab:skinbeach}
+\scriptsize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{ccc cccc cccc cccc}
+\toprule
+ & & & \multicolumn{4}{c}{$\theta$ at the crest} & \multicolumn{4}{c}{$\theta$ at the trough} & \multicolumn{4}{c}{$q_b$} \\
+\cmidrule(lr){4-7} \cmidrule(lr){8-11} \cmidrule(lr){12-15}
+ & & & \multicolumn{2}{c}{log law} & \multicolumn{2}{c}{option} & \multicolumn{2}{c}{log law} & \multicolumn{2}{c}{option} & \multicolumn{2}{c}{log law} & \multicolumn{2}{c}{option} \\
+$x$ [m] & $U_w$ & $\langle u_b \rangle$ & 5 & 10 & 5 & 10 & 5 & 10 & 5 & 10 & 5 & 10 & 5 & 10 \\
+\midrule
+$-2.0$ & 25.0 & $-1.4$ & 0.066 & 0.081 & 0.223 & 0.224 & 0.041 & 0.048 & 0.114 & 0.113 & 0.004 & 0.015 & 0.57 & 0.59 \\
+2.0 & 29.4 & $-1.9$ & 0.108 & 0.134 & 0.322 & 0.325 & 0.055 & 0.065 & 0.132 & 0.130 & 0.055 & 0.126 & 1.47 & 1.54 \\
+4.0 & 29.4 & $-2.9$ & 0.139 & 0.176 & 0.413 & 0.421 & 0.048 & 0.057 & 0.104 & 0.106 & 0.125 & 0.273 & 2.53 & 2.69 \\
+5.0 & 31.6 & $-4.2$ & 0.176 & 0.219 & 0.498 & 0.504 & 0.065 & 0.074 & 0.131 & 0.126 & 0.237 & 0.456 & 3.54 & 3.66 \\
+5.945 & 28.4 & $-6.5$ & 0.162 & 0.201 & 0.520 & 0.496 & 0.069 & 0.075 & 0.122 & 0.123 & 0.148 & 0.296 & 3.32 & 2.94 \\
+6.2 & 29.4 & $-13.4$ & 0.168 & 0.180 & 0.549 & 0.492 & 0.123 & 0.152 & 0.206 & 0.225 & $-0.041$ & $-0.252$ & 1.77 & 0.48 \\
+6.4 & 31.9 & $-11.6$ & 0.251 & 0.314 & 0.734 & 0.735 & 0.117 & 0.153 & 0.195 & 0.218 & 0.224 & 0.203 & 4.29 & 3.42 \\
+6.665 & 32.9 & $-9.7$ & 0.255 & 0.311 & 0.711 & 0.715 & 0.109 & 0.138 & 0.182 & 0.195 & 0.301 & 0.372 & 4.47 & 3.97 \\
+7.275 & 31.0 & $-11.3$ & 0.140 & 0.187 & 0.419 & 0.431 & 0.132 & 0.149 & 0.218 & 0.213 & $-0.172$ & $-0.180$ & 0.61 & 0.75 \\
+7.885 & 26.8 & $-12.6$ & 0.076 & 0.102 & 0.260 & 0.263 & 0.142 & 0.164 & 0.239 & 0.236 & $-0.289$ & $-0.456$ & $-0.94$ & $-0.92$ \\
+8.495 & 24.0 & $-10.6$ & 0.059 & 0.081 & 0.207 & 0.212 & 0.131 & 0.150 & 0.229 & 0.223 & $-0.163$ & $-0.267$ & $-0.73$ & $-0.68$ \\
+9.11 & 21.8 & $-8.9$ & 0.048 & 0.065 & 0.166 & 0.170 & 0.120 & 0.139 & 0.218 & 0.213 & $-0.099$ & $-0.180$ & $-0.61$ & $-0.58$ \\
+9.725 & 19.3 & $-7.2$ & 0.042 & 0.057 & 0.148 & 0.149 & 0.096 & 0.114 & 0.180 & 0.177 & $-0.033$ & $-0.073$ & $-0.28$ & $-0.28$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{sand_waves_skin.pdf}
+\caption{Sand of 0.2 mm on the beach of \citet{ting1994} with the log law
+at the cell centre and with the log law at the edge of the wave boundary
+layer, five and ten layers. (a, b) Shields number with the sign of the
+stress over the wave at 4 m and at 7.885 m. (c) Its value at the crest.
+(d) The crest skin friction over $\tfrac{1}{2} f_w u_c^2$, with $u_c$ the
+crest velocity of the bottom cell. (e) Mean bedload. (f) Mean suspended
+load.}
+\label{fig:skinwave}
+\end{figure}
+
+With the log law the skin friction at the crest was 0.31 to 0.42 of
+$\tfrac{1}{2} f_w u_c^2$ on five layers and 0.37 to 0.51 on ten ($u_c$ is
+the crest velocity of the bottom cell and $f_w$ belongs to $U_w$), about
+what Section~\ref{sec:bedstress} estimated, and ten layers had 1.07 to
+1.37 times the crest value of five. With the option the crest value was
+2.8 to 3.5 times that of the log law on five layers and 2.3 to 2.8 times
+on ten, and the trough value 1.65 to 2.8 and 1.4 to 2.4 times. Five and
+ten layers agreed within 3\% at the crest at 14 of the 16 stations. The
+other two are the stations around the breaking point (5 and 10\% at
+5.945 and 6.2 m), where the velocities of the two meshes differ.
+
+The crest value was 1.05 to 1.25 times $\tfrac{1}{2} f_w u_c^2$ up to
+7.3 m and 1.32 to 1.38 times from 7.9 m (1.03 to 1.26 with ten layers),
+and the trough value 0.75 to 0.94 of $\tfrac{1}{2} f_w u_t^2$ (0.81 to
+0.96). The mean velocity of the bottom cell was offshore (the undertow,
+1.4 to 13 cm/s), and the log law left 0.57 to 0.68 of it at the edge of
+the boundary layer (0.63 to 0.75 with ten layers). The crest velocity was
+therefore higher at the edge than in the cell and the trough velocity
+lower.
+
+The mean bedload goes with the power 2.1 of the excess Shields number.
+On five layers the option had 15 to 160 times the bedload of the log law
+before breaking and 3 to 9 times from 7.9 m. It was onshore up to 7.3 m
+and offshore from 7.9 m. The direction around the breaking point hangs on
+how the undertow enters the skin friction. The first version had the
+mean bedload offshore at 6.2 and 7.275 m ($-0.55$ and
+$-0.99\times10^{-6}$ m$^2$/s) where Eq.~(\ref{eq:skinwave}) has it onshore
+(1.77 and 0.61), and $-1.71\times10^{-6}$ m$^2$/s at 7.885 m where it
+has $-0.94$.
+
+\paragraph{The suspended load.} The suspended load is not resolved on
+these layers, with either option. On five layers the option had 4 to 16
+times the mean suspended load of the log law from 2 m shoreward (and 35
+to 72 times seaward of that, where the log law barely exceeds the
+threshold of motion), but ten layers had half the load of five (0.41 to
+0.51 of it) with the same Shields numbers
+(Fig.~\ref{fig:skinwave}f). The bottom cell held 56 to 96\% of the load,
+and its mean concentration was the same on the two meshes within 5\% at
+15 of the 16 stations and within 10\% at the other.
+The exchange with the bed takes the concentration at the pick-up level
+as $R$ times that of the cell centre, with the equilibrium profile of
+the mixing of the bottom cell (Section~\ref{sec:current-sediment}), and
+$R$ was at its upper bound of 1000, since the bottom cell of the slip bed
+has little turbulence (a mean $\nu_t$ of 0.2 to 160\,$\nu$ on five
+layers). In all four runs the mean pick-up was 890 to 1200 times the
+settling velocity times the mean concentration of the bottom cell at 15
+of the 16 stations. The concentration of the bottom cell then follows the
+pick-up alone, and the load follows the height of the cell. The loads
+were small as well (0.03 to $0.36\times10^{-6}$ m on five layers with the
+option). The module needs the mixing between the bed and the centre of a
+thick bottom cell under waves before the suspended load of a beach means
+anything.
+
+\paragraph{The start of a run.} The first bores over still water are
+stronger than the later ones, so the log law had 1.0 to 1.8 times its
+later crest or trough value up to 7.3 m during the run and 1.5 to 3.4
+times from 7.9 m. The option had 1.1 to 1.5 and 2.3 to 4.2 times.
+Without the bound on $U_w$ it would have had 1.4 to 3.4 and 6.3 to 14
+times, since the running amplitude lags the first waves. The bound
+changed the crest value of the last ten waves by less than 1\%.
+
+\paragraph{What this settles, and what it does not.} With
+\code{skinFriction wave} the skin friction of the sediment under waves no
+longer hangs on the height of the bottom cell (3\% between five and ten
+layers away from the breaking point, where the log law has 22 to 37\%),
+it has the wave friction factor where the mean flow is weak, and a
+steady flow keeps the log law. It was checked against its own law and
+limits and not against measured transport or a resolved boundary layer,
+and no beach profile was run. The stress has no lead over the velocity
+(the stress of a laminar boundary layer leads by 45$^\circ$), no effect
+of the acceleration and no roughness of ripples or of a sheet-flow
+layer. \code{wavePeriod} is one value that the user gives (the peak
+period for irregular waves). The mean velocity is brought down with the
+grain roughness and not with the larger roughness that a current feels
+above a wave boundary layer. Weak waves on a strong current get peaks
+that are too high, and the start of a mean flow is seen as a wave for
+some averaging periods. The friction of the flow ($C_d$ of the slip bed)
+stays a separate constant. The suspended load under waves needs the
+near-bed mixing first. \code{validation/sand\_waves.py} builds the runs,
+prints the tables and draws the figure. The regression case
+\code{sedwave} (six periods on the beach of \citet{ting1994} with five
+layers, sand and the option) keeps the record of the skin friction at
+three gauges. Its restart gave the continuous run (0 at the gauges,
+$4\times10^{-11}$ m in the field, $5\times10^{-17}$ m$^2$/s$^2$ in the
+skin friction and $4\times10^{-12}$ in the concentration), its parallel
+run the serial one ($2.4\times10^{-7}$ m and $1.2\times10^{-9}$
+m$^2$/s$^2$ in the skin friction), and a check of the suite replays the
+law on the record and tests its two limits.
 
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
@@ -4905,7 +5196,9 @@ with no flux through the free surface, a pick-up $E$ into the bottom
 cells and the deposition $w_s C_b$ out of them. The pick-up is the
 function of \citet{vanrijn1984}, the upward flux $w_s c_a$ of his
 reference concentration, or a cohesive erosion law, with the skin friction
-from the log law at the bottom cell or from the depth-averaged velocity.
+from the log law at the bottom cell, from the depth-averaged velocity or,
+under waves, from the log law at the edge of the wave boundary layer
+(Section~\ref{sec:skinwave}).
 The sediment mixes with $\beta\phi$ times the turbulent mixing, with
 $\beta = 1 + 2(w_s/u_*)^2$ \citep{vanrijn1984b} by default or a constant,
 and $\phi$ the optional damping by the suspension. The bedload $\mathbf{q}_b$ follows \citet{mpm1948},
@@ -5081,8 +5374,8 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-three short
-cases in about four minutes on one core (standing and solitary waves, the
+\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-four short
+cases in about 12 minutes with its checks (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
@@ -5093,20 +5386,24 @@ blended scheme and the time scheme \code{nhCrankNicolson}, with the
 $k$--$\omega$ model, the flux of $k$ and the surface without stress of
 Section~\ref{sec:kflux}, with the $k$--$\omega$ model on a no-slip bed
 with the quadratic friction and the record of the bed shear stress of
-Section~\ref{sec:bedstress}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
+Section~\ref{sec:bedstress}, with sand and the skin friction of the wave
+boundary layer of Section~\ref{sec:skinwave}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and
 restarted at half time reproduce the serial, continuous runs, to
-$5\times10^{-7}$ m and, at the gauges, $10^{-11}$ m, and that the recorded
-bed shear stress is the one of the recorded velocity of the bottom layer. The parallel check runs with Open MPI
+$5\times10^{-7}$ m and, at the gauges, $10^{-11}$ m, that the recorded
+bed shear stress is the one of the recorded velocity of the bottom layer,
+and that the recorded skin friction of the sediment under waves is the
+one of its law. The parallel check runs with Open MPI
 or MPICH. With OpenFOAM v2412 the 31 cases gave the stored records of v1912
 to the last digit written (one value of the turbulence of the pores,
 $\nu_t$, differed by $3\times10^{-8}$~m$^2$/s), the seven restarts
 reproduced the continuous runs to $4\times10^{-11}$~m and the seven
 parallel runs, with MPICH, the serial runs to $5\times10^{-7}$~m
 (Appendix~\ref{app:usage}); \code{tkk} and \code{tkbed}, added later,
-gave the records of v1912 to $10^{-10}$ with v2412.
+gave the records of v1912 to $10^{-10}$ with v2412, and \code{sedwave}
+to the last digit written.
 
 \paragraph{Parallel speed-up.} On an otherwise idle machine with two cores
 and the \code{structured} decomposition, Ting \& Kirby's beach with

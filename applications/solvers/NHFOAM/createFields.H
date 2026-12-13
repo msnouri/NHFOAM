@@ -2354,39 +2354,8 @@ if (avgDictPtr)
         << endl;
 }
 
-// Time averages of further scalar fields, e.g. averaging { fields (k nut); }:
-// <name>Mean
-const wordList avgScalarNames
-(
-    avgDictPtr
-  ? avgDictPtr->getOrDefault<wordList>("fields", wordList())
-  : wordList()
-);
-PtrList<volScalarField> avgScalarMeans(avgScalarNames.size());
-
-forAll(avgScalarNames, i)
-{
-    const volScalarField& f =
-        mesh.lookupObject<volScalarField>(avgScalarNames[i]);
-
-    avgScalarMeans.set
-    (
-        i,
-        new volScalarField
-        (
-            IOobject
-            (
-                avgScalarNames[i] + "Mean",
-                runTime.timeName(),
-                mesh,
-                IOobject::READ_IF_PRESENT,
-                IOobject::AUTO_WRITE
-            ),
-            mesh,
-            dimensionedScalar(f.dimensions(), Zero)
-        )
-    );
-}
+// (the time averages of further scalar fields are set up in createGauges.H,
+// after the fields of the sediment)
 
 // Shoreline record (wetting and drying): time, wet columns, highest wet
 // bed, highest free surface over ground above the still-water level

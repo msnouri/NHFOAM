@@ -9,22 +9,29 @@ usage: regression.py [--update] [--np N] [--keep] <workDir> [case ...]
 
 Each case writes a fingerprint: for up to 8 gauges the elevation at the end
 and its maximum and minimum over the run (and the same of the bed shear
-stress where a case records it), the shoreline (wetting and drying
+stress and of the skin friction of the sediment where a case records
+them), the shoreline (wetting and drying
 runs), the water volume change of closed runs, and the mean, spread and
 range of the scalar fields S, C, bedChange, k and nut where a case writes
 them.  A case passes when every
 number is within its absolute tolerance of the reference.  On one machine
 the runs repeat to round-off; the tolerances allow for other compilers and
 platforms, and are wide for the breaking cases, where the on/off breaking
-flags turn a perturbation of 1e-10 into millimetres within seconds.  Three checks need
+flags turn a perturbation of 1e-10 into millimetres within seconds.  Four checks need
 no reference: the parallel run (decomposePar, mpirun) and the restart (run
 to half time, restart from the written fields) must reproduce the serial,
-continuous run to round-off, and the recorded bed shear stress must be the
+continuous run to round-off, the recorded bed shear stress must be the
 one of the recorded velocity of the bottom layer (a slip bed with the
-quadratic friction, and a no-slip bed without a turbulence model).  The
+quadratic friction, and a no-slip bed without a turbulence model), and the
+recorded skin friction of the sediment under waves (skinFriction wave)
+must be the one of its law applied to the recorded velocity of the bottom
+cell, a law that must give the log law for a steady velocity and the wave
+friction factor under a sinusoid.  The
 OpenFOAM environment must be sourced and
 NHFOAM built; gmsh is needed for the unstructured case (skipped without it).
-Run time: about 3 minutes on one core.
+Run time: about 12 minutes with the checks (7 for the cases).  The copies
+of the restart and parallel checks are removed as each has passed, so the
+suite needs the room of the cases and of one copy (--keep keeps them).
 """
 import json, os, re, shutil, subprocess, sys, time
 import numpy as np
@@ -35,6 +42,7 @@ import make_case as mc
 import wetdry
 
 REF = os.path.join(HERE, "regression_ref.json")
+SEDWAVE_X = [1.975, 5.975, 7.975]       # gauges of sedwave, at column centres
 
 
 # ------------------------------------------------------------------ cases
@@ -152,6 +160,16 @@ def c_tkbed(case):
                      alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=0.006,
                      rans=dict(model="kOmegaLF"), gauges=[2.0, 6.0, 8.0],
                      records=True)
+
+
+def c_sedwave(case):
+    # sand under the waves with the skin friction of the wave boundary layer
+    # (skinFriction wave), its record at three gauges (README 6.46)
+    wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
+                     alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=0.006,
+                     gauges=SEDWAVE_X, records=True,
+                     sediment=dict(d50=2e-4, bedload="vanRijn", bedChange="no",
+                                   skinFriction="wave", wavePeriod=wetdry.TK_T))
 
 
 def c_veg(case):
@@ -279,6 +297,7 @@ CASES = {
     "tkn": (c_tkn, 5e-3),
     "tkk": (c_tkk, 5e-3),
     "tkbed": (c_tkbed, 5e-3),
+    "sedwave": (c_sedwave, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "canopy": (c_canopy, 1e-6),
@@ -344,14 +363,16 @@ def fingerprint(case):
             out[f"g{i}_end"] = float(e[-1])
             out[f"g{i}_max"] = float(e.max())
             out[f"g{i}_min"] = float(e.min())
-    tf = os.path.join(os.path.dirname(gf), "tauBed.dat")
-    if os.path.exists(tf):
-        # bed shear stress at the gauges in 1e-3 m2/s2
-        s = 1e3 * np.loadtxt(tf, comments="#", ndmin=2)[:, 1::2]
-        for i in range(min(s.shape[1], 8)):
-            out[f"tau{i}_end"] = float(s[-1, i])
-            out[f"tau{i}_max"] = float(s[:, i].max())
-            out[f"tau{i}_min"] = float(s[:, i].min())
+    for name, key, step in (("tauBed.dat", "tau", 2), ("tauSkin.dat", "skin", 4)):
+        tf = os.path.join(os.path.dirname(gf), name)
+        if os.path.exists(tf):
+            # bed shear stress of the flow and skin friction of the sediment
+            # at the gauges (x components) in 1e-3 m2/s2
+            s = 1e3 * np.loadtxt(tf, comments="#", ndmin=2)[:, 1::step]
+            for i in range(min(s.shape[1], 8)):
+                out[f"{key}{i}_end"] = float(s[-1, i])
+                out[f"{key}{i}_max"] = float(s[:, i].max())
+                out[f"{key}{i}_min"] = float(s[:, i].min())
     sf = os.path.join(case, "postProcessing/wettingDrying/0/shoreline.dat")
     if os.path.exists(sf):
         s = np.loadtxt(sf, comments="#", ndmin=2)
@@ -432,15 +453,18 @@ structuredCoeffs
     diff = float(np.abs(es - ep).max())
     ok = abs(ts - tp) < 1e-9 and diff < 1e-6
     msg = f"max |eta_serial - eta_parallel| at t = {tp:g} s: {diff:.2e} m"
-    tf = os.path.join(os.path.dirname(gauge_file(base)), "tauBed.dat")
-    if os.path.exists(tf):
-        # the bed shear stress of the gauges, written by the master
-        a = np.loadtxt(tf, comments="#", ndmin=2)
-        b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case)), "tauBed.dat"),
-                       comments="#", ndmin=2)
-        dtau = float(np.abs(a[-1, 1:] - b[-1, 1:]).max()) if a.shape == b.shape else np.inf
-        ok = ok and dtau < 1e-7
-        msg += f", bed shear stress {dtau:.2e} m2/s2"
+    for name, what in (("tauBed.dat", "bed shear stress"), ("tauSkin.dat", "skin friction")):
+        tf = os.path.join(os.path.dirname(gauge_file(base)), name)
+        if os.path.exists(tf):
+            # the records of the gauges, written by the master
+            a = np.loadtxt(tf, comments="#", ndmin=2)
+            b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case)), name),
+                           comments="#", ndmin=2)
+            n = 2 if name == "tauBed.dat" else 4
+            cols = [1 + n * i + k for i in range((a.shape[1] - 1) // n) for k in (0, 1)]
+            dtau = float(np.abs(a[-1, cols] - b[-1, cols]).max()) if a.shape == b.shape else np.inf
+            ok = ok and dtau < 1e-7
+            msg += f", {what} {dtau:.2e} m2/s2"
     return ok, f"{msg} ({wall:.0f} s wall)"
 
 
@@ -475,8 +499,20 @@ def check_restart(work, base, build=None):
     tname = f"{end:g}"
     dfield = float(np.abs(internal(base, tname, "eta") - internal(case, tname, "eta")).max())
     ok = abs(ts - tr) < 1e-9 and diff < 1e-9 and dfield < 1e-9
-    return ok, (f"max |eta_continuous - eta_restart| at t = {tr:g} s: gauges {diff:.2e} m,"
-                f" field {dfield:.2e} m")
+    msg = (f"max |eta_continuous - eta_restart| at t = {tr:g} s: gauges {diff:.2e} m,"
+           f" field {dfield:.2e} m")
+    tf = os.path.join(os.path.dirname(gauge_file(base)), "tauSkin.dat")
+    if os.path.exists(tf):
+        # the skin friction of the sediment, which rests on running values
+        # kept with the fields, and the concentration that it picks up
+        a = np.loadtxt(tf, comments="#", ndmin=2)[-1, 1:]
+        b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case, starts[-1])),
+                                    "tauSkin.dat"), comments="#", ndmin=2)[-1, 1:]
+        dskin = float(np.abs(a - b).max())
+        dC = float(np.abs(internal(base, tname, "C") - internal(case, tname, "C")).max())
+        ok = ok and dskin < 1e-10 and dC < 1e-9
+        msg += f", skin friction {dskin:.2e} m2/s2, concentration {dC:.2e}"
+    return ok, msg
 
 
 def check_bed_stress(work):
@@ -517,6 +553,40 @@ def check_bed_stress(work):
             err = float(np.abs(tau[1:] - ref).max() / np.abs(ref).max())
             out.append((err < 1e-6, f"slip bed {err:.1e} of Cd |u| u"))
     return all(o for o, m in out), "largest difference: " + ", ".join(m for o, m in out)
+
+
+def check_skin_friction(base):
+    """The recorded skin friction of sedwave (skinFriction wave) against
+    the same law applied to the recorded velocity of the bottom cell
+    (sediment.wave_skin_friction): the log law at the edge of the wave
+    boundary layer for the velocity there, with the running mean and
+    amplitude of the velocity of the bottom cell.  The law itself must give
+    the log law at the cell centre for a velocity that has become steady
+    and f_w/2 u^2 at the crest of a sinusoid."""
+    import sediment
+    nz, T, ks, kap = 5, wetdry.TK_T, 2.5 * 2e-4, sediment.KAPPA
+    d = os.path.dirname(gauge_file(base))
+    e = np.loadtxt(os.path.join(d, "eta.dat"), comments="#", ndmin=2)
+    s = np.loadtxt(os.path.join(d, "tauSkin.dat"), comments="#", ndmin=2)
+    worst = 0.0
+    for j, x in enumerate(SEDWAVE_X):
+        z1 = np.maximum(wetdry.tk_depth(np.array(x), 0.0) + e[:, 1 + j], 1e-6) / (2 * nz)
+        tau = sediment.wave_skin_friction(s[:, 0], s[:, 3 + 4 * j:5 + 4 * j], z1, T, ks)
+        rec = s[:, 1 + 4 * j:3 + 4 * j]
+        worst = max(worst, float(np.abs(tau - rec).max() / np.abs(rec).max()))
+    # a current of 0.5 m/s after a ramp of 5 s, and a sinusoid of 0.3 m/s
+    z1, t = 0.02, 0.02 * np.arange(1, 20001)
+    log_law = (kap / np.log(30 * z1 / ks)) ** 2
+    tau = sediment.wave_skin_friction(t, 0.5 * np.minimum(t / 5.0, 1.0), z1, T, ks)
+    steady = abs(tau[-1, 0] / (log_law * 0.25) - 1)
+    t = 0.01 * np.arange(1, 6001)
+    tau = sediment.wave_skin_friction(t, 0.3 * np.sin(2 * np.pi * t / T), z1, T, ks)
+    fw = sediment.wave_friction_factor(0.3, T, ks)
+    wave = abs(tau[-200:, 0].max() / (0.5 * max(fw, 2 * log_law) * 0.09) - 1)
+    return (worst < 1e-4 and steady < 1e-9 and wave < 0.05,
+            f"largest difference {worst:.1e} of the largest skin friction; the law for a"
+            f" steady velocity: the log law to {steady:.0e}, for a sinusoid: f_w/2 u^2"
+            f" within {100 * wave:.1f}%")
 
 
 # ------------------------------------------------------------------ main
@@ -571,22 +641,34 @@ def main(argv):
                           ("tkb", c_tkb, " (tkb)"), ("tkr", c_tkr, " (tkr)"),
                           ("tkq", c_tkq, " (tkq)"), ("tkm", c_tkm, " (tkm)"),
                           ("tkn", c_tkn, " (tkn)"), ("tkk", c_tkk, " (tkk)"),
-                          ("tkbed", c_tkbed, " (tkbed)")):
+                          ("tkbed", c_tkbed, " (tkbed)"),
+                          ("sedwave", c_sedwave, " (sedwave)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue
-        for label, (ok, msg) in (
-            ("restart", check_restart(work, base, build)),
-            *((("parallel", check_parallel(work, base, nproc, build)),)
-              if nproc > 1 else ())):
+        # one check at a time, and its copy of the case removed once it
+        # has passed, so that the suite needs the room of one copy
+        for label, check, ext in (
+                ("restart", lambda: check_restart(work, base, build), "_rst"),
+                ("parallel", lambda: check_parallel(work, base, nproc, build), "_par")):
+            if label == "parallel" and nproc <= 1:
+                continue
+            ok, msg = check()
             print(f"{label:10s} {'PASS' if ok else 'FAIL'}  {msg}{tag}")
             if not ok:
                 failed.append(label + tag)
+            elif not keep:
+                shutil.rmtree(base + ext, ignore_errors=True)
     if "tkbed" in names:
         ok, msg = check_bed_stress(work)
         print(f"{'bed stress':10s} {'PASS' if ok else 'FAIL'}  {msg}")
         if not ok:
             failed.append("bed stress")
+    if "sedwave" in names and os.path.exists(os.path.join(work, "sedwave", "log.NHFOAM")):
+        ok, msg = check_skin_friction(os.path.join(work, "sedwave"))
+        print(f"{'skin':10s} {'PASS' if ok else 'FAIL'}  {msg}")
+        if not ok:
+            failed.append("skin friction")
     if update:
         ref.update(results)
         with open(REF, "w") as f:

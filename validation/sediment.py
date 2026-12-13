@@ -62,6 +62,59 @@ def sed_dict(**kw):
     return f"\nsediment\n{{\n{body}\n}}\n"
 
 
+def wave_friction_factor(Uw, T, ks, nu=1e-6, fmax=0.3):
+    """Wave friction factor of Soulsby (1997) and Soulsby & Clarke (2005)
+    for the amplitude Uw of the near-bed velocity and the period T: the
+    larger of the rough one 1.39 (A/z0)^-0.52 (z0 = ks/30) and the smooth
+    one (2 Re^-0.5 up to Re = Uw A/nu = 1.5e5, 0.0521 Re^-0.187 above), at
+    most fmax; 0 without waves.  As sedWaveFw of createSediment.H."""
+    if Uw <= 1e-15:
+        return 0.0
+    A = Uw * T / (2 * math.pi)
+    Re = Uw * A / nu
+    smooth = 2 / math.sqrt(Re) if Re <= 1.5e5 else 0.0521 * Re ** -0.187
+    return min(max(1.39 * (30 * A / ks) ** -0.52, smooth), fmax)
+
+
+def wave_skin_friction(t, u, z1, T, ks, nu=1e-6, periods=5.0, fmax=0.3, guard=0.5,
+                       full=False):
+    """The skin friction over the density of skinFriction wave [m2/s2; n x 2]
+    for a record u of the velocity of the bottom cell (n, or n x 2) at the
+    times t, step by step as sediment.H has it.  z1: the centre of the
+    bottom cell above the bed (a number or n values).
+
+    The running mean <u> and the amplitude U_w = sqrt(2) rms(u - <u>) weigh
+    each step with dt/min(time so far, periods T), and U_w is not below
+    guard |u - <u>|.  The log law is taken at the edge of the wave
+    boundary layer, the level where it has the wave friction factor f_w(U_w),
+    L_d = min(L_1, kappa sqrt(2/f_w)) with L_1 = ln(30 z1/ks) of the cell
+    centre, for the velocity there, u_d = <u> L_d/L_1 + (u - <u>):
+    tau/rho = (kappa/L_d)^2 |u_d| u_d.
+    full: also U_w, f_w, L_d/L_1 and |<u>| of each step."""
+    t = np.asarray(t, float)
+    u = np.asarray(u, float).reshape(len(t), -1)
+    if u.shape[1] == 1:
+        u = np.column_stack([u[:, 0], np.zeros(len(t))])
+    z1 = np.broadcast_to(np.asarray(z1, float), (len(t),))
+    um, var, tw = np.zeros(2), 0.0, 0.0
+    tau, more = np.zeros((len(t), 2)), np.zeros((len(t), 4))
+    for n in range(len(t)):
+        dt = t[n] - t[n - 1] if n else t[0]
+        w = dt / min(tw + dt, periods * T)
+        um += w * (u[n] - um)
+        ut = u[n] - um
+        var += w * (ut @ ut - var)
+        Uw = max(math.sqrt(2 * max(var, 0.0)), guard * math.hypot(*ut))
+        L1 = max(math.log(30 * z1[n] / ks), 1.0)
+        fw = wave_friction_factor(Uw, T, ks, nu, fmax)
+        Ld = min(L1, KAPPA * math.sqrt(2 / fw)) if fw > 0 else L1
+        ud = um * Ld / L1 + ut
+        tau[n] = (KAPPA / Ld) ** 2 * math.hypot(*ud) * ud
+        more[n] = Uw, fw, Ld / L1, math.hypot(*um)
+        tw += dt
+    return (tau, more) if full else tau
+
+
 def write_C(case, internal, patches, empty=True):
     bf = "".join(f"    {n}\n    {{\n        {t}\n    }}\n" for n, t in patches.items())
     if empty:

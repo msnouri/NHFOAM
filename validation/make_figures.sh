@@ -481,3 +481,9 @@ python3 crest_front.py $OUT/crest_front.png $TK94 \
 # bed_stress.py table $BS prints the tables
 BS=${BS:-/home/claude/runs_bs}
 python3 bed_stress.py plot $BS $OUT/bed_stress_tingkirby.png $OUT/bed_stress_edge.png
+# the skin friction of the sediment under waves (README 6.46):
+# sand_waves.py build $SW and $SW/Allrun (four runs on Ting & Kirby's beach
+# and two of a steady current); sand_waves.py table $SW prints the tables,
+# sand_waves.py trial $SW the weighting that was tried first
+SW=${SW:-/home/claude/runs_sw2}
+python3 sand_waves.py plot $SW $OUT/sand_waves_skin.png

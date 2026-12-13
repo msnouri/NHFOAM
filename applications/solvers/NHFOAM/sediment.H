@@ -45,12 +45,19 @@
         uFlux /= Vc;
     }
 
+    // Weight of the running values of the skin friction under waves: the
+    // mean over the time run so far, then over waveAveraging periods
+    const scalar wWave =
+        sedSkinWave
+      ? dt/min(sedWaveTime + dt, sedWaveAveraging*sedWavePeriod)
+      : 0;
+
     // Skin friction, Shields number and transport stage of the bottom cells
     scalarField theta(fc.size(), 0), Tstage(fc.size(), 0), uStar(fc.size(), 0);
     scalarField T15(fc.size(), 0), T21(fc.size(), 0);
     scalarField planA(fc.size()), avail(fc.size(), 1);
     scalarField uStarTot(fc.size(), 0), betaMix(fc.size(), 1);
-    vectorField uBed(fc.size(), Zero);
+    vectorField uBed(fc.size(), Zero), uCell(fc.size(), Zero);
 
     forAll(fc, i)
     {
@@ -60,10 +67,44 @@
         planA[i] = max(mag(Sb[i].z()), VSMALL);
         uBed[i] = vector(uFlux[c].x(), uFlux[c].y(), 0);
 
+        // Mean, departure from it and amplitude of the velocity of the
+        // bottom cell (wave)
+        vector waveUt(Zero);
+        scalar waveUw = 0;
+        if (sedSkinWave)
+        {
+            vector& um = uBedMean[c];
+            um += wWave*(uBed[i] - um);
+            waveUt = uBed[i] - um;
+            uBedVar[c] += wWave*(magSqr(waveUt) - uBedVar[c]);
+            waveUw =
+                max
+                (
+                    Foam::sqrt(2*max(uBedVar[c], scalar(0))),
+                    0.5*mag(waveUt)
+                );
+        }
+        uCell[i] = uBed[i];
+
         const scalar D = etaCol[coli] - zbCol[coli];
         if (D > 2*minDepth)
         {
-            if (sedSkinDepthAveraged)
+            if (sedSkinWave)
+            {
+                // The log law at the edge of the wave boundary layer, the
+                // level where it has the wave friction factor (at the cell
+                // centre where that is lower), for the velocity there: the
+                // mean brought down by the log law, the rest as it is
+                const scalar z1 = 0.5*Vc[c]/planA[i];
+                const scalar L1 = max(Foam::log(30*z1/sedKs), scalar(1));
+                const scalar fw = sedWaveFw(waveUw);
+                const scalar Ld =
+                    fw > SMALL ? min(L1, 0.41*Foam::sqrt(2/fw)) : L1;
+
+                uBed[i] = (Ld/L1)*uBedMean[c] + waveUt;
+                uStar[i] = 0.41*mag(uBed[i])/Ld;
+            }
+            else if (sedSkinDepthAveraged)
             {
                 vector um(Zero);
                 scalar vol = 0;
@@ -153,6 +194,57 @@
             avail[i] = max(min(sedThick[coli]/(10*sedD50), scalar(1)), scalar(0));
         }
         shieldsNumber[c] = theta[i];
+    }
+
+    if (sedSkinWave)
+    {
+        sedWaveTime += dt;
+    }
+
+    // Skin friction at the gauges (createGauges.H): its stress over the
+    // density, along the velocity that the option takes it from, and the
+    // velocity of the bottom cell
+    if (gaugeBedStress && gaugePoints.size())
+    {
+        const label start = bp.patch().start();
+        List<FixedList<scalar, 4>> gSkin(gaugePoints.size());
+
+        forAll(gaugeColumn, gaugei)
+        {
+            FixedList<scalar, 4>& v = gSkin[gaugei];
+            v = Zero;
+
+            if (gaugeColumn[gaugei] >= 0)
+            {
+                const label i =
+                    columns.columnBottomFace()[gaugeColumn[gaugei]] - start;
+                const vector tau
+                (
+                    sqr(uStar[i])*uBed[i]/max(mag(uBed[i]), VSMALL)
+                );
+                v[0] = tau.x(); v[1] = tau.y();
+                v[2] = uCell[i].x(); v[3] = uCell[i].y();
+            }
+            forAll(v, k)
+            {
+                reduce(v[k], sumOp<scalar>());
+            }
+        }
+
+        if (Pstream::master())
+        {
+            OFstream& os = gaugeSkinFilePtr();
+
+            os  << runTime.value();
+            forAll(gSkin, gaugei)
+            {
+                forAll(gSkin[gaugei], k)
+                {
+                    os  << tab << gSkin[gaugei][k];
+                }
+            }
+            os  << endl;
+        }
     }
 
     // Net deposition of the suspended load per plan area [m/s]
