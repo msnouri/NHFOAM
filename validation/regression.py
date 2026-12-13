@@ -9,15 +9,15 @@ usage: regression.py [--update] [--np N] [--keep] <workDir> [case ...]
 
 Each case writes a fingerprint: for up to 8 gauges the elevation at the end
 and its maximum and minimum over the run (and the same of the bed shear
-stress and of the skin friction of the sediment where a case records
-them), the shoreline (wetting and drying
+stress, of the skin friction of the sediment and of the suspended load
+where a case records them), the shoreline (wetting and drying
 runs), the water volume change of closed runs, and the mean, spread and
 range of the scalar fields S, C, bedChange, k and nut where a case writes
 them.  A case passes when every
 number is within its absolute tolerance of the reference.  On one machine
 the runs repeat to round-off; the tolerances allow for other compilers and
 platforms, and are wide for the breaking cases, where the on/off breaking
-flags turn a perturbation of 1e-10 into millimetres within seconds.  Four checks need
+flags turn a perturbation of 1e-10 into millimetres within seconds.  Five checks need
 no reference: the parallel run (decomposePar, mpirun) and the restart (run
 to half time, restart from the written fields) must reproduce the serial,
 continuous run to round-off, the recorded bed shear stress must be the
@@ -26,10 +26,13 @@ quadratic friction, and a no-slip bed without a turbulence model), and the
 recorded skin friction of the sediment under waves (skinFriction wave)
 must be the one of its law applied to the recorded velocity of the bottom
 cell, a law that must give the log law for a steady velocity and the wave
-friction factor under a sinusoid.  The
+friction factor under a sinusoid, and the suspended load with the
+near-bed mixing of the waves (waveMixing) must be that of a column that
+resolves the profile above the reference level, with a bottom-cell
+integral that gives the Rouse and the exponential profile.  The
 OpenFOAM environment must be sourced and
 NHFOAM built; gmsh is needed for the unstructured case (skipped without it).
-Run time: about 12 minutes with the checks (7 for the cases).  The copies
+Run time: about 13 minutes with the checks (7 for the cases).  The copies
 of the restart and parallel checks are removed as each has passed, so the
 suite needs the room of the cases and of one copy (--keep keeps them).
 """
@@ -162,14 +165,21 @@ def c_tkbed(case):
                      records=True)
 
 
-def c_sedwave(case):
+def c_sedwave(case, **kw):
     # sand under the waves with the skin friction of the wave boundary layer
     # (skinFriction wave), its record at three gauges (README 6.46)
     wetdry.tingkirby(case, nz=5, dx=0.05, dt=0.01, nPeriods=6, brk_model="hybrid",
                      alpha=0.6, beta=0.3, brk_defaults=True, x_toe=0.0, Cd=0.006,
                      gauges=SEDWAVE_X, records=True,
                      sediment=dict(d50=2e-4, bedload="vanRijn", bedChange="no",
-                                   skinFriction="wave", wavePeriod=wetdry.TK_T))
+                                   skinFriction="wave", wavePeriod=wetdry.TK_T, **kw))
+
+
+def c_sedmix(case):
+    # the same with the reference concentration of van Rijn 1 cm above the
+    # bed and the near-bed mixing of the waves (waveMixing), with the record
+    # of the suspended load at the gauges (README 6.47)
+    c_sedwave(case, pickup="reference", waveMixing="yes")
 
 
 def c_veg(case):
@@ -298,6 +308,7 @@ CASES = {
     "tkk": (c_tkk, 5e-3),
     "tkbed": (c_tkbed, 5e-3),
     "sedwave": (c_sedwave, 5e-3),
+    "sedmix": (c_sedmix, 5e-3),
     "veg": (c_veg, 1e-6),
     "por": (c_por, 1e-6),
     "canopy": (c_canopy, 1e-6),
@@ -373,6 +384,13 @@ def fingerprint(case):
                 out[f"{key}{i}_end"] = float(s[-1, i])
                 out[f"{key}{i}_max"] = float(s[:, i].max())
                 out[f"{key}{i}_min"] = float(s[:, i].min())
+    lf = os.path.join(os.path.dirname(gf), "sedLoad.dat")
+    if os.path.exists(lf):
+        # suspended load of the gauge columns in 1e-4 m
+        s = 1e4 * np.loadtxt(lf, comments="#", ndmin=2)[:, 1::4]
+        for i in range(min(s.shape[1], 8)):
+            out[f"load{i}_end"] = float(s[-1, i])
+            out[f"load{i}_max"] = float(s[:, i].max())
     sf = os.path.join(case, "postProcessing/wettingDrying/0/shoreline.dat")
     if os.path.exists(sf):
         s = np.loadtxt(sf, comments="#", ndmin=2)
@@ -465,6 +483,14 @@ structuredCoeffs
             dtau = float(np.abs(a[-1, cols] - b[-1, cols]).max()) if a.shape == b.shape else np.inf
             ok = ok and dtau < 1e-7
             msg += f", {what} {dtau:.2e} m2/s2"
+    lf = os.path.join(os.path.dirname(gauge_file(base)), "sedLoad.dat")
+    if os.path.exists(lf):
+        a = np.loadtxt(lf, comments="#", ndmin=2)[-1, 1::4]
+        b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case)), "sedLoad.dat"),
+                       comments="#", ndmin=2)[-1, 1::4]
+        dload = float(np.abs(a - b).max() / np.abs(a).max())
+        ok = ok and dload < 1e-5
+        msg += f", suspended load {dload:.1e} of the largest"
     return ok, f"{msg} ({wall:.0f} s wall)"
 
 
@@ -512,6 +538,14 @@ def check_restart(work, base, build=None):
         dC = float(np.abs(internal(base, tname, "C") - internal(case, tname, "C")).max())
         ok = ok and dskin < 1e-10 and dC < 1e-9
         msg += f", skin friction {dskin:.2e} m2/s2, concentration {dC:.2e}"
+        lf = os.path.join(os.path.dirname(tf), "sedLoad.dat")
+        if os.path.exists(lf):
+            a = np.loadtxt(lf, comments="#", ndmin=2)[-1, 1::4]
+            b = np.loadtxt(os.path.join(os.path.dirname(gauge_file(case, starts[-1])),
+                                        "sedLoad.dat"), comments="#", ndmin=2)[-1, 1::4]
+            dload = float(np.abs(a - b).max() / np.abs(a).max())
+            ok = ok and dload < 1e-8
+            msg += f", suspended load {dload:.1e} of the largest"
     return ok, msg
 
 
@@ -589,6 +623,54 @@ def check_skin_friction(base):
             f" within {100 * wave:.1f}%")
 
 
+def check_wave_mixing(base):
+    """The suspended load of sedmix (waveMixing) against the suspension of
+    its gauge columns resolved on 300 cells above the reference level
+    (sediment.suspension_1dv), with the recorded skin friction for the
+    reference concentration and the mixing of the waves of the recorded
+    velocity of the bottom cell: the mean of the last two periods at the
+    first gauge, well seaward of the breaking point (the resolved column
+    has no turbulence and no flow along the beach).  The profile of the
+    bottom cell (sediment.profile_load, as the solver has it) must give
+    the profile of Rouse and the exponential one."""
+    import sediment
+    T, d50, nu, s, g = wetdry.TK_T, 2e-4, 1e-6, 2.65, 9.81
+    ks, sgd = 2.5 * d50, (s - 1) * g * d50
+    ds = d50 * ((s - 1) * g / nu ** 2) ** (1.0 / 3)
+    thcr = 0.30 / (1 + 1.2 * ds) + 0.055 * (1 - np.exp(-0.020 * ds))
+    ws = nu / d50 * (np.sqrt(10.36 ** 2 + 1.049 * ds ** 3) - 10.36)
+    d = os.path.dirname(gauge_file(base))
+    e = np.loadtxt(os.path.join(d, "eta.dat"), comments="#", ndmin=2)
+    sk = np.loadtxt(os.path.join(d, "tauSkin.dat"), comments="#", ndmin=2)
+    ld = np.loadtxt(os.path.join(d, "sedLoad.dat"), comments="#", ndmin=2)
+    t = sk[:, 0]
+    m = t > t[-1] - 2 * T + 1e-9
+    ratio = []
+    for j, x in enumerate(SEDWAVE_X):
+        h = float(wetdry.tk_depth(np.array(x), 0.0))
+        a = min(0.01, 0.2 * h)
+        um, Uw = sediment.running_amplitude(t, sk[:, 3 + 4 * j], T)
+        eW, dS = np.zeros(len(t)), np.zeros(len(t))
+        for k in range(len(t)):
+            eW[k], dS[k] = sediment.wave_mixing(Uw[k], T, ws, h + e[k, 1 + j], ks)
+        T15 = np.maximum(np.abs(sk[:, 1 + 4 * j]) / sgd / thcr - 1, 0) ** 1.5
+        E = ws * np.minimum(0.015 * d50 / a * T15 / ds ** 0.3, 0.05)
+        ref = sediment.suspension_1dv(t, E, eW, dS, h, a, ws, nu)
+        ratio.append(ld[m, 1 + 4 * j].mean() / ref[m].mean())
+    worst = abs(ratio[0] - 1)
+    # the profile of the bottom cell: Rouse (K z (1 - z/D)) and exponential
+    D, K, z1, a = 0.3, 0.02, 0.01, 4e-4
+    I, p1 = sediment.profile_load(a, z1, 2 * z1, D, K, 0.0, 0.0, ws, 0.0)
+    rouse = abs(p1 / ((a / z1) * (D - z1) / (D - a)) ** (ws / K) - 1)
+    I, p1 = sediment.profile_load(a, z1, 2 * z1, D, 0.0, 1.5e-4, 0.05, ws, 0.0)
+    L = 1.5e-4 / ws
+    expo = max(abs(p1 / np.exp(-(z1 - a) / L) - 1), abs(I / (L * (1 - np.exp(-(2 * z1 - a) / L))) - 1))
+    return (worst < 0.1 and rouse < 1e-4 and expo < 1e-3,
+            "mean load of the last two periods over that of the resolved columns "
+            + ", ".join(f"{r:.3f}" for r in ratio) + f" (the first within 10%); profile of"
+            f" the bottom cell: Rouse to {rouse:.0e}, exponential to {expo:.0e}")
+
+
 # ------------------------------------------------------------------ main
 def main(argv):
     update = "--update" in argv
@@ -642,7 +724,8 @@ def main(argv):
                           ("tkq", c_tkq, " (tkq)"), ("tkm", c_tkm, " (tkm)"),
                           ("tkn", c_tkn, " (tkn)"), ("tkk", c_tkk, " (tkk)"),
                           ("tkbed", c_tkbed, " (tkbed)"),
-                          ("sedwave", c_sedwave, " (sedwave)")):
+                          ("sedwave", c_sedwave, " (sedwave)"),
+                          ("sedmix", c_sedmix, " (sedmix)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue
@@ -669,6 +752,11 @@ def main(argv):
         print(f"{'skin':10s} {'PASS' if ok else 'FAIL'}  {msg}")
         if not ok:
             failed.append("skin friction")
+    if "sedmix" in names and os.path.exists(os.path.join(work, "sedmix", "log.NHFOAM")):
+        ok, msg = check_wave_mixing(os.path.join(work, "sedmix"))
+        print(f"{'mixing':10s} {'PASS' if ok else 'FAIL'}  {msg}")
+        if not ok:
+            failed.append("wave mixing")
     if update:
         ref.update(results)
         with open(REF, "w") as f:

@@ -3620,7 +3620,8 @@ above a wave boundary layer. Weak waves on a strong current get peaks
 that are too high, and the start of a mean flow is seen as a wave for
 some averaging periods. The friction of the flow ($C_d$ of the slip bed)
 stays a separate constant. The suspended load under waves needs the
-near-bed mixing first. \code{validation/sand\_waves.py} builds the runs,
+near-bed mixing first (Section~\ref{sec:wavemix} adds it).
+\code{validation/sand\_waves.py} builds the runs,
 prints the tables and draws the figure. The regression case
 \code{sedwave} (six periods on the beach of \citet{ting1994} with five
 layers, sand and the option) keeps the record of the skin friction at
@@ -3630,6 +3631,446 @@ skin friction and $4\times10^{-12}$ in the concentration), its parallel
 run the serial one ($2.4\times10^{-7}$ m and $1.2\times10^{-9}$
 m$^2$/s$^2$ in the skin friction), and a check of the suite replays the
 law on the record and tests its two limits.
+
+\subsection{The suspended load under waves: the near-bed mixing of the waves}
+\label{sec:wavemix}
+
+Section~\ref{sec:skinwave} ended with a suspended load that followed the
+height of the bottom cell. Ten layers carried half the load of five with
+the same Shields numbers, since the bottom cell of the slip bed has no
+mixing between the bed and its centre under waves. This section adds
+that mixing (\code{waveMixing yes}, after \citealt{vanrijn2007b}) and a
+bottom cell that carries the load of its profile. It checks the two
+against a column that resolves the profile and against a steady flume,
+and shows what they give in a flat flume and on the beach of
+\citet{ting1994}. No measured concentration under waves was compared.
+
+\paragraph{The mixing.} \Citet{vanrijn2007b} describes the sand that
+waves keep in suspension above the bed by a mixing coefficient that is
+constant over a near-bed layer of thickness $\delta_s$,
+\begin{equation}
+  \varepsilon_w = 0.018\, \beta_w\, \delta_s\, U_w \quad (z \le \delta_s) ,
+  \qquad \delta_s = 2 \delta_w , \qquad
+  \delta_w = 0.36\, A \left( \frac{A}{k_{sw}} \right)^{-0.25} ,
+  \label{eq:wavemix}
+\end{equation}
+\begin{equation}
+  \beta_w = 1 + 2 \left( \frac{w_s}{u_{*w}} \right)^2 \le 1.5 , \qquad
+  \varepsilon = \sqrt{\varepsilon_c^2 + \varepsilon_w^2} ,
+  \label{eq:wavemixsum}
+\end{equation}
+with $U_w$ the amplitude of the near-bed velocity, $A = U_w T/2\pi$,
+$\delta_w$ the thickness of the wave boundary layer for the wave
+roughness $k_{sw}$, and $\delta_s$ kept between 0.1 and 0.5 m. The
+coefficient rests on concentration profiles over sand of 100 to
+300 $\mu$m. The option puts $\varepsilon_w$ on the faces between the
+layers that lie within $\delta_s$ of the bed and combines it with the
+turbulent mixing $\varepsilon_c$ of the model by
+Eq.~(\ref{eq:wavemixsum}). $U_w$ is the running amplitude
+$\sqrt{2}\,\mathrm{rms}$ of the velocity of the bottom cell and $T$ is
+\code{wavePeriod}, the values of Section~\ref{sec:skinwave}, which are
+kept for either option. $k_{sw}$ is \code{waveRoughness} (default
+\code{ks}), the limits of $\delta_s$ are \code{waveMixingLayerMin} and
+\code{waveMixingLayerMax}, \code{waveMixingLayer} gives $\delta_s$
+itself, and $\delta_s$ is not taken above half the depth. The paper does
+not say which friction velocity $u_{*w}$ stands in $\beta_w$. The option
+takes $\sqrt{f_w/2}\,U_w$ with the wave friction factor of
+Section~\ref{sec:skinwave}. Two parts of the distribution of
+\citet{vanrijn2007b} were left out, the factor for breaking waves and
+the mixing of the upper half of the depth, which stay with the
+turbulence of the model.
+
+\paragraph{The bottom cell.} Between the level $a$ of the pick-up and
+the top of a bottom cell of centimetres the concentration falls by a
+large factor, so the value at the cell centre times the height
+$\Delta z$ of the cell is not the load of the cell. With the option the
+bottom cell carries the load of the equilibrium profile above $a$,
+\begin{equation}
+  \phi(z) = \exp \left( - \int_a^z \frac{w_s}{\varepsilon}\, dz' \right) ,
+  \qquad I = \int_a^{\Delta z} \phi\, dz , \qquad
+  C_1\, \Delta z = c_a I ,
+  \label{eq:wavemixcell}
+\end{equation}
+with $\varepsilon = \sqrt{(K z (1 - z/D))^2 + \varepsilon_w^2}$ inside
+the cell ($K$ from the turbulent mixing of the cell, as before, and
+$\varepsilon_w$ up to $\delta_s$). The net flux from the bed into the
+cell is $E - w_s (\Delta z/I)\, C_1$, which is zero for $c_a = E/w_s$.
+The cell above exchanges with the value of the profile at the level
+$z_* = \max(z_1, a)$, $\phi(z_*) (\Delta z/I)\, C_1$, over the distance
+from $z_*$ to its centre, with the exponential fitting of
+Section~\ref{sec:current-sediment}. Three more things follow from the
+mean. The flow through the face above the bottom cell carries the value
+of the profile at that face, $\phi(\Delta z) (\Delta z/I)\, C_1$, where
+the convection scheme would take $C_1$. The damping of the mixing by the
+suspension (\code{mixingDamping vanRijn}) takes the concentration at
+$z_*$ for the bottom cell. Where the bottom cell does not reach clearly
+above $a$ ($\Delta z < 1.25\,a$) the level of the exchange is lowered to
+$0.8\,\Delta z$, and the pick-up or the reference concentration stays as
+it is. The option needs the exponential fitting of the settling (the
+default).
+
+\paragraph{The level of the exchange.} In the model of
+\citet{vanrijn2007b} this mixing acts above a reference level $a$ of
+1 cm or more, where the concentration is his reference concentration,
+$c_a = 0.015\,(d_{50}/a)\,T^{1.5}/D_*^{0.3}$ \citep{vanrijn1984b}. The
+module has that concentration as \code{pickup reference} with
+\code{referenceHeight} (1 cm by default, and a fifth of the depth at
+most), and the option belongs with it. The other pick-up of the module,
+the function of \citet{vanrijn1984} as a flux two grains above the bed,
+does not go with this mixing. A coefficient that stays constant down to
+the bed is several times the mixing of a current at $2 d_{50}$, which
+falls to zero at the bed, and it carries the high concentration of that
+level upward. In the flume below the pick-up function had 6.4 times the
+load of the reference concentration with the same mixing, and in a
+steady current a residual motion of 2.5\% of the velocity doubled its
+concentrations. The solver warns when the option is given with
+\code{pickup vanRijn}. In the module the excess Shields number $T$ is
+that of each time step, so the mean reference concentration has the
+mean of $T^{1.5}$ over the wave, where \citet{vanrijn2007b} takes $T$
+of the mean stress. In the flume below the mean of $T^{1.5}$ was 2.1
+times $T^{1.5}$ of the mean stress (the Shields number reached 0.19
+there, four times the critical one).
+
+\paragraph{The record.} With \code{gaugeBedStress yes} and a suspended
+load the solver also writes \code{sedLoad.dat}. For each gauge column it
+has the suspended load (the volume of sand per plan area, in m), the
+concentration of the bottom cell and the suspended transport in $x$ and
+$y$ (m$^2$/s), the load of each cell with the velocity of that cell.
+
+\paragraph{A column that resolves the profile.}
+\code{validation/sediment.py} solves the same equation for one column on
+300 cells that grow from the level $a$, with the exponential fitting and
+implicit steps. It takes the recorded skin friction of a run for the
+reference concentration and the recorded velocity of the bottom cell for
+the mixing, with the running amplitude and the mixing as the solver has
+them. The column has no flow, so it lacks the convergence of the flow
+under the crests and the transport along the flume. It reached the load
+of the equilibrium profile within 0.3\%, and under a periodic pick-up
+its mean load was that of the mean pick-up. The integral of the bottom
+cell, as the solver has it, gave the Rouse profile to $9\times10^{-6}$
+and the exponential profile to $4\times10^{-4}$.
+
+\paragraph{A flat flume.} Regular waves of 2 s and 0.12 m ran over 0.4 m
+of water in a flume of 24 m (columns of 5 cm, steps of 0.01 s, no
+turbulence model, 40 s) over sand of 0.2 mm that did not change the bed
+($w_s = 2.6$ cm/s, $k_s = 2.5\,d_{50}$, \code{skinFriction wave}). At
+12 m the amplitude $U_w$ was 23.3 cm/s and the mean reference
+concentration at 1 cm was $2.5\times10^{-4}$. The wave boundary layer
+was 0.77 cm thick, so $\delta_s$ was at the lower limit of 0.1 m, a
+quarter of the depth, with $\varepsilon_w = 6.3\times10^{-4}$ m$^2$/s
+($\beta_w$ at its bound) and a profile that decays over
+$\varepsilon_w/w_s = 2.4$ cm. A second setting had
+$\delta_s = 2\delta_w = 1.53$ cm (\code{waveMixingLayerMin 0}), with
+$\varepsilon_w = 0.96\times10^{-4}$ m$^2$/s, a decay over 0.37 cm and
+half a centimetre of mixing above the reference level
+(Table~\ref{tab:wavemixflume}, Fig.~\ref{fig:wavemix}a--c).
+
+\begin{table}[!htbp]
+\centering
+\caption{Flat flume, 12 m: mean suspended load of the last ten waves
+[$10^{-6}$ m] against the number of layers and, in brackets, that load
+over the load of the resolved column.}
+\label{tab:wavemixflume}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+ & 5 layers & 10 & 20 & 30 & 40 \\
+\midrule
+reference concentration at 1 cm, without the option & 0.286 & 1.26 & 4.80 & & \\
+\quad with the option, $\delta_s = 10$ cm & 5.98 (1.01) & 5.80 (0.99) & 5.81 (1.00) & 5.87 (1.01) & 5.80 (1.00) \\
+\quad with the option, $\delta_s = 1.53$ cm & 0.723 (1.00) & 0.706 (1.00) & 0.705 (1.00) & 0.842 (1.19) & 0.755 (1.07) \\
+pick-up function at $2 d_{50}$, without the option & 0.139 & 0.066 & & & \\
+\quad with the option, $\delta_s = 10$ cm & 38.0 (1.01) & 37.0 (1.00) & 37.0 (1.00) & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Without the option the load followed the height of the bottom cell with
+either pick-up. With the reference concentration 20 layers carried 17
+times the load of five, and with the pick-up function ten layers carried
+half the load of five, as in Section~\ref{sec:skinwave}. With the option
+and $\delta_s = 10$ cm the loads of five to 40 layers lay within 3\% of
+each other (5.80 to $5.98\times10^{-6}$ m), and each was the load of the
+resolved column within 1\%. The load over the mean reference
+concentration was 2.33 cm, the integral of the profile above 1 cm
+(2.35 cm).
+
+During a wave the load of the runs swung further than that of the
+column, between 0.72 to 0.75 and 1.39 to 1.50 times its mean against
+0.75 and 1.26. The surface rose by 7 cm and fell by 5 cm on 40 cm of
+water, and the flow that converges under the crest gathers the sand with
+it, which the column does not have.
+
+With $\delta_s = 1.53$ cm the load was an eighth (0.71 against
+$5.80\times10^{-6}$ m), so the lower limit of 0.1 m set the load of this
+small flume. Five, ten and 20 layers had the load of the resolved column
+within 0.5\%, since their bottom cells held the whole mixing layer. With
+30 layers the cell above the bottom cell reached above $\delta_s$, and
+the exchange through the face below $\delta_s$ filled it up to its
+centre (19\% more). With 40 layers the bottom cell ended at the
+reference level, and the level of the exchange was lowered by 2 mm (7\%
+more). A mixing layer that ends half a centimetre above the reference
+level is outside what the option was made for.
+
+The pick-up function at $2 d_{50}$ with the same mixing carried 6.4
+times the load of the reference concentration, with the same agreement
+between the layers. Its concentration at the bed ($E/w_s$) is 6.3 times
+the reference concentration at 1 cm for the same Shields number, and the
+two profiles decay over the same 2.4 cm.
+
+A first version let the convection scheme carry the mean of the bottom
+cell through the face above it. The $\sigma$ faces follow the surface
+and the water does not quite, so the flow through them goes up and down
+under a wave. With the mean of the cell, which is several times the
+concentration at that face, it pumped sand upward. With five layers the
+cells above the bottom cell then held 9\% of the load where the profile
+has 3\%, and the load was 1.06 times that of the resolved column. The
+runs of Table~\ref{tab:wavemixflume} had 5\% above the bottom cell with
+five layers. Concentrations of up to $-3\times10^{-9}$ occurred in the
+cells above a thin mixing layer (against $4\times10^{-5}$ in the bottom
+cells), about as in the runs of Section~\ref{sec:skinwave}
+($-4\times10^{-10}$ against $5\times10^{-6}$ on five layers). The
+convection scheme of the sediment is not strictly bounded at a front.
+
+\paragraph{The suspended transport.} Table~\ref{tab:wavemixtransport}
+splits the mean suspended transport of the runs with
+$\delta_s = 10$ cm into the mean load times the mean of its velocity
+(the transport over the load) and the rest. The mean velocity near the
+bed was against the waves ($-1.6$ to $-1.7$ cm/s in the bottom cell),
+and the transport that goes with it was the same within 3\% for all the
+meshes. The part that the waves carry forward, since the load is larger
+under the crest, differed by up to 57\% between the meshes, without a
+trend with the number of layers. The net transport is the small
+difference of the two, from $-0.035$ to $-0.001\times10^{-6}$ m$^2$/s.
+The phase of the load against the velocity hangs on how the bottom cell
+and the cells above it exchange, which differs between the meshes (with
+five layers one cell held 95\% of the load and answers the pick-up with
+one time scale of 0.9 s). This difference was not looked into further.
+The option makes the load independent of the layers. It does not do
+that for the net transport of a wave over a flat bed.
+
+\begin{table}[!htbp]
+\centering
+\caption{Flat flume, 12 m, reference concentration at 1 cm with the
+option and $\delta_s = 10$ cm: mean suspended transport of the last ten
+waves [$10^{-6}$ m$^2$/s], its part with the mean velocity of the load,
+and the rest.}
+\label{tab:wavemixtransport}
+\scriptsize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lccccc}
+\toprule
+ & 5 layers & 10 & 20 & 30 & 40 \\
+\midrule
+mean suspended transport & $-0.035$ & $-0.025$ & $-0.001$ & $-0.010$ & $-0.024$ \\
+with the mean velocity of the load & $-0.096$ & $-0.096$ & $-0.098$ & $-0.099$ & $-0.098$ \\
+the rest, load and velocity varying together & 0.061 & 0.071 & 0.096 & 0.089 & 0.074 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{A steady current.} The pick-up flume of \citet{vanrijn1986c}
+of Section~\ref{sec:current-sediment} (0.25 m of water, 0.67 m/s, sand
+of 230 $\mu$m, clear water flowing onto a loose bed, 20 layers, the
+closure of that section) has no waves. Table~\ref{tab:wavemixsteady} has
+the module as it was, the option with \code{waveMixingCoeff 0}, which
+leaves the bottom cell with the load of its profile alone, and the
+option as it is, each with the reference concentration at 5 mm and with
+the pick-up function at $2 d_{50}$. For the runs with the option the
+transport above $a$ is the plain sum over the cells
+(Fig.~\ref{fig:wavemix}f).
+
+\begin{table}[!htbp]
+\centering
+\caption{Steady pick-up flume: suspended transport above 5 mm at 4, 10,
+20 and 40 depths along the loose bed, concentrations at 2.5, 5 and 10 cm
+above the bed at 40 depths, and the concentrations of the cells above
+the bottom cell over those of the module as it was at 40 depths.}
+\label{tab:wavemixsteady}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lccc}
+\toprule
+ & transport [kg/s/m] & concentrations [mg/l] & over the module as it was \\
+\midrule
+measured & 0.018 / 0.031 / 0.039 / 0.048 & 1100 / 390 / 135 & \\
+reference concentration, as the module was & 0.035 / 0.047 / 0.055 / 0.061 & 1425 / 541 / 171 & \\
+\quad \code{waveMixingCoeff 0} & 0.036 / 0.047 / 0.054 / 0.059 & 1430 / 543 / 172 & 1.003 to 1.015 \\
+\quad \code{waveMixing yes} & 0.037 / 0.048 / 0.055 / 0.061 & 1483 / 566 / 180 & 1.04 to 1.08 \\
+pick-up function, as the module was & & 326 / 129 / 42 & \\
+\quad \code{waveMixingCoeff 0} & & 331 / 131 / 43 & 1.015 to 1.04 \\
+\quad \code{waveMixing yes} & & 729 / 300 / 104 & 2.2 to 2.8 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the coefficient at zero the cells above the bottom cell kept the
+concentrations of the module as it was within 1.5\% at 40 depths (4\%
+with the pick-up function). The bottom cell held the mean of its profile
+above $a$, 0.43 times the value at its centre with the reference level
+at 5 mm and 2.1 times with the pick-up at $2 d_{50}$. Nearer the start
+of the loose bed the concentrations were higher than before (8 to 75\%
+at 4 depths, 0.7 to 6.5\% at 20 depths), since the exchange of the
+module as it was divides the net flux by the ratio of the profile
+between $a$ and the cell centre, and the new one does not. The transport
+above 5 mm, as the sum over the cells, was within 4\% of that of the
+module as it was, integrated from the profile between the cell centres.
+This test found two faults of the first version. The damping of the
+mixing took the mean of the bottom cell where it had taken the value at
+its centre (7\% in the cells above), and the molecular diffusivity was
+added to the mixing of the profile down to the level $a$ (13 to 15\%
+with the pick-up at $2 d_{50}$).
+
+With the option as it is the running amplitude of the velocity of the
+bottom cell was 0.9 cm/s at the end of the run, 2.5\% of that velocity
+(36 cm/s). It is what the start of the flow left, and the running values
+read it as a wave of 2 s, with a mixing of $2.5\times10^{-5}$ m$^2$/s
+over 0.1 m. At 5 mm the mixing of the current is
+$\kappa u_* a = 10\times10^{-5}$ m$^2$/s, and the concentrations rose by
+4 to 5\%. At $2 d_{50}$ the mixing of the current is
+$0.9\times10^{-5}$ m$^2$/s, and the concentrations were 2.2 to 2.4 times
+higher.
+
+\paragraph{On the beach of Ting \& Kirby.} The runs of
+Section~\ref{sec:skinwave} with \code{skinFriction wave} were repeated
+with the reference concentration at 1 cm and the option, with the limits
+of \citet{vanrijn2007b} for $\delta_s$ and with
+$\delta_s = 2\delta_w$, on five and ten layers (60 s, the means of the
+last ten waves). The flow was that of Section~\ref{sec:skinwave}, and so
+was the bedload. With the limits $\delta_s$ was 10 cm up to the breaking
+point and half the depth from there (Table~\ref{tab:wavemixbeach},
+Fig.~\ref{fig:wavemix}d,e).
+
+\begin{table}[!htbp]
+\centering
+\caption{Sand of 0.2 mm on the beach of \citet{ting1994} with the
+reference concentration at 1 cm and the near-bed mixing of the waves,
+means of the last ten waves: $\delta_s$ with the limits of
+\citet{vanrijn2007b} and as $2\delta_w$, the suspended load of the two
+settings on five and ten layers, the load of
+Section~\ref{sec:skinwave} (the pick-up function at $2 d_{50}$ without
+the option), and the suspended transport with the limits next to the
+bedload.}
+\label{tab:wavemixbeach}
+\scriptsize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{rcccccc}
+\toprule
+$x$ & $\delta_s$ [cm] & load, limits & load, $2\delta_w$ &
+load without the option & suspended transport, limits & bedload \\
+{[m]} & limits / $2\delta_w$ & [$10^{-6}$ m] & [$10^{-6}$ m] &
+[$10^{-6}$ m] & [$10^{-6}$ m$^2$/s] & [$10^{-6}$ m$^2$/s] \\
+\midrule
+$-2$ & 10.0 / 1.6 & 6.34 / 6.20 & 0.82 / 0.79 & 0.13 / 0.07 & $0.09$ / $0.12$ & $0.57$ \\
+2 & 10.0 / 1.8 & 13.0 / 13.3 & 1.95 / 1.95 & 0.19 / 0.10 & $0.30$ / $0.34$ & $1.47$ \\
+4 & 10.0 / 1.8 & 16.5 / 16.7 & 2.40 / 2.50 & 0.21 / 0.10 & $0.39$ / $0.46$ & $2.53$ \\
+5 & 10.0 / 1.9 & 22.4 / 21.0 & 3.51 / 3.39 & 0.25 / 0.11 & $0.31$ / $0.42$ & $3.54$ \\
+5.945 & 10.0 / 1.8 & 28.8 / 34.5 & 3.54 / 4.85 & 0.36 / 0.17 & $-0.21$ / $-0.30$ & $3.32$ \\
+6.2 & 10.0 / 1.8 & 21.3 / 25.2 & 3.36 / 5.59 & 0.20 / 0.10 & $-1.05$ / $-1.23$ & $1.77$ \\
+6.4 & 9.7 / 1.9 & 23.3 / 22.6 & 5.18 / 6.31 & 0.19 / 0.09 & $-0.45$ / $-0.65$ & $4.29$ \\
+6.665 & 9.3 / 2.0 & 27.4 / 24.9 & 5.95 / 7.12 & 0.21 / 0.09 & $0.12$ / $-0.03$ & $4.47$ \\
+7.275 & 8.5 / 1.9 & 27.6 / 29.6 & 6.07 / 9.84 & 0.22 / 0.10 & $-0.26$ / $-0.21$ & $0.61$ \\
+7.885 & 7.8 / 1.7 & 17.5 / 19.9 & 5.02 / 9.29 & 0.14 / 0.07 & $-0.35$ / $-0.34$ & $-0.94$ \\
+8.495 & 7.1 / 1.6 & 10.5 / 12.0 & 3.20 / 5.61 & 0.08 / 0.04 & $-0.15$ / $-0.14$ & $-0.73$ \\
+9.11 & 6.3 / 1.5 & 6.20 / 6.92 & 2.03 / 3.17 & 0.05 / 0.02 & $-0.07$ / $-0.07$ & $-0.61$ \\
+9.725 & 5.6 / 1.3 & 3.00 / 3.21 & 0.96 / 1.37 & 0.03 / 0.01 & $-0.01$ / $-0.02$ & $-0.28$ \\
+\bottomrule
+\end{tabular}
+
+\smallskip
+Loads and suspended transport: five / ten layers. Bedload: five layers.
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/wave_mixing_load.pdf}
+\caption{(a, b) Suspended load over two waves at 12 m of the flat flume
+with the reference concentration at 1 cm and the near-bed mixing of the
+waves, for the limits of \citet{vanrijn2007b} for the mixing layer and
+for $\delta_s = 2\delta_w$, on five to 30 layers and in the resolved
+column. (c) Mean load of the flume against the number of layers for the
+five settings. (d) Mean load along the beach of \citet{ting1994} on five
+and ten layers, with the runs of Section~\ref{sec:skinwave}. (e) Mean
+suspended transport and bedload on the beach. (f) Steady flume of
+\citet{vanrijn1986c} at 40 depths, with the reference concentration at
+5 mm: concentration at the cell centres, and the mean of the bottom cell
+of the runs with the option (open symbols).}
+\label{fig:wavemix}
+\end{figure}
+
+With the limits the load was 3 to $29\times10^{-6}$ m on five layers, 48
+to 133 times the load of Section~\ref{sec:skinwave}. Ten layers had 0.96
+to 1.03 times the load of five up to 4 m, 0.89 and 0.93 at 5.5 and 5 m,
+1.20 and 1.18 around the breaking point (5.945 and 6.2 m), where the
+flows of the two meshes differed, 0.97 and 0.91 at 6.4 and 6.665 m, and
+1.07 to 1.14 from 7.3 m shoreward. In Section~\ref{sec:skinwave} it was
+0.41 to 0.51 everywhere. Up to 5 m the load was 1.00 to 1.11 times that
+of the resolved column on five layers and 0.99 to 1.09 times on ten.
+From 5.5 m it was up to 1.9 and 2.3 times. There the turbulence of the
+breaking waves lifts sand above the mixing layer and the flow carries it
+along the beach, and the column has neither.
+
+With $\delta_s = 2\delta_w$ the load was 0.8 to $6\times10^{-6}$ m on
+five layers, and ten layers agreed with five within 4\% up to 5.5 m.
+From the breaking point ten layers carried 1.2 to 1.85 times the load
+of five. The mixing layer was 1.3 to 2 cm thick there and the bottom
+cells were 2 to 4 cm (five layers) and 1 to 2 cm (ten), so the sand that
+passes from the thin layer to the turbulence above it depends on the
+cells.
+
+The mean suspended transport with the limits was onshore before
+breaking, 0.09 to $0.46\times10^{-6}$ m$^2$/s or 4 to 26\% of the
+bedload, and offshore from the breaking point, with $-1.05$ and
+$-1.23\times10^{-6}$ m$^2$/s at 6.2 m. Its two parts each agreed within
+17\% between five and ten layers. The mean load with the mean of its
+velocity was offshore everywhere ($-0.09$ to $-2.2\times10^{-6}$
+m$^2$/s on five layers) and the rest was onshore (0.12 to 2.35). Their
+difference, the net transport, differed by up to a factor of two before
+breaking (0.14 and $0.29\times10^{-6}$ m$^2$/s at 5.5 m) and changed
+sign at 6.665 m.
+
+\paragraph{What this settles, and what it does not.} With
+\code{waveMixing yes} and the reference concentration the mean suspended
+load under waves no longer follows the height of the bottom cell. In the
+flat flume five to 40 layers agreed within 3\%, where the module had a
+factor of 17 between five and 20 layers, and the load was that of a
+column that resolves the profile within 1\%. On the beach ten layers had
+0.89 to 1.20 times the load of five, where they had half. In a steady
+current the new bottom cell kept the concentrations above it within
+1.5\%.
+
+The size of the load was not checked against measurements. It rests on
+the coefficients of \citet{vanrijn2007b}, which belong to mean
+profiles, with a reference concentration from the mean stress where this
+model takes each time step (2.1 times more in the flume). In 0.4 m of
+water the lower limit of the mixing layer is a quarter of the depth, and
+without it the load was an eighth, with a surf zone that depended on the
+layers again. The factor for breaking waves and the mixing of the upper
+half of the depth are left out, so above $\delta_s$ the sand is carried
+by the turbulence of the model and by the flow alone. $\beta_w$ was at
+its bound of 1.5 in all the runs. The net suspended transport of waves
+stays sensitive to the layers, since it is the difference of two larger
+parts and one of them hangs on the phase of the load. The
+load of the bottom cell moves with the velocity of that cell. The
+running amplitude reads any unsteadiness as waves of the given period (4
+to 5\% more concentration for a residual of 2.5\% of a steady current).
+The pick-up function at $2 d_{50}$ does not go with the option. Where
+the bottom cell is thinner than $1.25\,a$ the level of the exchange is
+lowered, which is the case near the shoreline, where $a$ is a fifth of
+the depth. A cell that reaches above $\delta_s$ from below is filled up
+to its centre. No beach profile was run.
+
+\code{validation/wave\_mixing.py} builds the runs, prints the tables and
+draws the figure. The regression case \code{sedmix} (the case
+\code{sedwave} with the reference concentration at 1 cm and the option)
+keeps the record of the suspended load at three gauges. Its restart
+gave the continuous run (no difference in the load, $4\times10^{-13}$ in
+the concentration), its parallel run the serial one ($6\times10^{-7}$
+of the largest load), and a check of the suite compares the mean load of
+the last two periods at the first gauge with the resolved column (1.07
+after six periods) and tests the integral of the bottom cell on the
+Rouse and the exponential profile.
 
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
@@ -5201,7 +5642,9 @@ under waves, from the log law at the edge of the wave boundary layer
 (Section~\ref{sec:skinwave}).
 The sediment mixes with $\beta\phi$ times the turbulent mixing, with
 $\beta = 1 + 2(w_s/u_*)^2$ \citep{vanrijn1984b} by default or a constant,
-and $\phi$ the optional damping by the suspension. The bedload $\mathbf{q}_b$ follows \citet{mpm1948},
+and $\phi$ the optional damping by the suspension. Under waves an option
+adds the near-bed mixing of \citet{vanrijn2007b} and lets the bottom
+cell carry the load of its profile (Section~\ref{sec:wavemix}). The bedload $\mathbf{q}_b$ follows \citet{mpm1948},
 \citet{vanrijn1984} or a power law of the velocity, with a down-slope
 term. The bed of each column obeys
 \begin{equation}
@@ -5374,8 +5817,8 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-four short
-cases in about 12 minutes with its checks (standing and solitary waves, the
+\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-five short
+cases in about 13 minutes with its checks (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
 run-up with wetting and drying, breaking on Ting \& Kirby's beach with two
@@ -5387,15 +5830,17 @@ $k$--$\omega$ model, the flux of $k$ and the surface without stress of
 Section~\ref{sec:kflux}, with the $k$--$\omega$ model on a no-slip bed
 with the quadratic friction and the record of the bed shear stress of
 Section~\ref{sec:bedstress}, with sand and the skin friction of the wave
-boundary layer of Section~\ref{sec:skinwave}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
+boundary layer of Section~\ref{sec:skinwave}, with the near-bed mixing
+of the waves of Section~\ref{sec:wavemix}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and
 restarted at half time reproduce the serial, continuous runs, to
 $5\times10^{-7}$ m and, at the gauges, $10^{-11}$ m, that the recorded
 bed shear stress is the one of the recorded velocity of the bottom layer,
-and that the recorded skin friction of the sediment under waves is the
-one of its law. The parallel check runs with Open MPI
+that the recorded skin friction of the sediment under waves is the one
+of its law, and that the suspended load with the near-bed mixing of the
+waves is that of a resolved column. The parallel check runs with Open MPI
 or MPICH. With OpenFOAM v2412 the 31 cases gave the stored records of v1912
 to the last digit written (one value of the turbulence of the pores,
 $\nu_t$, differed by $3\times10^{-8}$~m$^2$/s), the seven restarts
@@ -5403,7 +5848,7 @@ reproduced the continuous runs to $4\times10^{-11}$~m and the seven
 parallel runs, with MPICH, the serial runs to $5\times10^{-7}$~m
 (Appendix~\ref{app:usage}); \code{tkk} and \code{tkbed}, added later,
 gave the records of v1912 to $10^{-10}$ with v2412, and \code{sedwave}
-to the last digit written.
+and \code{sedmix} to the last digit written.
 
 \paragraph{Parallel speed-up.} On an otherwise idle machine with two cores
 and the \code{structured} decomposition, Ting \& Kirby's beach with

@@ -33,6 +33,12 @@
 //                                  // (erosionRate, tauCe, tauCd) | none
 //         // beta        vanRijn;  mixing factor (default; betaMax), or 1
 //         // mixingDamping none;   or vanRijn: damping by the suspension
+//         // waveMixing  yes;      near-bed mixing of the waves (van Rijn
+//         //                  2007) and the bottom cell with the load of
+//         //                  its profile, for pickup reference
+//         //                  (wavePeriod; waveMixingCoeff 0.018,
+//         //                  waveMixingLayerMin 0.1, waveMixingLayerMax
+//         //                  0.5 or waveMixingLayer, waveRoughness ks)
 //         // settlingFlux exponential;  or scheme (div(phiC,C))
 //         // nu          1e-6;     viscosity of the water (D*, w_s)
 //         // shearStressDeviation 0;  [Pa] fluctuating skin stress
@@ -158,6 +164,55 @@ auto sedWaveFw = [&](const scalar Uw)
 
     return min(max(fRough, fSmooth), sedWaveFwMax);
 };
+
+// Near-bed mixing of the waves (waveMixing). On a slip bed with layers of
+// centimetres the turbulence of the bottom cell knows nothing of the wave
+// boundary layer and of the vortices of ripples, which keep the sand in
+// suspension in a layer above the bed. van Rijn (2007) describes that
+// layer by a mixing coefficient that is constant over its thickness,
+//     eps_w = 0.018 beta_w delta_s U_w,   z <= delta_s,
+//     delta_s = 2 delta_w,   delta_w = 0.36 A (A/k_sw)^-0.25,
+// with 0.1 m <= delta_s <= 0.5 m, beta_w = 1 + 2 (w_s/u*_w)^2 <= 1.5 and
+// the combination sqrt(eps_c^2 + eps_w^2) with the mixing eps_c of the
+// current, here the turbulent mixing of the model. U_w is the running
+// amplitude of the velocity of the bottom cell (above), A = U_w T/2 pi,
+// u*_w = sqrt(f_w/2) U_w and k_sw = waveRoughness (default ks). The limits
+// are waveMixingLayerMin and waveMixingLayerMax, waveMixingLayer gives
+// delta_s itself, and delta_s is not taken above half the depth. The
+// factor of wave breaking and the mixing of the upper half of the depth
+// of van Rijn's distribution are left to the turbulence of the model.
+//
+// With waveMixing the bottom cell carries the load of the profile between
+// the level a of the pick-up or of the reference concentration and its
+// top (sediment.H), in place of the value of that profile at its centre:
+// where the profile decays within the cell, the value at the centre times
+// the height of the cell is not the load. In van Rijn's model the mixing
+// acts above a reference level of 1 cm or more, with his reference
+// concentration there (pickup reference with referenceHeight). The option
+// needs the exponential fitting of the settling (settlingFlux
+// exponential, the default).
+const bool sedWaveMixing(sedDict.getOrDefault<Switch>("waveMixing", false));
+const scalar sedWaveMixCoeff
+(
+    sedDict.getOrDefault<scalar>("waveMixingCoeff", 0.018)
+);
+const scalar sedWaveMixLayer
+(
+    sedDict.getOrDefault<scalar>("waveMixingLayer", 0)
+);
+const scalar sedWaveMixLayerMin
+(
+    sedDict.getOrDefault<scalar>("waveMixingLayerMin", 0.1)
+);
+const scalar sedWaveMixLayerMax
+(
+    sedDict.getOrDefault<scalar>("waveMixingLayerMax", 0.5)
+);
+const scalar sedWaveKs(sedDict.getOrDefault<scalar>("waveRoughness", sedKs));
+
+// Running mean and amplitude of the velocity of the bottom cells are kept
+// for either option
+const bool sedWaveStats(sedSkinWave || sedWaveMixing);
 
 // Mixing coefficient of the sediment, eps_s = beta phi eps_f, from the
 // turbulent part eps_f of the mixing (nu_t/Sc_t and the channel mixing).
@@ -329,12 +384,42 @@ if (sedimentOn)
             << "skinFriction " << sedSkinName << " unknown; use bottomCell,"
             << " depthAveraged, efficiency or wave" << exit(FatalIOError);
     }
-    if (sedSkinWave && (sedWavePeriod <= 0 || sedWaveAveraging <= 0))
+    if (sedWaveStats && (sedWavePeriod <= 0 || sedWaveAveraging <= 0))
     {
         FatalIOErrorInFunction(sedDict)
-            << "skinFriction wave needs wavePeriod [s] (the period of the"
-            << " waves, the peak period of irregular ones) and a positive"
-            << " waveAveraging" << exit(FatalIOError);
+            << "skinFriction wave and waveMixing need wavePeriod [s] (the"
+            << " period of the waves, the peak period of irregular ones)"
+            << " and a positive waveAveraging" << exit(FatalIOError);
+    }
+    if
+    (
+        sedWaveMixing
+     && (
+            sedWaveMixCoeff < 0 || sedWaveMixLayer < 0 || sedWaveKs <= 0
+         || sedWaveMixLayerMin < 0 || sedWaveMixLayerMax < sedWaveMixLayerMin
+        )
+    )
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "waveMixing needs waveMixingCoeff >= 0, waveRoughness > 0"
+            << " and 0 <= waveMixingLayerMin <= waveMixingLayerMax (or a"
+            << " waveMixingLayer >= 0)" << exit(FatalIOError);
+    }
+    if (sedWaveMixing && !sedExpSettling)
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "waveMixing needs settlingFlux exponential (the default):"
+            << " the load of the bottom cell and the flux to the cell"
+            << " above rest on the profile between the two"
+            << exit(FatalIOError);
+    }
+    if (sedWaveMixing && sedPickup == "vanRijn" && sedPickupHeight <= 0)
+    {
+        FatalIOErrorInFunction(sedDict)
+            << "waveMixing needs the level of the pick-up function,"
+            << " pickupHeight (for instance 2 d50): the bottom cell carries"
+            << " the load of the profile above that level"
+            << exit(FatalIOError);
     }
     if (sedMixDampingName != "none" && sedMixDampingName != "vanRijn")
     {
@@ -382,6 +467,32 @@ if (sedimentOn)
         Info<< "    wave friction factor with the period " << sedWavePeriod
             << " s, running values over " << sedWaveAveraging
             << " periods, at most " << sedWaveFwMax << nl;
+    }
+    if (sedWaveMixing)
+    {
+        Info<< "    near-bed mixing of the waves, coefficient "
+            << sedWaveMixCoeff << ", layer ";
+        if (sedWaveMixLayer > 0)
+        {
+            Info<< sedWaveMixLayer << " m";
+        }
+        else
+        {
+            Info<< "of twice the wave boundary layer (roughness "
+                << sedWaveKs << " m) within " << sedWaveMixLayerMin
+                << " and " << sedWaveMixLayerMax << " m";
+        }
+        Info<< ", wave period " << sedWavePeriod << " s" << nl;
+        if (sedSuspended && sedPickup == "vanRijn")
+        {
+            WarningInFunction
+                << "waveMixing with the pick-up function at pickupHeight:"
+                << " the near-bed mixing of van Rijn (2007) acts above a"
+                << " reference level of 1 cm or more, with his reference"
+                << " concentration there (pickup reference), and a mixing"
+                << " that stays constant down to a level of grains carries"
+                << " several times that load" << endl;
+        }
     }
     Info<< endl;
 }
@@ -462,7 +573,8 @@ volScalarField shieldsNumber
 );
 
 // Running mean and variance of the velocity of the bottom cells, for the
-// skin friction under waves (skinFriction wave) and its restarts
+// skin friction and the near-bed mixing under waves (skinFriction wave,
+// waveMixing) and their restarts
 volVectorField uBedMean
 (
     IOobject
@@ -471,7 +583,7 @@ volVectorField uBedMean
         runTime.timeName(),
         mesh,
         IOobject::READ_IF_PRESENT,
-        (sedimentOn && sedSkinWave)
+        (sedimentOn && sedWaveStats)
       ? IOobject::AUTO_WRITE
       : IOobject::NO_WRITE
     ),
@@ -488,7 +600,7 @@ volScalarField uBedVar
         runTime.timeName(),
         mesh,
         IOobject::READ_IF_PRESENT,
-        (sedimentOn && sedSkinWave)
+        (sedimentOn && sedWaveStats)
       ? IOobject::AUTO_WRITE
       : IOobject::NO_WRITE
     ),

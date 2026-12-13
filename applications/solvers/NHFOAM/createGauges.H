@@ -226,6 +226,43 @@ if (gaugeBedStress && sedimentOn && gaugePoints.size() && Pstream::master())
     os  << endl;
 }
 
+// and, with a suspended load, that load of the gauge columns [m] (the
+// volume of sediment per plan area), the concentration of their bottom
+// cells and their suspended transport [m2/s], to
+// postProcessing/gauges/<startTime>/sedLoad.dat
+autoPtr<OFstream> gaugeLoadFilePtr;
+
+if
+(
+    gaugeBedStress && sedimentOn && sedSuspended && gaugePoints.size()
+ && Pstream::master()
+)
+{
+    const fileName caseDir
+    (
+        Pstream::parRun() ? runTime.path()/".." : runTime.path()
+    );
+    gaugeLoadFilePtr.reset
+    (
+        new OFstream
+        (
+            caseDir/"postProcessing"/"gauges"/runTime.timeName()/"sedLoad.dat"
+        )
+    );
+    OFstream& os = gaugeLoadFilePtr();
+    os.precision(10);
+    os  << "# Suspended load of the gauge columns [m] (load), concentration"
+        << " of their bottom cells (C1) and suspended transport [m2/s]"
+        << " (qsx qsy)" << nl << "# Time";
+    forAll(gaugeNames, gaugei)
+    {
+        const word& n = gaugeNames[gaugei];
+        os  << tab << n << "_load" << tab << n << "_C1"
+            << tab << n << "_qsx" << tab << n << "_qsy";
+    }
+    os  << endl;
+}
+
 
 // Free-surface snapshots: x, y, bed and eta of every column at the end of the
 // time step nearest to each listed time, written to

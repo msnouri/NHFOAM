@@ -45,10 +45,11 @@
         uFlux /= Vc;
     }
 
-    // Weight of the running values of the skin friction under waves: the
-    // mean over the time run so far, then over waveAveraging periods
+    // Weight of the running values of the velocity of the bottom cells
+    // under waves (skinFriction wave, waveMixing): the mean over the time
+    // run so far, then over waveAveraging periods
     const scalar wWave =
-        sedSkinWave
+        sedWaveStats
       ? dt/min(sedWaveTime + dt, sedWaveAveraging*sedWavePeriod)
       : 0;
 
@@ -71,7 +72,7 @@
         // bottom cell (wave)
         vector waveUt(Zero);
         scalar waveUw = 0;
-        if (sedSkinWave)
+        if (sedWaveStats)
         {
             vector& um = uBedMean[c];
             um += wWave*(uBed[i] - um);
@@ -196,7 +197,7 @@
         shieldsNumber[c] = theta[i];
     }
 
-    if (sedSkinWave)
+    if (sedWaveStats)
     {
         sedWaveTime += dt;
     }
@@ -260,6 +261,61 @@
         // beta phi times the turbulent part, nu_t/Sc_t and the channel
         // mixing (createSediment.H); fBot: beta phi of the bottom cells
         scalarField fBot(fc.size(), 1);
+
+        // Near-bed mixing of the waves (waveMixing, createSediment.H): the
+        // coefficient eps_w of each column and the thickness delta_s of
+        // the layer that has it, from the running amplitude of the
+        // velocity of the bottom cell, and eps_w on the faces between the
+        // layers that are within delta_s of the bed
+        scalarField epsWave(fc.size(), 0), deltaS(fc.size(), 0);
+        scalarField epsWf(sedWaveMixing ? mesh.nInternalFaces() : 0, 0);
+        if (sedWaveMixing)
+        {
+            forAll(fc, i)
+            {
+                const label coli = cellCol[fc[i]];
+                const scalar D = etaCol[coli] - zbCol[coli];
+                const scalar Uw =
+                    Foam::sqrt(2*max(uBedVar[fc[i]], scalar(0)));
+
+                if (Uw > SMALL && D > 2*minDepth)
+                {
+                    const scalar A =
+                        Uw*sedWavePeriod/constant::mathematical::twoPi;
+                    scalar ds = sedWaveMixLayer;
+                    if (ds <= 0)
+                    {
+                        ds =
+                            min
+                            (
+                                max
+                                (
+                                    0.72*A*Foam::pow(A/sedWaveKs, -0.25),
+                                    sedWaveMixLayerMin
+                                ),
+                                sedWaveMixLayerMax
+                            );
+                    }
+                    const scalar usw = Foam::sqrt(0.5*sedWaveFw(Uw))*Uw;
+
+                    deltaS[i] = min(ds, 0.5*D);
+                    epsWave[i] =
+                        sedWaveMixCoeff
+                       *min(1 + 2*sqr(sedWs/max(usw, SMALL)), scalar(1.5))
+                       *deltaS[i]*Uw;
+
+                    const vectorField& Cfi = mesh.Cf().primitiveField();
+                    for (const label f : columns.columnLayerFaces()[coli])
+                    {
+                        if (Cfi[f].z() - zbCol[coli] <= deltaS[i])
+                        {
+                            epsWf[f] = epsWave[i];
+                        }
+                    }
+                }
+            }
+        }
+
         volScalarField DC
         (
             IOobject("DC", runTime.timeName(), mesh),
@@ -289,11 +345,11 @@
                                 scalar(0.05)
                             );
                     }
-                    dc[ci] = sedDiffusivity + f*dc[ci];
                     if (ci == fc[i])
                     {
                         fBot[i] = f;
                     }
+                    dc[ci] = sedDiffusivity + f*dc[ci];
                 }
             }
         }
@@ -308,8 +364,98 @@
         // the cell is (E - w_s R C_1)/R; with z1 below a it is
         // E - w_s R C_1. The reference concentration enters as the flux
         // E = w_s c_a (van Rijn 1986, E_a method).
+        //
+        // With waveMixing the bottom cell carries the load of that profile
+        // between a and its top, C_1 dz = c_a I with I the integral of the
+        // profile phi(z) = exp(-int_a^z w_s/eps dz'), eps =
+        // sqrt((K z (1 - z/D))^2 + eps_w^2) and eps_w up to delta_s. The
+        // net flux into the cell is E - w_s (dz/I) C_1. In the flux to the
+        // cell above the value of the profile at the anchor level z* =
+        // max(z1, a), centreShare = phi(z*) dz/I times C_1, takes the place
+        // of C_1, over the distance from z* to the centre of that cell
+        // (anchorRatio times the distance of the two centres) and with the
+        // turbulent mixing anchorDc of z* when z* lies above z1. Where the
+        // cell does not reach clearly above a (dz < 1.25 a) the level of
+        // the exchange is lowered to 0.8 dz, with the pick-up as it is.
+        // The flow through the face above the bottom cell carries the
+        // value of the profile at that face, topShare = phi(dz) dz/I times
+        // C_1, where the convection scheme takes C_1: the flow through the
+        // sigma faces under a wave goes up and down, and with the mean of
+        // the cell it would pump sediment up the steep profile.
         scalarField E(fc.size(), 0), depFactor(fc.size(), 1);
+        scalarField centreShare(fc.size(), 1), topShare(fc.size(), 1);
+        scalarField anchorRatio(fc.size(), 1), anchorDc(fc.size(), -1);
         const scalarField nutBed(turbulence->nut()().boundaryField()[bottomID]);
+
+        // Integral of phi from a to zTop and its values at z1 and at zTop
+        // (a <= z1 < zTop): the trapezoidal rule in ln z between a,
+        // delta_s, z1 and zTop, exact in the exponent for the profile of
+        // Rouse
+        auto profileLoad = [&]
+        (
+            const scalar a,
+            const scalar z1,
+            const scalar zTop,
+            const scalar D,
+            const scalar K,
+            const scalar eW,
+            const scalar dS,
+            scalar& phi1,
+            scalar& phiTop
+        )
+        {
+            FixedList<scalar, 4> zb;
+            label nb = 0;
+            zb[nb++] = a;
+            if (dS > a && dS < z1)
+            {
+                zb[nb++] = dS;
+            }
+            const label iz1 = nb;
+            zb[nb++] = z1;
+            if (dS > z1 && dS < zTop)
+            {
+                zb[nb++] = dS;
+            }
+            zb[nb++] = zTop;
+
+            const label n = 64;
+            scalar I = 0, p0 = 1;
+            phi1 = 1;
+            for (label s = 0; s < nb - 1; ++s)
+            {
+                const bool wave = 0.5*(zb[s] + zb[s + 1]) <= dS;
+                auto gz = [&](const scalar z)
+                {
+                    const scalar ec = K*z*max(1 - z/D, scalar(0));
+                    return
+                        sedWs*z
+                       /max
+                        (
+                            wave ? Foam::sqrt(sqr(ec) + sqr(eW)) : ec,
+                            VSMALL
+                        );
+                };
+                const scalar du = Foam::log(zb[s + 1]/zb[s])/n;
+                const scalar r = Foam::exp(du);
+                scalar z0 = zb[s], h0 = gz(z0);
+                for (label k = 1; k <= n; ++k)
+                {
+                    const scalar z = (k == n) ? zb[s + 1] : z0*r;
+                    const scalar h = gz(z);
+                    const scalar p =
+                        p0*Foam::exp(-min(0.5*(h0 + h)*du, scalar(50)));
+                    I += 0.5*(p0*z0 + p*z)*du;
+                    z0 = z; h0 = h; p0 = p;
+                }
+                if (s + 1 == iz1)
+                {
+                    phi1 = p0;
+                }
+            }
+            phiTop = p0;
+            return I;
+        };
 
         forAll(fc, i)
         {
@@ -365,20 +511,98 @@
                         fBot[i]*0.41/sedSct
                        *Foam::sqrt((sedNu + nutBed[i])*mag(u1)/z1);
                 }
-                const scalar Z = min(sedWs/max(K, VSMALL), scalar(3));
-                const scalar R =
-                    min
-                    (
-                        max
+                if (sedWaveMixing)
+                {
+                    // the cell carries the load of the profile between
+                    // the level of the exchange and its top
+                    scalar Kc = K;
+                    const scalar dz = 2*z1;
+                    const scalar ac = min(a, 0.8*dz);
+                    const scalar zs = max(z1, ac);
+                    scalar phi1 = 1, phiTop = 1, I = dz;
+
+                    // the load of the profile above ac and its value at
+                    // the anchor level; with the damping of the mixing by
+                    // the suspension a second time, with the damping of
+                    // the concentration at the anchor level in place of
+                    // that of the mean of the cell
+                    for (label pass = 0; pass < (sedMixDamping ? 2 : 1); ++pass)
+                    {
+                        I =
+                            max
+                            (
+                                profileLoad
+                                (
+                                    ac, zs, dz, D, Kc, epsWave[i], deltaS[i],
+                                    phi1, phiTop
+                                ),
+                                1e-3*dz
+                            );
+                        if (sedMixDamping && pass == 0)
+                        {
+                            const scalar r =
+                                max(phi1*dz/I*C[c], scalar(0))/0.65;
+                            const scalar fNew =
+                                betaMix[i]
+                               *max
+                                (
+                                    1 + Foam::pow(r, 0.8) - 2*Foam::pow(r, 0.4),
+                                    scalar(0.05)
+                                );
+                            const scalar ratio = fNew/max(fBot[i], SMALL);
+
+                            DC[c] =
+                                sedDiffusivity
+                              + ratio*(DC[c] - sedDiffusivity);
+                            fBot[i] = fNew;
+                            if (!channelMixing && nutBed[i] > 0)
+                            {
+                                Kc *= ratio;
+                            }
+                            else
+                            {
+                                Kc = DC[c]/(z1*(1 - z1/D));
+                            }
+                        }
+                    }
+                    depFactor[i] = dz/I;
+                    centreShare[i] = phi1*dz/I;
+                    topShare[i] = phiTop*dz/I;
+                    if (zs > z1)
+                    {
+                        const labelList& lf =
+                            columns.columnLayerFaces()[coli];
+                        if (lf.size())
+                        {
+                            anchorRatio[i] =
+                                max
+                                (
+                                    1
+                                  - (zs - z1)
+                                   *mesh.nonOrthDeltaCoeffs()[lf.last()],
+                                    scalar(0.1)
+                                );
+                            anchorDc[i] = Kc*zs*max(1 - zs/D, scalar(0));
+                        }
+                    }
+                }
+                else
+                {
+                    const scalar Z = min(sedWs/max(K, VSMALL), scalar(3));
+                    const scalar R =
+                        min
                         (
-                            Foam::pow((z1/a)*(D - a)/(D - z1), Z),
-                            scalar(1e-3)
-                        ),
-                        scalar(1e3)
-                    );
-                const scalar k = 1/max(R, scalar(1));
-                E[i] *= k;
-                depFactor[i] = R*k;
+                            max
+                            (
+                                Foam::pow((z1/a)*(D - a)/(D - z1), Z),
+                                scalar(1e-3)
+                            ),
+                            scalar(1e3)
+                        );
+                    const scalar k = 1/max(R, scalar(1));
+                    E[i] *= k;
+                    depFactor[i] = R*k;
+                }
             }
 
             if (sedPickupDamping && sedPickup == "vanRijn" && theta[i] > 1)
@@ -387,6 +611,11 @@
             }
 
             E[i] *= avail[i]*sedPickupFactor;
+        }
+
+        if (sedWaveMixing && sedMixDamping)
+        {
+            DC.correctBoundaryConditions();
         }
 
         // Hindered settling: w_s (1 - C)^n with the concentration of the
@@ -459,8 +688,65 @@
                 const scalar wsn = mag(phiS[facei])/magSf[facei];
                 if (wsn > 1e-6*sedWs)
                 {
+                    if (sedWaveMixing)
+                    {
+                        // sqrt(eps_c^2 + eps_w^2) of the two cells, with
+                        // eps_w of the height of the face
+                        const scalar eW = epsWf[facei];
+                        DCf[facei] =
+                            fitted
+                            (
+                                sedDiffusivity
+                              + Foam::hypot(DC[own[facei]] - sedDiffusivity, eW),
+                                sedDiffusivity
+                              + Foam::hypot(DC[nei[facei]] - sedDiffusivity, eW),
+                                wsn,
+                                1/ndc[facei]
+                            );
+                    }
+                    else
+                    {
+                        DCf[facei] =
+                            fitted
+                            (
+                                DC[own[facei]],
+                                DC[nei[facei]],
+                                wsn,
+                                1/ndc[facei]
+                            );
+                    }
+                }
+            }
+            if (sedWaveMixing)
+            {
+                // the face above a bottom cell whose anchor level lies
+                // above its centre: fitted over the distance from the
+                // anchor to the centre of the cell above, with the mixing
+                // of the anchor level
+                forAll(fc, i)
+                {
+                    const labelList& lf =
+                        columns.columnLayerFaces()[cellCol[fc[i]]];
+                    if (anchorDc[i] < 0 || lf.empty())
+                    {
+                        continue;
+                    }
+                    const label facei = lf.last();
+                    const label above =
+                        own[facei] == fc[i] ? nei[facei] : own[facei];
+                    const scalar wsn = mag(phiS[facei])/magSf[facei];
+                    const scalar eW = epsWf[facei];
+
                     DCf[facei] =
-                        fitted(DC[own[facei]], DC[nei[facei]], wsn, 1/ndc[facei]);
+                        fitted
+                        (
+                            Foam::hypot(anchorDc[i], eW),
+                            sedDiffusivity
+                          + Foam::hypot(DC[above] - sedDiffusivity, eW),
+                            wsn,
+                            anchorRatio[i]/ndc[facei]
+                        )
+                       /anchorRatio[i];
                 }
             }
             forAll(mesh.boundary(), patchi)
@@ -532,6 +818,53 @@
             pickup
           + fvOptions(C)
         );
+        if (sedWaveMixing)
+        {
+            // The cell above the bottom cell sees the value of the profile
+            // at the anchor level of the bottom cell, centreShare C_1, in
+            // place of the mean C_1 of that cell: the coefficients of C_1
+            // in the mixing and the settling through the face between the
+            // two are scaled by it, and those of the flow through that
+            // face by topShare
+            const fvScalarMatrix lapM(fvm::laplacian(DCf, C));
+            const fvScalarMatrix convM
+            (
+                fvm::div(phiFlow, C, "div(phiC,C)")
+            );
+            const labelListList& layerFaces = columns.columnLayerFaces();
+            scalarField& diag = CEqn.diag();
+            scalarField& upper = CEqn.upper();
+            scalarField& lower = CEqn.lower();
+
+            forAll(fc, i)
+            {
+                const label c = fc[i];
+                const labelList& lf = layerFaces[cellCol[c]];
+                const scalar s = 1 - centreShare[i];
+                const scalar st = 1 - topShare[i];
+                if (lf.empty())
+                {
+                    continue;
+                }
+                const label f = lf.last();
+                const scalar g = lapM.upper()[f];
+
+                if (own[f] == c)
+                {
+                    const scalar d =
+                        s*(g - tsettle().lower()[f]) - st*convM.lower()[f];
+                    diag[c] -= d;
+                    lower[f] += d;
+                }
+                else
+                {
+                    const scalar d =
+                        s*(g - tsettle().upper()[f]) - st*convM.upper()[f];
+                    diag[c] -= d;
+                    upper[f] += d;
+                }
+            }
+        }
         if (sedExpSettling)
         {
             CEqn += tsettle;
@@ -541,6 +874,55 @@
         fvOptions.constrain(CEqn);
         CEqn.solve();
         fvOptions.correct(C);
+
+        // Suspended load of the gauge columns [m], the volume of sediment
+        // per plan area, the concentration of their bottom cells and their
+        // suspended transport [m2/s], the load of each cell with the
+        // velocity of that cell (createGauges.H)
+        if (gaugeBedStress && gaugePoints.size())
+        {
+            const label start = bp.patch().start();
+            List<FixedList<scalar, 4>> gLoad(gaugePoints.size());
+
+            forAll(gaugeColumn, gaugei)
+            {
+                FixedList<scalar, 4>& v = gLoad[gaugei];
+                v = Zero;
+
+                if (gaugeColumn[gaugei] >= 0)
+                {
+                    const label coli = gaugeColumn[gaugei];
+                    const label i = columns.columnBottomFace()[coli] - start;
+                    for (const label ci : columns.columnCells()[coli])
+                    {
+                        const scalar m = C[ci]*Vc[ci]/planA[i];
+                        v[0] += m;
+                        v[2] += m*uFlux[ci].x();
+                        v[3] += m*uFlux[ci].y();
+                    }
+                    v[1] = C[fc[i]];
+                }
+                forAll(v, k)
+                {
+                    reduce(v[k], sumOp<scalar>());
+                }
+            }
+
+            if (Pstream::master())
+            {
+                OFstream& os = gaugeLoadFilePtr();
+
+                os  << runTime.value();
+                forAll(gLoad, gaugei)
+                {
+                    forAll(gLoad[gaugei], k)
+                    {
+                        os  << tab << gLoad[gaugei][k];
+                    }
+                }
+                os  << endl;
+            }
+        }
 
         const fvPatchScalarField& Cb = C.boundaryField()[bottomID];
         scalar sumE = 0, sumD = 0;

@@ -115,6 +115,128 @@ def wave_skin_friction(t, u, z1, T, ks, nu=1e-6, periods=5.0, fmax=0.3, guard=0.
     return (tau, more) if full else tau
 
 
+def running_amplitude(t, u, T, periods=5.0):
+    """Running mean and amplitude sqrt(2) rms of a record u (n, or n x 2)
+    of the velocity of the bottom cell, as sediment.H keeps them: each step
+    with the weight dt/min(time so far, periods T)."""
+    t = np.asarray(t, float)
+    u = np.asarray(u, float).reshape(len(t), -1)
+    um, var, tw = np.zeros(u.shape[1]), 0.0, 0.0
+    mean, amp = np.zeros_like(u), np.zeros(len(t))
+    for n in range(len(t)):
+        dt = t[n] - t[n - 1] if n else t[0]
+        w = dt / min(tw + dt, periods * T)
+        um += w * (u[n] - um)
+        ut = u[n] - um
+        var += w * (ut @ ut - var)
+        mean[n], amp[n] = um, math.sqrt(2 * max(var, 0.0))
+        tw += dt
+    return mean, amp
+
+
+def wave_mixing(Uw, T, ws, D, ks, kw=None, coeff=0.018, layer=0.0, lmin=0.1, lmax=0.5,
+                nu=1e-6, fmax=0.3):
+    """Near-bed mixing coefficient of the waves and the thickness of its
+    layer (waveMixing; van Rijn 2007): eps_w = coeff beta_w delta_s U_w up
+    to delta_s = 2 delta_w, delta_w = 0.36 A (A/kw)^-0.25, within lmin and
+    lmax (or layer itself) and half the depth D; beta_w = 1 + 2 (ws/u*_w)^2
+    <= 1.5 with u*_w = sqrt(f_w/2) U_w.  As sediment.H."""
+    if Uw <= 1e-15:
+        return 0.0, 0.0
+    A = Uw * T / (2 * math.pi)
+    ds = layer if layer > 0 else min(max(0.72 * A * (A / (kw or ks)) ** -0.25, lmin), lmax)
+    ds = min(ds, 0.5 * D)
+    usw = math.sqrt(0.5 * wave_friction_factor(Uw, T, ks, nu, fmax)) * Uw
+    return coeff * min(1 + 2 * (ws / max(usw, 1e-15)) ** 2, 1.5) * ds * Uw, ds
+
+
+def profile_load(a, z1, zTop, D, K, eW, dS, ws, Dm, n=64):
+    """Integral from a to zTop of the equilibrium profile phi(z) =
+    exp(-int_a^z ws/eps dz'), eps = Dm + sqrt((K z (1 - z/D))^2 + eW^2)
+    with eW up to dS, and phi(z1) (a <= z1 < zTop): the load of the bottom
+    cell over the concentration at a, and the share of the level z1.
+    As profileLoad of sediment.H (trapezoidal rule in ln z), which has
+    Dm = 0: there K comes from the mixing coefficient of the bottom cell,
+    its molecular part included."""
+    zb = [a]
+    if a < dS < z1:
+        zb.append(dS)
+    iz1 = len(zb)
+    zb.append(z1)
+    if z1 < dS < zTop:
+        zb.append(dS)
+    zb.append(zTop)
+    I, p0, phi1 = 0.0, 1.0, 1.0
+    for s in range(len(zb) - 1):
+        wave = 0.5 * (zb[s] + zb[s + 1]) <= dS
+
+        def gz(z):
+            ec = K * z * max(1 - z / D, 0.0)
+            return ws * z / max(Dm + (math.hypot(ec, eW) if wave else ec), 1e-300)
+
+        du = math.log(zb[s + 1] / zb[s]) / n
+        r = math.exp(du)
+        z0, h0 = zb[s], gz(zb[s])
+        for k in range(1, n + 1):
+            z = zb[s + 1] if k == n else z0 * r
+            h = gz(z)
+            p = p0 * math.exp(-min(0.5 * (h0 + h) * du, 50.0))
+            I += 0.5 * (p0 * z0 + p * z) * du
+            z0, h0, p0 = z, h, p
+        if s + 1 == iz1:
+            phi1 = p0
+    return I, phi1
+
+
+def suspension_1dv(t, E, eW, dS, D, a, ws, Dm, K=0.0, n=300, zout=()):
+    """Resolved reference of the suspension of one column: dc/dt =
+    d/dz(eps dc/dz + ws c) between the pick-up level a and the height D,
+    with eps = Dm + sqrt((K z (1 - z/D))^2 + eW^2) (eW up to dS), the
+    pick-up E(t) and the deposition ws c(a) at a, on n cells that grow
+    from a (exponential fitting, implicit).  E, eW, dS: numbers or one
+    value per time.  Returns the load [m] at each time, and with zout the
+    load below each of these heights as well."""
+    from scipy.linalg import solve_banded
+    t = np.asarray(t, float)
+    nt = len(t)
+    E, eW, dS = (np.broadcast_to(np.asarray(v, float), (nt,)) for v in (E, eW, dS))
+    zf = np.geomspace(a, D, n + 1)
+    dz = np.diff(zf)
+    zc = 0.5 * (zf[1:] + zf[:-1])
+    d = np.diff(zc)
+    zi = zf[1:-1]
+    ec = K * zi * np.maximum(1 - zi / D, 0.0)
+    below = [zf[1:] <= z for z in zout]
+    c = np.zeros(n)
+    load = np.zeros(nt)
+    part = np.zeros((nt, len(zout)))
+    for it in range(nt):
+        dt = t[it] - t[it - 1] if it else t[0]
+        eps = Dm + np.where(zi <= dS[it], np.hypot(ec, eW[it]), ec)
+        P = np.minimum(ws * d / eps, 500.0)
+        em = np.exp(-P)
+        # upward flux between the cells i and i+1: ws (c_i em - c_{i+1})/(1 - em)
+        lo = np.where(P > 1e-8, ws * em / np.maximum(1 - em, 1e-300), eps / d)
+        up = np.where(P > 1e-8, ws / np.maximum(1 - em, 1e-300), eps / d)
+        # bed: net flux E e^-Ph - ws c_1 through the half cell below the first centre
+        e1 = Dm + (math.hypot(K * zf[0], eW[it]) if zf[0] <= dS[it] else K * zf[0])
+        eh = math.exp(-min(ws * 0.5 * dz[0] / e1, 500.0))
+        ab = np.zeros((3, n))
+        ab[1] = dz / dt
+        ab[1, :-1] += lo
+        ab[1, 1:] += up
+        ab[0, 1:] = -up
+        ab[2, :-1] = -lo
+        ab[1, 0] += ws
+        rhs = c * dz / dt
+        rhs[0] += E[it] * eh
+        c = solve_banded((1, 1), ab, rhs)
+        load[it] = float(c @ dz)
+        for k, m in enumerate(below):
+            part[it, k] = float(c[m] @ dz[m])
+    return (load, part) if len(zout) else load
+
+
 def write_C(case, internal, patches, empty=True):
     bf = "".join(f"    {n}\n    {{\n        {t}\n    }}\n" for n, t in patches.items())
     if empty:

@@ -301,8 +301,14 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         beach it gave 2.8 to 3.5 times the crest Shields number of the
         default with five layers, the same values with ten layers within
         3\% away from the breaking point, and the log law in a steady
-        current. The suspended load under waves stayed unresolved: ten
-        layers carried half the load of five (Section~\ref{sec:skinwave}).
+        current. The suspended load under waves followed the height of
+        the bottom cell (ten layers carried half the load of five,
+        Section~\ref{sec:skinwave}). With the near-bed mixing of
+        \citet{vanrijn2007b}, his reference concentration and a bottom
+        cell that carries the load of its profile, the mean load of a
+        flat flume was that of a resolved column within 1\% on five to
+        40 layers, and on the beach ten layers had 0.89 to 1.20 times
+        the load of five (Section~\ref{sec:wavemix}).
   \item \textbf{Two OpenFOAM versions.} The code builds from the same
         sources with v1912 and v2412. With v2412 the regression suite gives
         the records of v1912 to the last digit written, the restarts the
@@ -490,11 +496,16 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         checked against its limits and not against measured transport, has
         no phase lead, no effect of the acceleration and one wave period
         given by the user, and overstates the peaks of weak waves on a
-        strong current. Under waves the suspended load is not resolved on
-        layers of centimetres with either option, since the profile
-        between the pick-up level and the centre of the bottom cell is at
-        its bound and the load follows the height of that cell. No beach
-        profile has been run (Section~\ref{sec:skinwave}).
+        strong current. Under waves the suspended load follows the height
+        of the bottom cell on layers of centimetres unless the near-bed
+        mixing of the waves is on. The size of the load with that option
+        was not checked against measurements. It rests on the
+        coefficients of \citet{vanrijn2007b} for mean profiles and on
+        his lower limit of 0.1 m for the mixing layer, without which the
+        load of a flume of 0.4 m was an eighth. The net suspended
+        transport of waves stays sensitive to the layers, and the running
+        amplitude reads any unsteadiness as waves. No beach profile has
+        been run (Sections~\ref{sec:skinwave} and~\ref{sec:wavemix}).
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
         (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach,
         the late motion of the slide, breaking and the vertical
@@ -539,13 +550,12 @@ on the same set-ups, from the simplest upwards, and they changed the code:
         needs and a way to keep \code{nhCrankNicolson} from overshooting
         where a bore runs over dry land.
   \item Sediment. The depression downstream of the trenches of van Rijn
-        and the adjustment of the pick-up flume. Under waves, the mixing
-        between the bed and the centre of a thick bottom cell, without
-        which the suspended load follows the height of that cell
-        (Section~\ref{sec:skinwave}), then the skin friction of that
-        section and the mixing against measured transport under waves,
-        with a phase lead and the roughness of a mobile bed, and a beach
-        profile. A dam break over a mobile bed, graded sediment and a
+        and the adjustment of the pick-up flume. Under waves, the skin
+        friction of Section~\ref{sec:skinwave} and the near-bed mixing
+        of Section~\ref{sec:wavemix} against measured concentrations
+        and transport, with a phase lead, the roughness of a mobile bed,
+        the mixing layer at small scale and the net transport of waves,
+        which still depends on the layers, and a beach profile. A dam break over a mobile bed, graded sediment and a
         slope effect on the threshold. For the dune of
         Section~\ref{sec:current-sediment}, the scour at the lee foot, the
         measured concentrations, a sheet-flow layer and the thin fast flows

@@ -482,8 +482,14 @@ python3 crest_front.py $OUT/crest_front.png $TK94 \
 BS=${BS:-/home/claude/runs_bs}
 python3 bed_stress.py plot $BS $OUT/bed_stress_tingkirby.png $OUT/bed_stress_edge.png
 # the skin friction of the sediment under waves (README 6.46):
-# sand_waves.py build $SW and $SW/Allrun (four runs on Ting & Kirby's beach
-# and two of a steady current); sand_waves.py table $SW prints the tables,
-# sand_waves.py trial $SW the weighting that was tried first
-SW=${SW:-/home/claude/runs_sw2}
-python3 sand_waves.py plot $SW $OUT/sand_waves_skin.png
+# sand_waves.py build $SAND and $SAND/Allrun (four runs on Ting & Kirby's
+# beach and two of a steady current); sand_waves.py table $SAND prints the
+# tables, sand_waves.py trial $SAND the weighting that was tried first
+SAND=${SAND:-/home/claude/runs_sw2}
+python3 sand_waves.py plot $SAND $OUT/sand_waves_skin.png
+# the near-bed mixing of the waves (README 6.47): wave_mixing.py build $MIX
+# and $MIX/Allrun (18 runs of a flat flume, four on Ting & Kirby's beach
+# and six of van Rijn's pick-up flume); wave_mixing.py table $MIX prints
+# the tables; the figure also takes the runs of 6.46 without the mixing
+MIX=${MIX:-/home/claude/runs_mix}
+python3 wave_mixing.py plot $MIX $OUT/wave_mixing_load.png $SAND
