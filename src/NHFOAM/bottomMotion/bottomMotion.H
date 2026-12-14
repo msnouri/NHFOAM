@@ -64,6 +64,36 @@ Description
     }
     \endverbatim
 
+    type file: a vertical displacement read from files, for slides that
+    deform (the slide thickness of a granular or viscous slide model) or a
+    seabed deformation of any shape. The displacement is added to the
+    bottom of the mesh, as for the other types, so a slide is given by its
+    vertical thickness above the bed of the mesh.
+    \verbatim
+    bottomMotion
+    {
+        type        file;
+        directory   "constant/bottomMotion";    // relative to the case
+        timeInterpolation  pchip;               // pchip (default) | linear
+    }
+    \endverbatim
+    The directory holds plain text files of numbers separated by blanks,
+    commas or line breaks (lines that start with # are skipped):
+      - x: the grid in x, nx increasing values [m]
+      - y: optional, the grid in y, ny increasing values [m]; without it,
+        or with one value, the displacement does not depend on y
+      - times: the times of the records, increasing [s]
+      - 0, 1, 2, ...: one record per time, nx*ny values with x running
+        fastest (ny lines of nx values) [m, + up]
+    The records are interpolated bilinearly in x and y, and in time by
+    piecewise cubic Hermite polynomials with the slopes of Fritsch &
+    Butland (1984) and one-sided end slopes, as SciPy's PchipInterpolator
+    (pchip: the bed velocity is continuous and the displacement stays
+    within the values of the records), or linearly. Before the first
+    time the first record holds, and after the last time the last one.
+    Outside the grid the displacement is zero. The records are read when
+    the time reaches them, and those behind are released.
+
 SourceFiles
     bottomMotion.C
 
@@ -75,6 +105,8 @@ SourceFiles
 #include "dictionary.H"
 #include "vectorField.H"
 #include "point.H"
+#include "fileName.H"
+#include "PtrList.H"
 
 // * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * * //
 
@@ -89,7 +121,7 @@ class bottomMotion
 {
 public:
 
-    enum motionType { NONE, UPLIFT, SLIDE };
+    enum motionType { NONE, UPLIFT, SLIDE, FILE };
 
 
 private:
@@ -119,6 +151,15 @@ private:
         scalar stopDistance_;
         scalar stopLength_;
 
+        // File
+        fileName dataDir_;
+        bool pchip_;
+        scalarField fx_;
+        scalarField fy_;
+        scalarField ft_;
+        mutable PtrList<scalarField> records_;
+        mutable bool edgeWarned_;
+
 
     // Private Member Functions
 
@@ -131,14 +172,32 @@ private:
         //- Displacement of the slide centre along the slope
         scalar slideDistance(const scalar t) const;
 
+        //- Record k of the file type, read when first needed
+        const scalarField& record(const label k) const;
+
+        //- Release the records outside [lo, hi]
+        void releaseRecords(const label lo, const label hi) const;
+
+        //- Bilinear value of a record at a horizontal position (zero
+        //  outside the grid)
+        scalar gridValue(const scalarField& f, const point& x) const;
+
+        //- Displacement of the file type at a position and time
+        scalar fileDisplacement(const point& x, const scalar t) const;
+
 
 public:
 
     // Constructors
 
         //- Construct from the NHFOAM dictionary (optional sub-dictionary
-        //  bottomMotion)
-        explicit bottomMotion(const dictionary& nhDict);
+        //  bottomMotion) and the case directory, the root of a relative
+        //  directory of the file type
+        explicit bottomMotion
+        (
+            const dictionary& nhDict,
+            const fileName& caseDir = fileName::null
+        );
 
 
     // Member Functions

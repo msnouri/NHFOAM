@@ -536,8 +536,14 @@ on the same set-ups, from the simplest upwards, and they changed the code:
   \item \textbf{3D restarts on v2412.} With the backward time scheme the
         restart of a three-dimensional basin differs from the continuous
         run by $1.8\times10^{-6}$ m on v2412 ($10^{-10}$ m on v1912, none
-        with Euler steps); the cause was not found
-        (Section~\ref{sec:slidegauge}).
+        with Euler steps), and by $1.3\times10^{-5}$ m with a moving
+        bottom. Two-dimensional cases restart exactly on v2412. The cause
+        was not found (Sections~\ref{sec:slidegauge} and~\ref{sec:bedfile}).
+  \item \textbf{Slides from files.} The displacement read from files is
+        vertical and single-valued, so a slide is given by its vertical
+        thickness, and the $\sigma$-layers follow a bed as steep as the
+        face of the slide. The converter from sedInterFoam reads
+        two-dimensional cases only (Section~\ref{sec:bedfile}).
   \item \textbf{OpenFOAM version.} The code is built and tested with
         v1912 and v2412 (Appendix~\ref{app:usage}). The releases after
         v2412 (v2506, v2512) have not been tried, and the conda-forge
@@ -606,8 +612,10 @@ on the same set-ups, from the simplest upwards, and they changed the code:
   \item Overtopping and run-up against measurements, and forces of bores
         on walls against flume tests.
   \item The landslide. The measured motion of the slide in its first
-        second, the gap under it and the flow around it, a bed motion read
-        from a file, and the restart of 3D cases on v2412.
+        second, the gap under it and the flow around it, the granular slide
+        of \citet{grilli2017} from the solid fraction of its sedInterFoam
+        run (Section~\ref{sec:bedfile}), and the restart of 3D cases on
+        v2412.
   \item A build and the regression suite with the releases after v2412.
   \item Depth-integrated granular slides for landslide tsunamis, as the
         two-layer granular \citep{ma2015}, viscous and deformable slides

@@ -450,11 +450,11 @@ Releases after v2412
 have not been tried. `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs thirty-seven short cases (about
+*Tests.* `validation/regression.py <workDir>` runs thirty-eight short cases (about
 13 minutes with its checks, 7 of them for the cases: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, with sand and the skin friction of the wave boundary layer of 6.46, with the near-bed mixing of the waves of 6.47, irregular waves over sand with the record of the concentration at heights of 6.48 and the time-averaged stress of 6.49, a basin with gauges interpolated between the columns (6.50), the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, with sand and the skin friction of the wave boundary layer of 6.46, with the near-bed mixing of the waves of 6.47, irregular waves over sand with the record of the concentration at heights of 6.48 and the time-averaged stress of 6.49, a basin with gauges interpolated between the columns (6.50) and with a bed displacement read from files (6.51), the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -465,8 +465,9 @@ friction of the sediment under waves is the one of its law (6.46), and
 that the suspended load with the near-bed mixing of the waves is that
 of a resolved column (6.47), and that the record of the concentration at
 heights is the profile of the bottom cell and keeps the balance of the
-load (6.48), and that the interpolated gauges are the interpolation of the
-written elevation (6.50).
+load (6.48), that the interpolated gauges are the interpolation of the
+written elevation (6.50), and that the bottom of the mesh is the
+interpolation of the files of the bed motion (6.51).
 `--update` stores new references.
 
 ---
@@ -902,7 +903,7 @@ bottomFriction               // quadratic bottom stress
 
 bottomMotion                 // prescribed seabed motion
 {
-    type        uplift;      // or slide (see src/NHFOAM/bottomMotion)
+    type        uplift;      // or slide, file (src/NHFOAM/bottomMotion)
     min         (-0.305 -1 0);
     max         ( 0.305  1 0);
     amplitude   0.0005;      // [m], + up
@@ -925,6 +926,13 @@ bottomMotion                 // rigid slide on a plane slope
     // stopDistance      2.1;    // the slide is brought to rest at this
     // stopLength        0.1;    //   distance along the slope, over
     //                           //   stopLength (default: it never stops)
+}
+
+bottomMotion                 // displacement read from files (6.51)
+{
+    type        file;
+    directory   "constant/bottomMotion"; // x, y (optional), times, 0, 1, ...
+    timeInterpolation  pchip;    // or linear
 }
 ```
 
@@ -1909,7 +1917,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): thirty-seven
+- **Regression suite** (`validation/regression.py`, section 2): thirty-eight
   short cases against stored references; the parallel runs of its eleven
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34, one with the roller momentum of 6.36 too, one with the blended scheme and the time scheme `nhCrankNicolson` of 6.40, one with the k–ω model, the flux of k and the surface without stress of 6.42, one with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, one with sand and the skin friction of the wave boundary layer of 6.46, one with the near-bed mixing of the waves of 6.47) match the serial ones to 5·10⁻⁷ m, the restarted runs
@@ -2374,6 +2382,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | suspended sand under irregular waves that do not break against measured concentrations: the flume that Lesser et al. used for DELFT3D and eight Delta Flume tests of van Rijn's table, with the inputs of a flat bed and those of van Rijn for ripples | Lesser et al. (2004), van Rijn (2007), van Rijn et al. (1993), Chung et al. (2001) | 6.48 |
 | the reference concentration of van Rijn's time-averaged effective stress, with A_w the peak orbital excursion: a steady current and the benchmarks of 6.48 | van Rijn (2007; n.d.; 2023), van Rijn (1986), Lesser et al. (2004) | 6.49 |
 | gauges interpolated between the columns; the landslide of Enet & Grilli read at its gauges, and against NHWAVE on grids of 2 and 1 cm | Enet & Grilli (2007), Ma et al. (2012) | 6.50 |
+| a bed motion read from files: a rigid and a spreading body over a flat bed against the solver's body and linear theory, and the slide of sedInterFoam turned into the files | Enet & Grilli (2007), Grilli et al. (2017) | 6.51 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -8715,10 +8724,112 @@ second, the water that passes through the 4 mm gap under it, and losses in
 the flow around the body (separation behind it), as 6.29 listed. Neither
 model has slides that deform. NHWAVE has three such models (a two-layer
 granular slide after Ma et al. 2015, a viscous fluid slide and a deformable
-granular slide), and NHFOAM has only prescribed rigid slides and uplift.
+granular slide), and NHFOAM has only prescribed rigid slides and uplift
+(6.51 adds a bed motion read from files, for the slides of other models).
 `landslide_resolution.py` builds the NHFOAM runs (`build`), writes the
 inputs of the NHWAVE runs from its example (`nhwave`), prints the numbers
 (`table`) and draws the figure (`plot`).
+
+### 6.51 A bed motion read from files, for the slides of other models
+
+Section 6.50 ended with what NHFOAM lacks for landslides, slides that
+deform. With `bottomMotion { type file; }` the displacement of the bed is
+read from files, so that the slide of a granular or viscous model (the
+thickness of the slide of sedInterFoam, for example) drives the waves of
+NHFOAM, which carries them into the far field.
+
+**The files.** A folder (`constant/bottomMotion` by default, relative to
+the case) holds plain text: `x` (nx increasing values), an optional `y`,
+`times`, and one record per time named `0`, `1`, ... with nx·ny values, x
+running fastest. The displacement is vertical and is added to the bottom of
+the mesh, as for the uplift and the rigid slide, so a slide is given by its
+vertical thickness above the bed of the mesh. The solver interpolates the
+records bilinearly in x and y, and in time with the piecewise cubic Hermite
+polynomials of pchip (the slopes of Fritsch & Butland 1984 and one-sided end
+slopes, as SciPy's `PchipInterpolator` computes them), which keep the bed
+velocity continuous and the displacement within the values of the records.
+`timeInterpolation linear` interpolates linearly. The first record holds
+before its time and the last one after it. Outside the grid the
+displacement is zero, and a record that does not go to zero at the edge of
+its grid gives a warning. The records are read when the time reaches them
+and released behind it, so that a long record of a three-dimensional slide
+does not have to fit in memory. `validation/bed_file.py` writes and reads
+the files and interpolates them as the solver does.
+
+**Checks.** The regression case `bedfile` is the basin of `gaugelin` with a
+mound that grows and moves, on a grid of seven by five uneven points with five
+records at uneven times. At five written times, between the records and
+after the last one, the bottom of the mesh agreed with the interpolation of
+the files in Python to 5·10⁻¹⁷ m. The bottom of the parallel run was the
+serial one exactly, and the surface agreed to 3·10⁻⁷ m. An uplift read from
+files gave its serial run to 7.4·10⁻⁸ m in parallel, as the uplift of the
+solver did, and the largest elevations of the two at the gauges differed
+by 0.4 µm in 1.18 mm. The restart gave the continuous run to 10⁻¹⁶ m on v1912 and to
+1.3·10⁻⁵ m on v2412. The three-dimensional restart of v2412 (6.50) is larger
+with a moving bottom, and two-dimensional runs with a bottom read from files
+restart on v2412 to 5·10⁻¹³ m.
+
+The thin body of 6.29 (5 mm thick, over a flat bed in 0.3 m of water, three
+layers, Δx = 2.5 cm, 4 s) was written to files on a grid of 1 cm and read
+back (`validation/bed_file.py`):
+
+| records | difference from the solver's body at the four gauges |
+|---|---|
+| every 0.01 s, pchip | 0.009 mm (0.09% of the range) |
+| every 0.02 s, pchip | 0.018 mm (0.18%) |
+| every 0.05 s, pchip | 0.057 mm (0.57%) |
+| every 0.02 s, linear | 0.018 mm (0.18%) |
+
+Linear interpolation in time gave the records of pchip to 0.013 mm. Neither
+added short waves: the records less their running mean over 0.05 s have the
+same rms in the four runs (5 to 10 µm, depending on the gauge).
+
+A body that spreads as it moves tests a bed that deforms. Its length grows as
+1 + t/τ (τ = 1 s) and its thickness falls in proportion, with the law of
+motion of 6.29, and its records are 0.02 s apart. Linear potential theory
+for the same bed motion (`slide_theory.py`) gave:
+
+| run | rms of the difference (share of the range) | largest crest, NHFOAM / theory | rms of the tail / theory |
+|---|---|---|---|
+| spreading body, 3 layers | 0.006–0.012 | 0.96–1.00 | 0.96–0.98 |
+| spreading body, 5 layers | 0.005–0.009 | 0.98–1.01 | 0.97–1.01 |
+| rigid body of the solver, 3 layers | 0.008–0.020 | 0.90–1.01 | 0.92–0.97 |
+
+![bed file](doc/figures/bed_file.png)
+
+*(a) The rigid body of 6.29 at x = 4 and 6 m: linear theory, the body of
+the solver and its records every 0.02 s with pchip and linear interpolation
+in time; (b) the spreading body, read from files, with three and five
+layers, against linear theory.*
+
+**From sedInterFoam.** `validation/slide_from_sedinterfoam.py` turns the
+solid fraction of a two-dimensional sedInterFoam (or sedFoam) case into
+these files. At each written time the fraction is interpolated linearly on
+the Delaunay triangles of the cell centres onto vertical lines a distance
+dx apart. The top of the slide is the highest crossing of an iso-value (0.3
+by default) on each line, and the thickness is its height above the rigid
+bed, which is given as a piecewise-linear profile. The script reads ascii
+and binary fields, compressed or not, and decomposed cases, and the cell
+centres come from `postProcess -func writeCellCentres -time 0`. A synthetic
+case checks it (`slide_from_sedinterfoam.py selftest <dir>`): a mound that
+slides and spreads on the slope of Grilli et al. (2017), on scattered cell
+centres 2.5 mm apart with an interface 1.5 mm thick, written in binary and
+ascii, and once in two processor directories. The thickness came back to
+0.2–0.5 mm rms over the mound, 2 mm at most at its thin edges, and its area
+to 0.3%.
+
+**The granular slide of Grilli et al. (2017).** `validation/grilli2017.py`
+builds the flume of their Test 17 for NHFOAM: a 35° slope down to the flume
+bottom at x = 1.08 m, still water 0.330 m deep, a dry beach with wetting and
+drying from x = 0.5 m, a wall at x = 6 m and the gauges WG1 to WG4 at x =
+1.4, 2.4, 3.4 and 4.4 m, with the slide from the files of a sedInterFoam
+run. The set-up was run with a rigid copy of the initial wedge sliding down
+the slope (`grilli2017.py wedge`). The wedge tests the geometry, the dry
+beach and the face of the slide (0.1 m high over one column) on the
+σ-mesh, and it is not a model of the slide. The run was stable, and its
+waves reached the four gauges at the measured times, two to three times as
+high as measured. The comparison with the measured records needs the solid fraction
+of the sedInterFoam run, which is not in this repository.
 
 ## 7. Limitations (this version)
 
@@ -8972,8 +9083,15 @@ inputs of the NHWAVE runs from its example (`nhwave`), prints the numbers
   d = 120 mm (6.50).
 - **3D restarts on v2412.** With the backward time scheme the restart of
   the three-dimensional basin `gaugelin` differs from the continuous run
-  by 1.8·10⁻⁶ m on v2412 (10⁻¹⁰ m on v1912, none with Euler steps); the
-  cause was not found (6.50).
+  by 1.8·10⁻⁶ m on v2412 (10⁻¹⁰ m on v1912, none with Euler steps), and
+  the basin `bedfile`, with a moving bottom, by 1.3·10⁻⁵ m (10⁻¹⁶ m on
+  v1912). Two-dimensional cases restart exactly on v2412. The cause was not
+  found (6.50, 6.51).
+- **Slides from files** (6.51). The displacement is vertical and
+  single-valued, so a slide is given by its vertical thickness, and the
+  σ-layers follow a bed as steep as the face of the slide (0.1 m over one
+  column for the wedge of Grilli et al. 2017). `slide_from_sedinterfoam.py`
+  reads two-dimensional cases only.
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
   have the waves behind the bar up to 0.08 s early (6.3), and with 10 layers
   all three models are 0.1–0.18 s early in case C (5.7).
@@ -9099,9 +9217,9 @@ Next:
    walls against flume tests.
 8. The landslide: the measured motion of the slide in its first second in
    place of the fitted law, the gap under the slide and the flow around it
-   (6.29, 6.50), a bed motion read from a file (to drive the model with
-   the bed of another slide model), and the restart of 3D cases on v2412
-   (6.50).
+   (6.29, 6.50), the granular slide of Grilli et al. (2017) from the solid
+   fraction of its sedInterFoam run (6.51), and the restart of 3D cases on
+   v2412 (6.50, 6.51).
 9. A build and the regression suite with the releases after v2412
    (v1912 and v2412 are done, section 2).
 10. Depth-integrated granular slides on a finite-area mesh for landslide
@@ -9122,6 +9240,14 @@ Next:
 - Ma, G., Kirby, J.T., Hsu, T.-J., Shi, F. (2015). A two-layer granular
   landslide model for tsunami wave generation: Theory and computation.
   *Ocean Modelling* 93, 40–55. doi:10.1016/j.ocemod.2015.07.012
+- Grilli, S.T., Shelby, M., Kimmoun, O., Dupont, G., Nicolsky, D., Ma, G.,
+  Kirby, J.T., Shi, F. (2017). Modeling coastal tsunami hazard from
+  submarine mass failures: effect of slide rheology, experimental
+  validation, and case studies off the US East Coast. *Natural Hazards*
+  86, 353–391. doi:10.1007/s11069-016-2692-3
+- Fritsch, F.N., Butland, J. (1984). A method for constructing local
+  monotone piecewise cubic interpolants. *SIAM Journal on Scientific and
+  Statistical Computing* 5, 300–304. doi:10.1137/0905021
 - Stelling, G., Zijlema, M. (2003). An accurate and efficient finite-difference
   algorithm for non-hydrostatic free-surface flow with application to wave
   propagation. *IJNMF* 43, 1–23.

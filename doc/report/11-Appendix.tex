@@ -32,7 +32,10 @@ The basin \code{gaugelin} of Section~\ref{sec:slidegauge} gives the
 replay of its interpolated gauges to $6\times10^{-13}$~m and its parallel
 run the serial one to $1\times10^{-7}$~m, as with v1912, but its restart
 differs from the continuous run by $1.8\times10^{-6}$~m (v1912:
-$10^{-10}$~m).
+$10^{-10}$~m). The basin \code{bedfile} of Section~\ref{sec:bedfile}
+gives the bottom of its files to $5\times10^{-17}$~m and its parallel run
+the serial one to $3\times10^{-7}$~m, as with v1912, and its restart
+differs by $1.3\times10^{-5}$~m (v1912: $10^{-16}$~m).
 Releases
 after v2412 have not been tried.
 
@@ -219,6 +222,9 @@ bottomMotion                  // uplift, or slide (see the source)
     type uplift;  min (-0.305 -1 0);  max (0.305 1 0);
     amplitude 0.0005;  history exponential;  riseTime 0.1;
 }
+// or, read from files (Section 8.27): x, y (optional), times, 0, 1, ...
+// bottomMotion { type file; directory "constant/bottomMotion";
+//                timeInterpolation pchip; }   // or linear
 \end{verbatim}
 
 \subsection{Boundary wavemaker and turbulence}
@@ -348,6 +354,10 @@ the validation cases and make the figures of this report:
   \item \code{slide\_theory.py}, \code{landslide\_tail.py},
         \code{landslide\_resolution.py}: the landslide of
         Sections~\ref{sec:ma-landslide} and~\ref{sec:slidegauge};
+  \item \code{bed\_file.py}, \code{slide\_from\_sedinterfoam.py},
+        \code{grilli2017.py}: the bed motion read from files, the slide of
+        sedInterFoam turned into them and the flume of
+        \citet{grilli2017} (Section~\ref{sec:bedfile});
   \item \code{irregular\_loss.py}, \code{directional.py},
         \code{second\_order.py}, \code{timeseries\_input.py}: waves on the
         way, short-crested waves, second-order generation and measured

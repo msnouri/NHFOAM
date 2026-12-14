@@ -290,6 +290,11 @@ GI=${GI:-/home/claude/runs_gi}
 python3 landslide_resolution.py plot $GI $GI/nw \
     ${EG07:-/home/claude/ext/nthmp/nthmp-benchmark-problems/BP03-StephanG-Saucer_landslide} \
     $OUT/landslide_resolution.png
+
+# A bed motion read from files (README 6.51): bed_file.py build $BF, each
+# run there with its Allrun
+BF=${BF:-/home/claude/runs_bf}
+python3 bed_file.py plot $BF $OUT/bed_file.png
 # two scalars (README 5.16, 6.28): two_scalars.py build <dir>; the last
 # argument is the salinity-only run of stratified.py
 python3 two_scalars.py check ${TS:-/home/claude/runs_ts} $OUT/two_scalars.png

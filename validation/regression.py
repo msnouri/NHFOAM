@@ -344,6 +344,64 @@ direction       (0.8660254 0.5 0);
     """)
 
 
+# Grid and record times of c_bedfile, uneven on purpose
+BEDFILE_X = [0.1, 0.25, 0.35, 0.5, 0.7, 0.85, 1.0]
+BEDFILE_Y = [0.05, 0.15, 0.3, 0.45, 0.55]
+BEDFILE_T = [0.0, 0.1, 0.25, 0.5, 0.7]
+
+
+def bedfile_records():
+    """A mound that grows and moves in x (zero on the edges of the grid)."""
+    X, Y = np.meshgrid(BEDFILE_X, BEDFILE_Y)
+    recs = []
+    for t in BEDFILE_T:
+        a = 0.005 + 0.015 * (t / 0.7) ** 2
+        r = a * np.exp(-((X - 0.4 - 0.3 * t) / 0.15) ** 2 - ((Y - 0.3) / 0.12) ** 2)
+        r[0, :] = r[-1, :] = r[:, 0] = r[:, -1] = 0.0
+        recs.append(r)
+    return recs
+
+
+def c_bedfile(case):
+    """The basin of gaugelin with a bed displacement read from files
+    (bottomMotion type file, README 6.51): a mound on a grid of 7 by 5
+    uneven points, five records at uneven times, pchip in time, held after
+    the last record (0.7 s) and zero outside the grid."""
+    from bed_file import write_bed
+    mc.constant_files(case, nh_extra="""
+gauges
+{
+    g0    (0.3 0.3 0);
+    g1    (0.6 0.3 0);
+    g2    (0.9 0.1 0);
+    g3    (1.1 0.5 0);
+}
+
+bottomMotion
+{
+    type        file;
+    directory   "constant/bottomMotion";
+}
+""")
+    mc.system_files(case, endTime=1.0, deltaT=0.01, writeInterval=20, libs=True)
+    # all the digits of the mesh, for the check against the files
+    set_dict(case, "system/controlDict", "writePrecision", 17)
+    mc.blockmesh_profile(case, [0.0, 0.48, 1.2], [0.3, 0.3, 0.3], 0.6, 0.05, 3, Ny=10, ygrade=1.5)
+    mc.common_fields(case, walls=("left", "right", "axis", "side"), empty=False)
+    p = os.path.join(case, "0/U")
+    txt = open(p).read()
+    old = "    bottom\n    {\n        type            slip;\n    }"
+    assert old in txt
+    open(p, "w").write(txt.replace(old, "    bottom\n    {\n        type            nhMovingSlipVelocity;\n"
+                                        "        value           uniform (0 0 0);\n    }"))
+    write_bed(os.path.join(case, "constant", "bottomMotion"), BEDFILE_X, BEDFILE_T, bedfile_records(),
+              y=BEDFILE_Y)
+    mc.allrun(case, """
+    runApplication blockMesh
+    runApplication NHFOAM
+    """)
+
+
 CASES = {
     "standing": (c_standing, 1e-8),
     "solitary": (c_solitary, 1e-7),
@@ -382,6 +440,7 @@ CASES = {
     "ts_eta": (c_ts_eta, 1e-6),
     "ts_paddle": (c_ts_paddle, 1e-6),
     "gaugelin": (c_gaugelin, 1e-8),
+    "bedfile": (c_bedfile, 1e-8),
 }
 
 
@@ -513,8 +572,11 @@ PAR_TOL = {"sedirr": (1e-5, 1e-4)}
 # Tolerance of the restart check for the elevation [m]: the restart of the
 # three-dimensional gaugelin on OpenFOAM v2412 with the backward scheme
 # differs from the continuous run by 1.8e-6 m at its end (by 3e-11 m on
-# v1912, and not at all with Euler time steps on v2412; README 6.50)
-RESTART_TOL = {"gaugelin": 1e-5}
+# v1912, and not at all with Euler time steps on v2412; README 6.50), and
+# bedfile, three-dimensional with a moving bottom, by 1.3e-5 m (by 7e-17 m
+# on v1912; two-dimensional cases with a bottom read from files restart
+# exactly on v2412; README 6.51)
+RESTART_TOL = {"gaugelin": 1e-5, "bedfile": 5e-5}
 
 
 def check_parallel(work, base, nproc, build=None):
@@ -926,6 +988,35 @@ def check_gauge_interpolation(base):
                 f" ({', '.join(msg)} mm)")
 
 
+def read_points(path):
+    n, b = foam_body(path)
+    return np.array([r.split() for r in re.findall(r"\(([^()]+)\)", b)[:n]], float)
+
+
+def check_bed_file(base):
+    """The bottom of the mesh of bedfile at every written time against the
+    displacement of its files, interpolated in Python as the solver does
+    (bilinear in x and y, pchip in time)."""
+    from bed_file import read_bed, displacement
+    times = sorted((d for d in os.listdir(base) if re.fullmatch(r"[0-9.]+", d) and float(d) > 0
+                    and os.path.exists(os.path.join(base, d, "polyMesh", "points"))), key=float)
+    if not times:
+        return False, "no written mesh"
+    P0 = read_points(os.path.join(base, "constant/polyMesh/points"))
+    bot = np.abs(P0[:, 2] - P0[:, 2].min()) < 1e-12
+    files = read_bed(os.path.join(base, "constant", "bottomMotion"))
+    worst, largest = 0.0, 0.0
+    for tw in times:
+        P = read_points(os.path.join(base, tw, "polyMesh", "points"))
+        dz = P[bot, 2] - P0[bot, 2]
+        ref = displacement(files, P0[bot, 0], P0[bot, 1], [float(tw)])[0]
+        worst = max(worst, np.abs(dz - ref).max())
+        largest = max(largest, np.abs(ref).max())
+    return worst < 1e-12 and largest > 0.01, (
+        f"largest difference of the bottom from the files at {len(times)} times {worst:.1e} m"
+        f" (largest displacement {1000 * largest:.2f} mm, {bot.sum()} bottom points)")
+
+
 def main(argv):
     update = "--update" in argv
     keep = "--keep" in argv
@@ -981,7 +1072,8 @@ def main(argv):
                           ("sedwave", c_sedwave, " (sedwave)"),
                           ("sedmix", c_sedmix, " (sedmix)"),
                           ("sedirr", c_sedirr, " (sedirr)"),
-                          ("gaugelin", c_gaugelin, " (gaugelin)")):
+                          ("gaugelin", c_gaugelin, " (gaugelin)"),
+                          ("bedfile", c_bedfile, " (bedfile)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue
@@ -1023,6 +1115,11 @@ def main(argv):
         print(f"{'gauges':10s} {'PASS' if ok else 'FAIL'}  {msg}")
         if not ok:
             failed.append("gauge interpolation")
+    if "bedfile" in names and os.path.exists(os.path.join(work, "bedfile", "log.NHFOAM")):
+        ok, msg = check_bed_file(os.path.join(work, "bedfile"))
+        print(f"{'bed file':10s} {'PASS' if ok else 'FAIL'}  {msg}")
+        if not ok:
+            failed.append("bed file")
     if update:
         ref.update(results)
         with open(REF, "w") as f:

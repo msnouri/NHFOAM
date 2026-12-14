@@ -123,8 +123,8 @@ if (restartState)
 // small-amplitude studies only)
 const bool moveMesh(nhProperties.getOrDefault<bool>("moveMesh", true));
 
-// Prescribed bottom motion (uplift, solid slide)
-bottomMotion bedMotion(nhProperties);
+// Prescribed bottom motion (uplift, solid slide, displacement from files)
+bottomMotion bedMotion(nhProperties, runTime.globalPath());
 
 if (bedMotion.active())
 {

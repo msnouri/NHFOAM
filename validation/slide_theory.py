@@ -40,8 +40,13 @@ def bed(x, t, p=P):
     return p["T"] * np.maximum(1 / np.cosh(kb * (x - p["x0"] - s)) - p["eps"], 0) / (1 - p["eps"])
 
 
-def theory(xg, tg, p=P, n=4096, dt=5e-4):
-    """Surface at the positions xg and the times tg."""
+def theory(xg, tg, p=P, n=4096, dt=5e-4, bedf=None):
+    """Surface at the positions xg and the times tg; bedf(x, t): another
+    bed motion than the body of p (README 6.51)."""
+    if bedf is not None:
+        bed = lambda x, t, p: bedf(x, t)
+    else:
+        bed = globals()["bed"]
     L, h = p["L"], p["h"]
     x = (np.arange(n) + 0.5) * L / n
     m = np.arange(n // 4)                               # modes: the body is 16 cells per shortest wave
