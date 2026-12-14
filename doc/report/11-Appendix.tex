@@ -28,6 +28,11 @@ $6\times10^{-7}$ of the largest load in the parallel run), and so does
 \code{sedirr} of Section~\ref{sec:wavemeas} (no difference in the
 record of the concentration at heights of the restart, and
 $3.5\times10^{-6}$~m at the gauge of the parallel run, as with v1912).
+The basin \code{gaugelin} of Section~\ref{sec:slidegauge} gives the
+replay of its interpolated gauges to $6\times10^{-13}$~m and its parallel
+run the serial one to $1\times10^{-7}$~m, as with v1912, but its restart
+differs from the continuous run by $1.8\times10^{-6}$~m (v1912:
+$10^{-10}$~m).
 Releases
 after v2412 have not been tried.
 
@@ -116,6 +121,8 @@ gauges                        // -> postProcessing/gauges/<t0>/eta.dat
 {
     G1  (5.7 0 0);
 }
+gaugeInterpolation nearest;   // or linear: eta interpolated at the
+                              // gauge (Section 8.26)
 gaugeVelocity    no;          // yes: U.dat, velocity of the gauge columns
 gaugeBedStress   no;          // yes: tauBed.dat, their bed shear stress
                               // (with sediment also tauSkin.dat and
@@ -338,6 +345,9 @@ the validation cases and make the figures of this report:
         \code{sand\_waves.py}, \code{wave\_mixing.py},
         \code{wave\_concentration.py}: the surf zone and the sand under
         waves of Sections~\ref{sec:edge} to~\ref{sec:wavemean};
+  \item \code{slide\_theory.py}, \code{landslide\_tail.py},
+        \code{landslide\_resolution.py}: the landslide of
+        Sections~\ref{sec:ma-landslide} and~\ref{sec:slidegauge};
   \item \code{irregular\_loss.py}, \code{directional.py},
         \code{second\_order.py}, \code{timeseries\_input.py}: waves on the
         way, short-crested waves, second-order generation and measured

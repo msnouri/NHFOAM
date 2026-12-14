@@ -306,6 +306,44 @@ def c_ts_paddle(case):
     ti.flat_case(case, "paddle", Hh=0.3, dx=0.04, nz=3, dt=0.01, endTime=5.0)
 
 
+# Gauges of c_gaugelin: (x, y); gE on the processor boundary of the
+# parallel check (12 of the 24 columns), gF at a column centre, gG outside
+GAUGELIN_PB = 0.48 + 2 * 0.72 / 14
+GAUGELIN = {"gA": (0.3, 0.17), "gB": (0.48, 0.31), "gC": (0.61, 0.0),
+            "gD": (1.2, 0.6), "gE": (GAUGELIN_PB, 0.27), "gF": (0.024, 0.0242910206728), "gG": (1.3, 0.3)}
+
+
+def c_gaugelin(case):
+    """A closed basin, 1.2 m by 0.6 m and 0.3 m deep, with an oblique
+    standing wave on columns of two widths in x (4.8 and 5.1 cm) and graded
+    in y, and its elevation interpolated linearly at the gauges
+    (gaugeInterpolation linear, README 6.50)"""
+    gt = "\n".join(f"    {n}    ({x:.12g} {y:.12g} 0);" for n, (x, y) in GAUGELIN.items())
+    mc.constant_files(case, nh_extra=f"""
+gaugeInterpolation  linear;
+
+gauges
+{{
+{gt}
+}}
+""")
+    mc.system_files(case, endTime=1.0, deltaT=0.01, writeInterval=100)
+    mc.blockmesh_profile(case, [0.0, 0.48, 1.2], [0.3, 0.3, 0.3], 0.6, 0.05, 3, Ny=10, ygrade=1.5)
+    mc.common_fields(case, walls=("left", "right", "axis", "side"), empty=False)
+    mc.write(case, "system/nhSetWavesDict", "dictionary", """
+type            standing;
+amplitude       0.003;
+wavelength      0.8;
+origin          (0.1 0.05 0);
+direction       (0.8660254 0.5 0);
+""")
+    mc.allrun(case, """
+    runApplication blockMesh
+    runApplication nhSetWaves
+    runApplication NHFOAM
+    """)
+
+
 CASES = {
     "standing": (c_standing, 1e-8),
     "solitary": (c_solitary, 1e-7),
@@ -343,6 +381,7 @@ CASES = {
     "strip": (c_strip, 1e-4),
     "ts_eta": (c_ts_eta, 1e-6),
     "ts_paddle": (c_ts_paddle, 1e-6),
+    "gaugelin": (c_gaugelin, 1e-8),
 }
 
 
@@ -471,6 +510,11 @@ def mpirun(nproc):
 # processor boundary, which grows over the 30 s of the irregular waves of
 # sedirr to 3.5e-6 m at its gauge, next to that boundary (README 6.48)
 PAR_TOL = {"sedirr": (1e-5, 1e-4)}
+# Tolerance of the restart check for the elevation [m]: the restart of the
+# three-dimensional gaugelin on OpenFOAM v2412 with the backward scheme
+# differs from the continuous run by 1.8e-6 m at its end (by 3e-11 m on
+# v1912, and not at all with Euler time steps on v2412; README 6.50)
+RESTART_TOL = {"gaugelin": 1e-5}
 
 
 def check_parallel(work, base, nproc, build=None):
@@ -493,6 +537,9 @@ structuredCoeffs
 """)
     if not run(case, ["blockMesh"], "log.blockMesh"):
         return False, "blockMesh failed"
+    if "nhSetWaves" in open(os.path.join(case, "Allrun")).read() and \
+            not run(case, ["nhSetWaves"], "log.nhSetWaves"):
+        return False, "nhSetWaves failed"
     if not run(case, ["decomposePar", "-force"], "log.decomposePar"):
         return False, "decomposePar failed"
     t0 = time.time()
@@ -566,7 +613,8 @@ def check_restart(work, base, build=None):
     diff = float(np.abs(es - er).max())
     tname = f"{end:g}"
     dfield = float(np.abs(internal(base, tname, "eta") - internal(case, tname, "eta")).max())
-    ok = abs(ts - tr) < 1e-9 and diff < 1e-9 and dfield < 1e-9
+    rtol = RESTART_TOL.get(os.path.basename(base), 1e-9)
+    ok = abs(ts - tr) < 1e-9 and diff < rtol and dfield < rtol
     msg = (f"max |eta_continuous - eta_restart| at t = {tr:g} s: gauges {diff:.2e} m,"
            f" field {dfield:.2e} m")
     tf = os.path.join(os.path.dirname(gauge_file(base)), "tauSkin.dat")
@@ -780,6 +828,104 @@ def check_concentration(base):
 
 
 # ------------------------------------------------------------------ main
+def foam_body(path):
+    """The list of an ascii OpenFOAM file, after its header and size."""
+    txt = open(path).read()
+    txt = txt[txt.index("}", txt.index("FoamFile")) + 1:]
+    txt = re.sub(r"//[^\n]*", "", txt)
+    m = re.search(r"(\d+)\s*\(", txt)
+    return int(m.group(1)), txt[m.end():]
+
+
+def surface_columns(case):
+    """Horizontal centres and corner points of the columns of the patch
+    surface, from the mesh of the case: (centres, faces as point lists,
+    points, owner cells)."""
+    pm = os.path.join(case, "constant/polyMesh")
+    n, b = foam_body(os.path.join(pm, "points"))
+    pts = np.array([r.split() for r in re.findall(r"\(([^()]+)\)", b)[:n]], float)
+    n, b = foam_body(os.path.join(pm, "faces"))
+    faces = [[int(v) for v in f.split()] for f in re.findall(r"\d+\(([^()]*)\)", b)[:n]]
+    n, b = foam_body(os.path.join(pm, "owner"))
+    owner = np.array(b.split(")")[0].split()[:n], int)
+    btxt = open(os.path.join(pm, "boundary")).read()
+    m = re.search(r"\n\s*surface\s*\{([^}]*)\}", btxt)
+    nf = int(re.search(r"nFaces\s+(\d+);", m.group(1)).group(1))
+    sf = int(re.search(r"startFace\s+(\d+);", m.group(1)).group(1))
+    sfaces = [faces[i] for i in range(sf, sf + nf)]
+    centres = []
+    for f in sfaces:
+        # area-weighted centroid of the triangles about the vertex average
+        P = pts[f][:, :2]
+        c0 = P.mean(axis=0)
+        A, C = 0.0, np.zeros(2)
+        for i in range(len(f)):
+            a, b2 = P[i], P[(i + 1) % len(f)]
+            ar = 0.5 * abs((a[0] - c0[0]) * (b2[1] - c0[1]) - (b2[0] - c0[0]) * (a[1] - c0[1]))
+            A += ar
+            C += ar * (a + b2 + c0) / 3
+        centres.append(C / A)
+    return np.array(centres), sfaces, pts, owner[sf:sf + nf]
+
+
+def interpolate_gauge(P, centres, sfaces, pts, etac):
+    """The elevation at the horizontal point P as gaugeInterpolation linear
+    takes it: barycentric in the triangle of the column centre and two face
+    points, with point values the inverse-distance averages of the columns
+    around each point. None if P lies in no column."""
+    sumw, sumwv = {}, {}
+    for c, f, e in zip(centres, sfaces, etac):
+        for v in f:
+            w = 1.0 / max(np.hypot(*(c - pts[v, :2])), 1e-300)
+            sumw[v] = sumw.get(v, 0.0) + w
+            sumwv[v] = sumwv.get(v, 0.0) + w * e
+    for c, f, e in zip(centres, sfaces, etac):
+        for i in range(len(f)):
+            a, b = pts[f[i], :2], pts[f[(i + 1) % len(f)], :2]
+            det = (a[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (a[1] - c[1])
+            if abs(det) < 1e-300:
+                continue
+            la = ((P[0] - c[0]) * (b[1] - c[1]) - (b[0] - c[0]) * (P[1] - c[1])) / det
+            lb = ((a[0] - c[0]) * (P[1] - c[1]) - (P[0] - c[0]) * (a[1] - c[1])) / det
+            lc = 1 - la - lb
+            if min(la, lb, lc) >= -1e-9:
+                va, vb = (sumwv[f[j]] / sumw[f[j]] for j in (i, (i + 1) % len(f)))
+                return lc * e + la * va + lb * vb
+    return None
+
+
+def check_gauge_interpolation(base):
+    """The interpolated gauges of gaugelin against the same interpolation of
+    the elevation written at the end, the gauge at a column centre against
+    that column and the gauge outside the basin against the nearest column."""
+    times = [d for d in os.listdir(base) if re.fullmatch(r"[0-9.]+", d) and float(d) > 0]
+    if not times:
+        return False, "no written time"
+    tw = max(times, key=float)
+    eta = internal(base, tw, "eta")
+    centres, sfaces, pts, cells = surface_columns(base)
+    etac = eta[cells]
+    d = np.loadtxt(gauge_file(base), comments="#", ndmin=2)
+    i = int(np.argmin(np.abs(d[:, 0] - float(tw))))
+    rec = d[i, 1:]
+    names = [l.split()[1] for l in open(gauge_file(base)) if l.startswith("# g")]
+    worst, msg = 0.0, []
+    for j, n in enumerate(names):
+        P = GAUGELIN[n]
+        e = interpolate_gauge(P, centres, sfaces, pts, etac)
+        if n == "gF":
+            # a column centre: the column itself
+            e2 = etac[int(np.argmin(np.hypot(*(centres - P).T)))]
+            worst = max(worst, abs(rec[j] - e2))
+        if e is None:
+            e = etac[int(np.argmin(np.hypot(*(centres - P).T)))]
+        worst = max(worst, abs(rec[j] - e))
+        msg.append(f"{n} {1000 * rec[j]:.4f}")
+    ok = abs(d[i, 0] - float(tw)) < 1e-9 and worst < 1e-12
+    return ok, (f"largest difference from the replay at t = {tw} s {worst:.1e} m"
+                f" ({', '.join(msg)} mm)")
+
+
 def main(argv):
     update = "--update" in argv
     keep = "--keep" in argv
@@ -834,7 +980,8 @@ def main(argv):
                           ("tkbed", c_tkbed, " (tkbed)"),
                           ("sedwave", c_sedwave, " (sedwave)"),
                           ("sedmix", c_sedmix, " (sedmix)"),
-                          ("sedirr", c_sedirr, " (sedirr)")):
+                          ("sedirr", c_sedirr, " (sedirr)"),
+                          ("gaugelin", c_gaugelin, " (gaugelin)")):
         base = os.path.join(work, n)
         if n not in names or not os.path.exists(os.path.join(base, "log.NHFOAM")):
             continue
@@ -871,6 +1018,11 @@ def main(argv):
         print(f"{'heights':10s} {'PASS' if ok else 'FAIL'}  {msg}")
         if not ok:
             failed.append("concentration at heights")
+    if "gaugelin" in names and os.path.exists(os.path.join(work, "gaugelin", "log.NHFOAM")):
+        ok, msg = check_gauge_interpolation(os.path.join(work, "gaugelin"))
+        print(f"{'gauges':10s} {'PASS' if ok else 'FAIL'}  {msg}")
+        if not ok:
+            failed.append("gauge interpolation")
     if update:
         ref.update(results)
         with open(REF, "w") as f:

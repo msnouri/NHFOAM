@@ -283,6 +283,13 @@ python3 slide_theory.py plot $OUT/slide_theory.png $SL/flat $SL/nw
 python3 landslide_tail.py ${EG07:-/home/claude/ext/nthmp/nthmp-benchmark-problems/BP03-StephanG-Saucer_landslide}/d61g1234.txt \
     $OUT/landslide_tail.png $SL/eg/n3:"NHFOAM, 3 layers" $SL/eg/brk:"NHFOAM, 5 layers" \
     $SL/eg/n10:"NHFOAM, 10 layers" $CMP/nw_eg:"NHWAVE, 3 layers" $SL/nw3d/K5:"NHWAVE, 5 layers"
+# the landslide with the gauges interpolated, against NHWAVE at two
+# resolutions (README 6.50): landslide_resolution.py build $GI, and
+# landslide_resolution.py nhwave <BM2 example> $GI/nw, each run there
+GI=${GI:-/home/claude/runs_gi}
+python3 landslide_resolution.py plot $GI $GI/nw \
+    ${EG07:-/home/claude/ext/nthmp/nthmp-benchmark-problems/BP03-StephanG-Saucer_landslide} \
+    $OUT/landslide_resolution.png
 # two scalars (README 5.16, 6.28): two_scalars.py build <dir>; the last
 # argument is the salinity-only run of stratified.py
 python3 two_scalars.py check ${TS:-/home/claude/runs_ts} $OUT/two_scalars.png

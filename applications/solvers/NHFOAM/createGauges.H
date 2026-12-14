@@ -83,6 +83,142 @@ forAll(gaugePoints, gaugei)
     }
 }
 
+// gaugeInterpolation nearest | linear. nearest (the default) writes the
+// elevation of the column nearest to the gauge. linear interpolates it at
+// the gauge: the column whose surface face contains the point is split into
+// triangles of its centre and two neighbouring face points, and the
+// elevation is the barycentric combination of the column value and the
+// values at the two points (sigmaColumns::surfacePointValues, the inverse-
+// distance average of the columns around a point, as for the mesh motion).
+// A linear surface on a uniform grid is reproduced exactly. The columns
+// move only vertically, so the triangle and its weights are found once.
+// A gauge outside every column (beyond the boundary) keeps the nearest
+// column. Velocity, stress and concentration records keep the nearest column
+const word gaugeInterpName
+(
+    nhProperties.getOrDefault<word>("gaugeInterpolation", "nearest")
+);
+
+if (gaugeInterpName != "nearest" && gaugeInterpName != "linear")
+{
+    FatalIOErrorInFunction(nhProperties)
+        << "gaugeInterpolation " << gaugeInterpName
+        << " is not nearest or linear" << exit(FatalIOError);
+}
+
+const bool gaugeInterp(gaugeInterpName == "linear");
+
+// Per gauge: interpolated (on every processor), and on the processor whose
+// column contains it the column, the two surface points and the weights
+boolList gaugeInterpOn(gaugePoints.size(), false);
+labelList gaugeTriCol(gaugePoints.size(), -1);
+List<FixedList<label, 2>> gaugeTriPts(gaugePoints.size());
+List<FixedList<scalar, 3>> gaugeTriW(gaugePoints.size());
+
+if (gaugeInterp)
+{
+    const polyPatch& sp = columns.surfacePatch();
+    const faceList& lf = sp.localFaces();
+    const pointField& lp = sp.localPoints();
+    const vectorField& cc = columns.columnCentre();
+
+    forAll(gaugePoints, gaugei)
+    {
+        const point& P = gaugePoints[gaugei];
+        label found = -1;
+        FixedList<label, 2> pts(label(-1));
+        FixedList<scalar, 3> w(scalar(0));
+
+        forAll(lf, coli)
+        {
+            const face& f = lf[coli];
+
+            // Horizontal bounding box of the face
+            scalar x0 = GREAT, x1 = -GREAT, y0 = GREAT, y1 = -GREAT;
+            forAll(f, fpi)
+            {
+                x0 = min(x0, lp[f[fpi]].x());
+                x1 = max(x1, lp[f[fpi]].x());
+                y0 = min(y0, lp[f[fpi]].y());
+                y1 = max(y1, lp[f[fpi]].y());
+            }
+            const scalar tol = 1e-9*max(x1 - x0, y1 - y0);
+            if
+            (
+                P.x() < x0 - tol || P.x() > x1 + tol
+             || P.y() < y0 - tol || P.y() > y1 + tol
+            )
+            {
+                continue;
+            }
+
+            const point& c = cc[coli];
+            forAll(f, fpi)
+            {
+                const point& a = lp[f[fpi]];
+                const point& b = lp[f.nextLabel(fpi)];
+                const scalar det =
+                    (a.x() - c.x())*(b.y() - c.y())
+                  - (b.x() - c.x())*(a.y() - c.y());
+                if (mag(det) < VSMALL)
+                {
+                    continue;
+                }
+                const scalar la =
+                (
+                    (P.x() - c.x())*(b.y() - c.y())
+                  - (b.x() - c.x())*(P.y() - c.y())
+                )/det;
+                const scalar lb =
+                (
+                    (a.x() - c.x())*(P.y() - c.y())
+                  - (P.x() - c.x())*(a.y() - c.y())
+                )/det;
+                const scalar lc = 1 - la - lb;
+                if (la >= -1e-9 && lb >= -1e-9 && lc >= -1e-9)
+                {
+                    found = coli;
+                    pts[0] = f[fpi];
+                    pts[1] = f.nextLabel(fpi);
+                    w[0] = lc;
+                    w[1] = la;
+                    w[2] = lb;
+                    break;
+                }
+            }
+            if (found >= 0)
+            {
+                break;
+            }
+        }
+
+        // Points on a processor boundary go to the lowest processor
+        label owner = (found >= 0 ? Pstream::myProcNo() : labelMax);
+        reduce(owner, minOp<label>());
+
+        if (owner == labelMax)
+        {
+            WarningInFunction
+                << "Gauge " << gaugeNames[gaugei] << " at " << P
+                << " lies in no column: it keeps the nearest column" << endl;
+            continue;
+        }
+
+        gaugeInterpOn[gaugei] = true;
+
+        if (owner == Pstream::myProcNo())
+        {
+            gaugeTriCol[gaugei] = found;
+            gaugeTriPts[gaugei] = pts;
+            gaugeTriW[gaugei] = w;
+
+            Pout<< "Gauge " << gaugeNames[gaugei] << " at " << P
+                << ": interpolated in the column at " << cc[found]
+                << " with weights " << w << endl;
+        }
+    }
+}
+
 autoPtr<OFstream> gaugeFilePtr;
 
 if (gaugePoints.size() && Pstream::master())
@@ -103,7 +239,9 @@ if (gaugePoints.size() && Pstream::master())
     OFstream& os = gaugeFilePtr();
     os.precision(10);
 
-    os  << "# Free-surface elevation eta [m] at the nearest column" << nl;
+    os  << "# Free-surface elevation eta [m] "
+        << (gaugeInterp ? "interpolated linearly at the gauge" : "at the nearest column")
+        << nl;
     forAll(gaugeNames, gaugei)
     {
         os  << "# " << gaugeNames[gaugei] << " " << gaugePoints[gaugei] << nl;

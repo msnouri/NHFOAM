@@ -398,7 +398,8 @@ and 12.7, 11.6 and 10.7 mm at g4 (12.8, 10.3, 11.1). The wall is therefore
 not the cause of the excess. The trailing waves ($kh = 3$--5) follow the
 convection scheme instead: they were smaller with the more dissipative TVD
 scheme before the fixes, and NHWAVE's shock-capturing scheme damps them
-most.
+most (on a grid of 1 cm it gives trailing waves close to those of
+\NHFOAM{}, Section~\ref{sec:slidegauge}).
 
 \paragraph{What the trailing waves depend on.} A body with the section of
 the slide, 5 mm thick, was moved over a flat bed in 0.3 m of water with
@@ -415,15 +416,19 @@ which include both replicates and the gauge above the slide
 (Figure~\ref{fig:landslide-tail}). The replicates agreed within 0.5 mm at
 every crest. Bringing the slide to rest after 2.1 m changed the crests by
 0.6 mm or less, so the trailing waves at the gauges came from the first
-second of the motion. No column met the breaking onset. The trough above
-the slide was 20\% deeper than measured with 3, 5 and 10 layers ($-15.5$
-to $-15.8$ mm against $-12.9$ mm), and the second crest at g2 grew with
-the resolution (10.9, 13.7 and 17.1 mm; measured 9.0 mm). The agreement
-of a run with three layers was therefore partly a matter of resolution.
-NHWAVE kept a small third crest with five layers as well (1.7 mm at g2)
-and had a trough above the slide that was 25\% smaller than that of
-\NHFOAM{}, so the two models differed in the first half second, in 6 cm
-of water. For the deeper slide ($d = 120$ mm) the leading trough and
+second of the motion. No column met the breaking onset. At the column
+nearest to the gauge, the trough above the slide was 20\% deeper than
+measured with 3, 5 and 10 layers ($-15.5$ to $-15.8$ mm against
+$-12.9$ mm). That column lies 1.15 cm downslope of the gauge, and read at
+the gauge (Section~\ref{sec:slidegauge}) the trough is $-13.7$ to
+$-13.9$ mm, against $-13.1$ mm measured over 10 ms. The second crest at
+g2 grew with the resolution (10.9, 13.7 and 17.1 mm; measured 9.0 mm).
+The agreement of a run with three layers was therefore partly a matter
+of resolution. NHWAVE kept a small third crest with five layers as well
+(1.7 mm at g2) and had a trough above the slide that was 16\% smaller
+than that of \NHFOAM{} at the gauge. On a grid of 1 cm its trough and
+its trailing waves moved to those of \NHFOAM{}
+(Section~\ref{sec:slidegauge}). For the deeper slide ($d = 120$ mm) the leading trough and
 crest were 17 to 30\% too high. The initial acceleration of the NHWAVE
 example, 1.12 m/s$^2$, differs from the 1.197 m/s$^2$ of the kinematics
 file of the benchmark; with the latter the leading waves were 5 to 6\%
@@ -483,7 +488,7 @@ solitary wave (Section~\ref{sec:ma-solitary}) & height $-6.4\%$, crest 0.77 m la
 submerged bar (Section~\ref{sec:ma-bar}) & phase closer to the lab before the fix & the first-order lag cancelled an error shared with NHWAVE & none yet; the phase now agrees with NHWAVE \\
 submerged bar, long runs (Section~\ref{sec:bar-bc}) & phase drifts by 0.21 s in 20 s & no return current in the wave-making zone & return current (default), or the boundary wavemaker: no drift, steady 1.0 cm error \\
 elliptic shoal (Section~\ref{sec:ma-berkhoff}) & run fails at 35 s in a shallow corner & waves break there; filtered scheme, no breaking model & \code{limitedLinearV} and HFA wherever waves break: the run goes on, same errors \\
-landslide (Section~\ref{sec:ma-landslide}) & trailing waves 1.5--3 times too large & not the wall: the run with the beach gives the same & open \\
+landslide (Section~\ref{sec:ma-landslide}) & trailing waves 1.5--3 times too large & not the wall: the run with the beach gives the same; NHWAVE on a grid of 1 cm has them too & open; the trough above the slide was read at the nearest column (Section~\ref{sec:slidegauge}) \\
 run-up (Section~\ref{sec:wd-runup}) & front too slow, $R/d = 0.41$; oscillating swash & centred face depth, interpolated flux at the tip & upwind (TVD) face depth, supercritical upwind flux: $R/d = 0.531$ (NHWAVE 0.512) \\
 surf zone (Section~\ref{sec:wd-tk}) & heights 6 cm too large at $x = 8$ m & too little dissipation behind the hydrostatic front & breaking age and eddy viscosity (Section~\ref{sec:brk}): mean surf-zone error $+6.1 \to +3.5$ cm (NHWAVE $+4.8$) \\
 longshore current (Section~\ref{sec:brk-ls}) & breaking region crept into deep water along oblique crests & columns joined at the aged threshold & join at $\beta\sqrt{gD}$ \\

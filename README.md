@@ -450,11 +450,11 @@ Releases after v2412
 have not been tried. `./Allwclean`
 removes the build.
 
-*Tests.* `validation/regression.py <workDir>` runs thirty-six short cases (about
+*Tests.* `validation/regression.py <workDir>` runs thirty-seven short cases (about
 13 minutes with its checks, 7 of them for the cases: standing and solitary waves, the boundary wavemaker
 with regular and irregular waves and with measured elevation and paddle
 records, a dam break and the run-up with wetting and drying, breaking on
-Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, with sand and the skin friction of the wave boundary layer of 6.46, with the near-bed mixing of the waves of 6.47, irregular waves over sand with the record of the concentration at heights of 6.48 and the time-averaged stress of 6.49, the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
+Ting & Kirby's beach with two breaking sets, with the vertical viscosity and roller stress of 6.32, with the mass flux of the roller of 6.34 and with its momentum flux of 6.36, with the blended convection scheme and the time scheme `nhCrankNicolson` of 6.40, with the k–ω model, the flux of k and the surface without stress of 6.42, with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, with sand and the skin friction of the wave boundary layer of 6.46, with the near-bed mixing of the waves of 6.47, irregular waves over sand with the record of the concentration at heights of 6.48 and the time-averaged stress of 6.49, a basin with gauges interpolated between the columns (6.50), the k–ω model, k–ε with the turbulence of stems in a channel flow and of the pores of a block under waves, a lock exchange with salinity and the Smagorinsky model, one with salinity and temperature, waves on a current, short-crested waves with their bound long waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow with van Rijn's closures, a bottom uplift and a triangulated
 beach) and compares their gauge records with the
 stored references (`regression_ref.json`). It also checks that a parallel
 run (2 processors, the breaker crossing the processor boundary) and a run
@@ -465,7 +465,8 @@ friction of the sediment under waves is the one of its law (6.46), and
 that the suspended load with the near-bed mixing of the waves is that
 of a resolved column (6.47), and that the record of the concentration at
 heights is the profile of the bottom cell and keeps the balance of the
-load (6.48).
+load (6.48), and that the interpolated gauges are the interpolation of the
+written elevation (6.50).
 `--update` stores new references.
 
 ---
@@ -540,6 +541,10 @@ gauges                       // free-surface time series of the nearest column
 {                            // -> postProcessing/gauges/<t0>/eta.dat
     G1  (5.7 0 0);
 }
+gaugeInterpolation nearest;  // or linear: eta interpolated at the gauge
+                             // between the columns (6.50); the velocity,
+                             // stress and concentration records keep the
+                             // nearest column
 gaugeVelocity   no;          // yes: also U.dat with the depth-averaged,
                              // surface-layer and bottom-layer velocity
 gaugeBedStress  no;          // yes: also tauBed.dat with the bed shear
@@ -1641,8 +1646,9 @@ interface pressure matters. They now follow the measured phase, as NHWAVE's
 do; with the cell-centred pressure they were too slow and fell further
 behind with every wave. Their amplitude is still too large: the third and
 fourth crests are up to 2–3 times the measured ones, while NHWAVE follows
-the measured decay. The wall that replaces NHFOAM's beach is not the cause
-(6.5). The lab records are in the same NHWAVE example folder.
+the measured decay on the grid of its example (with Δx = 1 cm its trailing
+waves are close to NHFOAM's, 6.50). The wall that replaces NHFOAM's beach is
+not the cause (6.5). The lab records are in the same NHWAVE example folder.
 
 ### 5.6 Breaking
 
@@ -1903,7 +1909,7 @@ reflections from the walls of the half domain (0.135 a_I rms).
   the mesh points.
 - **Restarts** (section 3): 6·10⁻¹⁴ m after a restart with breaking, wetting
   and drying, with the fields written at full precision.
-- **Regression suite** (`validation/regression.py`, section 2): thirty-six
+- **Regression suite** (`validation/regression.py`, section 2): thirty-seven
   short cases against stored references; the parallel runs of its eleven
   breaking cases (`structured` decomposition, the boundary near the
   breaking point; one with the earlier set, one with the default, one with the default and the blended convection scheme, one with the default and the options of 6.32, one with these and the roller flux of 6.34, one with the roller momentum of 6.36 too, one with the blended scheme and the time scheme `nhCrankNicolson` of 6.40, one with the k–ω model, the flux of k and the surface without stress of 6.42, one with the k–ω model on a no-slip bed with the quadratic friction and the record of the bed shear stress of 6.45, one with sand and the skin friction of the wave boundary layer of 6.46, one with the near-bed mixing of the waves of 6.47) match the serial ones to 5·10⁻⁷ m, the restarted runs
@@ -2367,6 +2373,7 @@ each was used to look for weaknesses of NHFOAM before moving on.
 | the near-bed mixing of the waves and a bottom cell with the load of its profile: the suspended load in a flat flume with five to 40 layers against a resolved column, a steady current, and a beach with five and ten layers (no measured concentrations) | van Rijn (2007), van Rijn (1986) for the steady flume, Ting & Kirby (1994) for the beach | 6.47 |
 | suspended sand under irregular waves that do not break against measured concentrations: the flume that Lesser et al. used for DELFT3D and eight Delta Flume tests of van Rijn's table, with the inputs of a flat bed and those of van Rijn for ripples | Lesser et al. (2004), van Rijn (2007), van Rijn et al. (1993), Chung et al. (2001) | 6.48 |
 | the reference concentration of van Rijn's time-averaged effective stress, with A_w the peak orbital excursion: a steady current and the benchmarks of 6.48 | van Rijn (2007; n.d.; 2023), van Rijn (1986), Lesser et al. (2004) | 6.49 |
+| gauges interpolated between the columns; the landslide of Enet & Grilli read at its gauges, and against NHWAVE on grids of 2 and 1 cm | Enet & Grilli (2007), Ma et al. (2012) | 6.50 |
 | where the breaking region starts with the whole-wave set, and the onset thresholds that follow | Ting & Kirby (1994), Battjes & Janssen (1978), Boers (1996), Hansen & Svendsen (1979) | 6.27 |
 | short-crested waves in a basin: directional spreading and the bound long waves of crossing waves against exact answers, a regular wave and two directional seas behind a shoal against measurements | Vincent & Briggs (1989), nine points from the FUNWAVE-TVD benchmark, 36 points read from Nwogu & Demirbilek (2001); Sharma & Dean (1981) | 6.26 |
 
@@ -2511,7 +2518,8 @@ by less than 4% and the trailing waves are no smaller: largest crest and
 the two after it 17.3, 15.7, 10.7 mm at g2; 23.4, 18.2, 11.3 at g3; 12.7,
 11.6, 10.7 at g4. The wall is not the cause. The trailing waves (kh = 3–5)
 follow the convection scheme instead (smaller with the TVD scheme before
-the fixes, smallest with NHWAVE's shock-capturing scheme); whether the
+the fixes, smallest with NHWAVE's shock-capturing scheme, which on a grid
+of 1 cm gives trailing waves close to NHFOAM's, 6.50); whether the
 measured decay is physical damping that an inviscid model lacks, or comes
 from details of the slide motion, remains open.
 
@@ -4963,7 +4971,9 @@ The waves behind the leading wave of Enet & Grilli's slide are up to
 three times the measured ones (5.5, 6.5). This section looks for the
 cause. The excess is not removed. It is narrowed to the first second of
 the motion, where the inviscid solution for the slide motion of the
-benchmark is larger than the measurement from the first gauge on.
+benchmark is larger than the measurement from the first gauge on (at
+d = 61 mm most of the excess at the first gauge came from where it was
+read, 6.50).
 
 **The generation of trailing waves against linear theory**
 (`validation/slide_theory.py`). A body with the section of the slide, 5 mm
@@ -4999,7 +5009,10 @@ not scatter.
 
 ![trailing waves of the landslide](doc/figures/landslide_tail.png)
 
-Trough at g1, and the first three crests at g2 and g3 [mm]:
+Trough at g1, and the first three crests at g2 and g3 [mm], at the column
+nearest to each gauge (6.50 interpolates them: the trough at g1 is then
+−13.7 and −13.9 mm with 3 and 5 layers, and the crests at g2 are 0.4 to
+0.8 mm lower):
 
 | | g1 | g2 | g3 |
 |---|---|---|---|
@@ -5024,12 +5037,14 @@ What this shows:
 - *Not the domain.* 7 m and 10 m, wall and beach give the same crests for
   the same scheme (15.8 and 10.5 mm here against 15.7 and 10.7 mm in 6.5
   at g2).
-- *The excess is there from the start.* The trough above the slide is
-  20% deeper than measured with any number of layers (−15.5 to
-  −15.8 mm against −12.9 mm). Enet & Grilli (2007) give 15.5 mm as the
-  prediction of their relation for this amplitude and 13.0 mm as the
-  measured value, and name d = 61 mm as the case where the two differ
-  most.
+- *The trough above the slide.* At the nearest column it was 20% deeper
+  than measured with any number of layers (−15.5 to −15.8 mm against
+  −12.9 mm). That column lies 1.15 cm downslope of the gauge, where the
+  surface is steep, and read at the gauge (6.50) the trough is −13.7 to
+  −13.9 mm, 5 to 7% deeper than the −13.1 mm measured over 10 ms. Enet &
+  Grilli (2007) give 15.5 mm as the prediction of their relation for this
+  amplitude and 13.0 mm as the measured value, and name d = 61 mm as the
+  case where the two differ most.
 - *More resolution moves the model away from the measurement.* The
   second crest at g2 is 10.9, 13.7 and 17.1 mm with 3, 5 and 10 layers,
   and it is larger with the less diffusive convection scheme. The
@@ -5039,9 +5054,10 @@ What this shows:
   with three layers is about as close to the measurement as NHWAVE at
   the first two crests.
 - *NHWAVE keeps a small third crest with five layers too* (1.7 and
-  2.2 mm), and its trough at g1 is 25% smaller than NHFOAM's. The two
-  models differ in the first half second above the slide, in 6 cm of
-  water, although both follow the linear theory on a flat bed.
+  2.2 mm), and its trough at g1 is 16% smaller than NHFOAM's at the
+  gauge. On a grid of 1 cm its trough and its trailing waves move to
+  NHFOAM's (6.50): the difference was the damping of its scheme on the
+  grid of its example.
 - *The law of motion of the benchmark is not certain.* The NHWAVE example
   and all runs before this section have a₀ = 1.12 m/s² with
   u_t = 1.70 m/s. The kinematics file of the benchmark has
@@ -5062,9 +5078,9 @@ second crest is 60% (g2) and 29% (g4) too high and the third within
 0.4 mm.
 
 Where this leaves the test: for the slide motion of the benchmark the
-model gives waves that are 20 to 30% larger than measured above the
-slide at both depths, and it makes the right waves for a given bed
-motion on a flat bed. What remains are the motion of the real slide in
+model gives a trough above the slide that is 5 to 7% (d = 61 mm, read at
+the gauge, 6.50) and 20 to 25% (d = 120 mm) deeper than measured, and it makes
+the right waves for a given bed motion on a flat bed. What remains are the motion of the real slide in
 its first second, the water that passes through the 4 mm gap under it
 (0.82 litres, 11% of the volume of the slide), and losses in the flow
 around a body in 6 cm of water. None of the three is in the model. No
@@ -8561,6 +8577,149 @@ step in its place it would miss by 1.5 times the pick-up.
 others, `table` prints the numbers above and `plotmean` draws the
 figure.
 
+### 6.50 Gauges between the columns, and the landslide against NHWAVE at two resolutions
+
+Section 6.29 found the trough above Enet & Grilli's slide 20% deeper than
+measured and the trailing waves too large, while NHWAVE was closer to the
+measurements. This section finds that most of the excess at the trough came
+from where the gauge was read, and that NHWAVE's closer agreement comes from
+its horizontal resolution.
+
+**Gauges between the columns** (`gaugeInterpolation linear` in
+`NHFOAMProperties`). The gauges take the elevation of the nearest column.
+Gauge 1 of the benchmark lies above the top of the slide at x = 0.551 m, and
+its nearest column was centred 1.15 cm downslope, where the surface fell by
+about 1.6 mm per cm at the time of the trough. With `gaugeInterpolation
+linear` the solver interpolates the elevation at the gauge. The column whose
+surface face contains the point is split into triangles of its centre and
+two neighbouring face points, and the elevation is the barycentric
+combination of the column value and of the values at the two points. These
+are the inverse-distance averages of the columns around each point, as the
+mesh motion takes them. A linear surface on a uniform grid is reproduced
+exactly. The triangle and its weights are found once, since the columns move
+only vertically. A gauge that lies in no column keeps the nearest one, with
+a warning. The default stays `nearest`, so the records of the earlier
+sections are unchanged, and the records of velocity, stress and
+concentration keep the nearest column.
+
+*Checks.* A standing wave (kh = 1, 32 columns per wavelength, 5 layers,
+three periods) was recorded between the columns. The largest elevation at
+three gauges was 0.634, 0.0995 and 0.472 mm with the nearest column and
+0.662, 0.0799 and 0.538 mm with the interpolation, against a|cos kx| =
+0.664, 0.0785 and 0.540 mm (0.996 mm with both at a column centre, against
+0.995). The regression case `gaugelin` is a closed basin of 1.2 m by 0.6 m,
+0.3 m deep, with an oblique standing wave on columns of two widths in x (4.8
+and 5.1 cm) and graded in y. Its seven gauges lie inside a column, on the
+line between the two blocks, on the wall y = 0, at a corner of the basin, on
+the processor boundary of the parallel check, at a column centre and outside
+the basin. The suite replays the interpolation from the elevation written at
+the end and the mesh, and the records agree with it to 6·10⁻¹³ m. The
+parallel run gives the serial one to 1·10⁻⁷ m. Its restart gives the
+continuous run to 10⁻¹⁰ m on v1912 and to 1.8·10⁻⁶ m on v2412. The
+difference on v2412 is in the field as much as at the gauges, so it does not
+come from them. It appears with the backward time scheme and not with Euler
+steps, and it is the first restart of a three-dimensional case with side
+walls in the suite. Its cause was not found, and the check allows 10⁻⁵ m for
+this case.
+
+**The landslide with the gauges interpolated**
+(`validation/landslide_resolution.py`; the runs of 6.29 repeated with
+`gaugeInterpolation linear`: domain of 7 m with the wall at 0.2 m,
+Δx = 2.5 cm, `limitedLinearV`). The first trough at g1 and the first three
+crests at g2 and g3 [mm]; the measured trough is the running mean over
+10 ms (−12.9 mm over the 50 ms of 6.29):
+
+| | g1 | g2 | g3 |
+|---|---|---|---|
+| measured | −13.1 | 14.9, 9.0, 3.2 | 22.0, 11.2, 3.3 |
+| NHFOAM, 3 layers | −13.7 | 15.3, 10.4, 5.3 | 20.2, 13.0, 7.3 |
+| NHFOAM, 5 layers | −13.9 | 16.8, 12.9, 7.0 | 23.3, 15.2, 8.4 |
+| NHFOAM, 10 layers | −13.9 | | |
+| NHFOAM, 5 layers, `filteredLinear2V` | −13.8 | | |
+| NHFOAM, 5 layers, a₀ = 1.197 m/s² | −14.7 | | |
+| NHFOAM, 5 layers, `filteredLinear2V`, beach (6.5) | −13.4 | | |
+| NHWAVE, Δx = 2 cm, 3 layers | −11.5 | 16.3, 8.3, 1.1 | 20.5, 12.9, 2.5 |
+| NHWAVE, Δx = 1 cm, 3 layers | −13.3 | 16.5, 11.2, 4.2 | 19.7, 15.2 |
+
+The rows with g1 alone ran for 0.8 s. With the gauges interpolated the
+trough above the slide is −13.4 to −13.9 mm against −13.1 mm measured, 3 to
+7% deeper, where the nearest column gave −15.5 to −15.8 mm. With the
+initial acceleration of the kinematics file it is −14.7 mm, 13% deeper. The early
+lag of 6.29 is gone as well: at 0.2 s and 0.3 s the runs have −1.2 and
+−4.7 mm, against −1.2 and −5.5 mm measured (the nearest column had −0.45
+and −3.7 mm). The crests at g2 are 0.4 to 0.8 mm lower than at the nearest
+column, which lies 0.65 cm downslope and 1.25 cm off the gauge, and the
+excess of the trailing waves stays: the third crest at g2 is 1.7 times
+(3 layers) and 2.2 times (5 layers) the measured one.
+
+**NHWAVE at two resolutions.** NHWAVE ran on its benchmark set-up
+(Δx = 2 cm, 3 layers, the full beach) and on Δx = 1 cm (domain shortened to
+5 m with a sponge over the last metre, and 3.2 s; for 0.6 s and a domain of
+4 m by 1.2 m at d = 120 mm). Its gauges are the cells that contain them, at
+most 0.7 cm from the gauge. At d = 61 mm the trough above the slide went
+from −11.5 to −13.3 mm on the finer grid, and the second and third crests
+at g2 from 8.3 and 1.1 mm to 11.2 and 4.2 mm, which is about where NHFOAM
+is with three layers. At d = 120 mm the trough went from −5.3 to −5.7 mm
+(measured −5.1). So NHWAVE's closer agreement with the measured decay of 5.5
+and 6.29 comes from the damping of its scheme on the grid of the example,
+as on the flat bed of 6.29 (0.73 to 0.97 of the tail of linear theory). Its
+leading wave at g1 moves towards NHFOAM's when the grid is refined.
+
+**What else was ruled out.** NHWAVE takes the bed acceleration into its
+pressure through the bottom condition ∂p/∂σ = ρ D ∂²h/∂t² (its
+`generate_coef_rhs`), which leaves out the advective part of the
+acceleration of the moving bed. NHFOAM prescribes the flux through the
+moving bottom face instead. In a copy of NHWAVE the term was set to zero, or
+replaced by −ρ D Dw_b/Dt with w_b = −h_t − u h_x − v h_y: the trough at g1
+was −11.7 and −11.6 mm against −11.5 mm, so the bottom condition does not
+matter here. The two models also place the slide differently: NHFOAM
+measures the thickness normal to the slope and the length along it, and
+NHWAVE takes the thickness vertical and the length horizontal, so that the
+top of NHWAVE's slide lies 2.9 mm deeper. With the other model's slide the
+trough changed by 4% (NHFOAM, −13.2 mm against −13.7 mm) and 3% (NHWAVE,
+−11.8 mm against −11.5 mm). In NHFOAM, half the time step changed the
+trough by 0.02% (d = 61 mm, 3 layers), and at d = 120 mm (3 layers, 0.8 s)
+five correctors with four non-orthogonal ones changed it by less than
+0.01%, Δx = 2 cm by 0.4% and the beach by 0.4%. At d = 61 mm the beach
+made it 2% shallower (5 layers, `filteredLinear2V`).
+
+**The deeper slide** (d = 120 mm, 5 layers, 4 s; its g1 lies 0.07 cm from a
+column centre, so the gauges change little: −6.4 mm at g1 against −6.5 mm
+at the nearest column; the measured troughs and crests at g2 and g4 are
+running means over 50 ms, as in 6.29):
+
+| | g1 trough | g2: trough, crests | g4: trough, crests |
+|---|---|---|---|
+| measured | −5.1 | −9.2; 6.6, 3.1, 0.8 | −6.6; 6.8, 4.1, 3.0 |
+| NHFOAM | −6.4 | −10.4; 8.2, 4.8, 1.0 | −8.1; 8.1, 5.1, 3.0 |
+| NHFOAM, 3 layers (0.8 s) | −6.2 | | |
+| NHWAVE, Δx = 2 cm (0.8 s) | −5.3 | | |
+| NHWAVE, Δx = 1 cm (0.6 s) | −5.7 | | |
+
+![the landslide against NHWAVE at two resolutions](doc/figures/landslide_resolution.png)
+
+*(a) Gauge 1 above the slide, d = 61 mm, with the gauges interpolated;
+(b) gauge 1, d = 120 mm; (c) gauge 2, d = 61 mm: the measured records
+(running means over 10 ms at g1 and 50 ms at g2), NHFOAM with 3 and 5
+layers and NHWAVE with Δx = 2 and 1 cm.*
+
+**What this settles, and what it does not.** At d = 61 mm the trough above
+the slide is within 3 to 7% of the measurement once the gauge is read
+where it is, and NHWAVE on a grid of 1 cm agrees with NHFOAM. The two models
+agree on the trailing waves too, at the same resolution: both are too large,
+and NHWAVE's smaller trailing waves on the grid of its example come from
+the damping of its scheme. At d = 120 mm the trough is 20 to 25% deeper than
+measured, and NHWAVE moves from 4% to 12% when refined. What remains is
+common to the two inviscid models: the motion of the real slide in its first
+second, the water that passes through the 4 mm gap under it, and losses in
+the flow around the body (separation behind it), as 6.29 listed. Neither
+model has slides that deform. NHWAVE has three such models (a two-layer
+granular slide after Ma et al. 2015, a viscous fluid slide and a deformable
+granular slide), and NHFOAM has only prescribed rigid slides and uplift.
+`landslide_resolution.py` builds the NHFOAM runs (`build`), writes the
+inputs of the NHWAVE runs from its example (`nhwave`), prints the numbers
+(`table`) and draws the figure (`plot`).
+
 ## 7. Limitations (this version)
 
 - **Wetting and drying** has been tested in 2DV, on triangulated strips,
@@ -8807,8 +8966,14 @@ figure.
   here, so the tests read written fields.
 - **Trailing waves of the landslide** are up to three times the measured
   ones (5.5, 6.5). The beach, the late motion of the slide, breaking and
-  the vertical resolution are not the cause; the waves are 20 to 30% too
-  high above the slide from the start, also for a deeper slide (6.29).
+  the vertical resolution are not the cause (6.29), and NHWAVE on a grid
+  of 1 cm has them too (6.50). Read at the gauge, the trough above the
+  slide is 3 to 7% deeper than measured at d = 61 mm and 20 to 25% at
+  d = 120 mm (6.50).
+- **3D restarts on v2412.** With the backward time scheme the restart of
+  the three-dimensional basin `gaugelin` differs from the continuous run
+  by 1.8·10⁻⁶ m on v2412 (10⁻¹⁰ m on v1912, none with Euler steps); the
+  cause was not found (6.50).
 - **Phase over the submerged bar.** With 3 layers, NHFOAM and NHWAVE both
   have the waves behind the bar up to 0.08 s early (6.3), and with 10 layers
   all three models are 0.1–0.18 s early in case C (5.7).
@@ -8933,12 +9098,15 @@ Next:
    Saville's regular waves, the EurOtop data), and forces of bores on
    walls against flume tests.
 8. The landslide: the measured motion of the slide in its first second in
-   place of the fitted law, the gap under the slide, and the difference
-   from NHWAVE above the slide in the first half second (6.29).
+   place of the fitted law, the gap under the slide and the flow around it
+   (6.29, 6.50), a bed motion read from a file (to drive the model with
+   the bed of another slide model), and the restart of 3D cases on v2412
+   (6.50).
 9. A build and the regression suite with the releases after v2412
    (v1912 and v2412 are done, section 2).
 10. Depth-integrated granular slides on a finite-area mesh for landslide
-   tsunamis (NTHMP benchmarks 4–5).
+   tsunamis (NTHMP benchmarks 4–5), as the two-layer granular, viscous and
+   deformable slides of NHWAVE (6.50).
 11. One-way, then two-way, coupling to interFoam/sedInterFoam relaxation
    zones.
 12. Hybrid meshes: a fixed body-fitted region around structures, with σ-layers
@@ -8951,6 +9119,9 @@ Next:
   Mech.* 13, 481–504.
 - Ma, G., Shi, F., Kirby, J.T. (2012). Shock-capturing non-hydrostatic model
   for fully dispersive surface wave processes. *Ocean Modelling* 43–44, 22–35.
+- Ma, G., Kirby, J.T., Hsu, T.-J., Shi, F. (2015). A two-layer granular
+  landslide model for tsunami wave generation: Theory and computation.
+  *Ocean Modelling* 93, 40–55. doi:10.1016/j.ocemod.2015.07.012
 - Stelling, G., Zijlema, M. (2003). An accurate and efficient finite-difference
   algorithm for non-hydrostatic free-surface flow with application to wave
   propagation. *IJNMF* 43, 1–23.

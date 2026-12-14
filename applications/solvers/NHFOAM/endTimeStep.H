@@ -317,9 +317,30 @@
     {
         scalarField gaugeEta(gaugePoints.size(), 0);
 
+        // Point values for the interpolated gauges (collective: every
+        // processor takes part in the synchronisation)
+        tmp<scalarField> tgaugeEtaPt;
+        if (gaugeInterp)
+        {
+            tgaugeEtaPt = columns.surfacePointValues(etaCol);
+        }
+
         forAll(gaugeColumn, gaugei)
         {
-            if (gaugeColumn[gaugei] >= 0)
+            if (gaugeInterpOn[gaugei])
+            {
+                const label coli = gaugeTriCol[gaugei];
+                if (coli >= 0)
+                {
+                    const scalarField& etaPt = tgaugeEtaPt();
+                    const FixedList<scalar, 3>& w = gaugeTriW[gaugei];
+                    gaugeEta[gaugei] =
+                        w[0]*etaCol[coli]
+                      + w[1]*etaPt[gaugeTriPts[gaugei][0]]
+                      + w[2]*etaPt[gaugeTriPts[gaugei][1]];
+                }
+            }
+            else if (gaugeColumn[gaugei] >= 0)
             {
                 gaugeEta[gaugei] = etaCol[gaugeColumn[gaugei]];
             }

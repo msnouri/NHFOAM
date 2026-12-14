@@ -4560,6 +4560,192 @@ step in its place it would miss by 1.5 times the pick-up.
 with the others, \code{table} prints the numbers above and
 \code{plotmean} draws the figure.
 
+\FloatBarrier
+\subsection{The landslide with interpolated gauges, and NHWAVE on two grids}
+\label{sec:slidegauge}
+
+Section~\ref{sec:ma-landslide} found the trough above the slide of
+\citet{enet2007} 20\% deeper than measured and the trailing waves too
+large, while NHWAVE was closer to the measurements. This section finds
+that most of the excess at the trough came from where the gauge was
+read, and that the closer agreement of NHWAVE comes from its horizontal
+resolution.
+
+\paragraph{Gauges between the columns.} The gauges take the elevation
+of the nearest column. Gauge 1 of the benchmark lies above the top of
+the slide at $x = 0.551$ m, and its nearest column was centred 1.15 cm
+downslope, where the surface fell by about 1.6 mm per cm at the time of
+the trough. With \code{gaugeInterpolation linear} in
+\code{NHFOAMProperties} the solver interpolates the elevation at the
+gauge. The column whose surface face contains the point is split into
+triangles of its centre and two neighbouring face points, and the
+elevation is the barycentric combination of the column value and of the
+values at the two points. These are the inverse-distance averages of
+the columns around each point, as the mesh motion takes them. A linear
+surface on a uniform grid is reproduced exactly. The triangle and its
+weights are found once, since the columns move only vertically. A gauge
+that lies in no column keeps the nearest one, with a warning. The
+default stays \code{nearest}, so the records of the earlier sections are
+unchanged, and the records of velocity, stress and concentration keep
+the nearest column.
+
+A standing wave ($kh = 1$, 32 columns per wavelength, five layers,
+three periods) was recorded between the columns. The largest elevation
+at three gauges was 0.634, 0.0995 and 0.472 mm with the nearest column
+and 0.662, 0.0799 and 0.538 mm with the interpolation, against
+$a|\cos kx| = 0.664$, 0.0785 and 0.540 mm (0.996 mm with both at a
+column centre, against 0.995). The regression case \code{gaugelin} is a
+closed basin of 1.2 m by 0.6 m, 0.3 m deep, with an oblique standing
+wave on columns of two widths in $x$ (4.8 and 5.1 cm) and graded in $y$.
+Its seven gauges lie inside a column, on the line between the two
+blocks, on the wall $y = 0$, at a corner of the basin, on the processor
+boundary of the parallel check, at a column centre and outside the
+basin. The suite replays the interpolation from the elevation written at
+the end and the mesh, and the records agree with it to
+$6\times10^{-13}$ m. The parallel run gives the serial one to
+$1\times10^{-7}$ m. Its restart gives the continuous run to $10^{-10}$ m
+on v1912 and to $1.8\times10^{-6}$ m on v2412. The difference on v2412
+is in the field as much as at the gauges, so it does not come from
+them. It appears with the backward time scheme and not with Euler steps,
+and it is the first restart of a three-dimensional case with side walls
+in the suite. Its cause was not found, and the check allows $10^{-5}$ m
+for this case.
+
+\paragraph{The landslide with the gauges interpolated.} The runs of
+Section~\ref{sec:ma-landslide} were repeated with
+\code{gaugeInterpolation linear} (domain of 7 m with the wall at 0.2 m,
+$\Delta x = 2.5$ cm, \code{limitedLinearV}; Table~\ref{tab:slidegauge}).
+The measured trough is the running mean over 10 ms ($-12.9$ mm over the
+50 ms of Section~\ref{sec:ma-landslide}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Landslide, $d = 61$ mm, with the gauges interpolated: the first
+trough at g1 and the first three crests at g2 and g3 [mm]. The rows with
+g1 alone ran for 0.8 s.}
+\label{tab:slidegauge}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & g1 & g2 & g3 \\
+\midrule
+measured & $-13.1$ & 14.9, 9.0, 3.2 & 22.0, 11.2, 3.3 \\
+\NHFOAM, 3 layers & $-13.7$ & 15.3, 10.4, 5.3 & 20.2, 13.0, 7.3 \\
+\NHFOAM, 5 layers & $-13.9$ & 16.8, 12.9, 7.0 & 23.3, 15.2, 8.4 \\
+\NHFOAM, 10 layers & $-13.9$ & & \\
+\NHFOAM, 5 layers, \code{filteredLinear2V} & $-13.8$ & & \\
+\NHFOAM, 5 layers, $a_0 = 1.197$ m/s$^2$ & $-14.7$ & & \\
+\NHFOAM, 5 layers, \code{filteredLinear2V}, beach & $-13.4$ & & \\
+NHWAVE, $\Delta x = 2$ cm, 3 layers & $-11.5$ & 16.3, 8.3, 1.1 & 20.5, 12.9, 2.5 \\
+NHWAVE, $\Delta x = 1$ cm, 3 layers & $-13.3$ & 16.5, 11.2, 4.2 & 19.7, 15.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+With the gauges interpolated the trough above the slide is $-13.4$ to
+$-13.9$ mm against $-13.1$ mm measured, 3 to 7\% deeper, where the
+nearest column gave $-15.5$ to $-15.8$ mm. With the initial acceleration
+of the kinematics file it is $-14.7$ mm, 13\% deeper. The early lag of
+Section~\ref{sec:ma-landslide} is gone as well: at 0.2 s and 0.3 s the
+runs have $-1.2$ and $-4.7$ mm, against $-1.2$ and $-5.5$ mm measured (the
+nearest column had $-0.45$ and $-3.7$ mm). The crests at g2 are 0.4 to
+0.8 mm lower than at the nearest column, which lies 0.65 cm downslope
+and 1.25 cm off the gauge, and the excess of the trailing waves stays:
+the third crest at g2 is 1.7 times (three layers) and 2.2 times (five
+layers) the measured one.
+
+\paragraph{NHWAVE at two resolutions.} NHWAVE ran on its benchmark
+set-up ($\Delta x = 2$ cm, three layers, the full beach) and on
+$\Delta x = 1$ cm (domain shortened to 5 m with a sponge over the last
+metre, and 3.2 s; for 0.6 s and a domain of 4 m by 1.2 m at
+$d = 120$ mm). Its gauges are the cells that contain them, at most
+0.7 cm from the gauge. At $d = 61$ mm the trough above the slide went
+from $-11.5$ to $-13.3$ mm on the finer grid, and the second and third
+crests at g2 from 8.3 and 1.1 mm to 11.2 and 4.2 mm, which is about
+where \NHFOAM\ is with three layers (Fig.~\ref{fig:slidegauge}). At
+$d = 120$ mm the trough went from $-5.3$ to $-5.7$ mm (measured
+$-5.1$ mm). The closer agreement of NHWAVE with the measured decay
+therefore comes from the damping of its scheme on the grid of the
+example, as on the flat bed of Section~\ref{sec:ma-landslide}, where it
+had 0.73 to 0.97 of the tail of linear theory. Its leading wave at g1
+moves towards that of \NHFOAM\ when the grid is refined.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{../figures/landslide_resolution.pdf}
+\caption{Landslide benchmark. (a) Gauge 1 above the slide, $d = 61$ mm,
+with the gauges interpolated; (b) gauge 1, $d = 120$ mm; (c) gauge 2,
+$d = 61$ mm: the measured records (running means over 10 ms at g1 and
+50 ms at g2), \NHFOAM\ with three and five layers and NHWAVE with
+$\Delta x = 2$ and 1 cm.}
+\label{fig:slidegauge}
+\end{figure}
+
+\paragraph{What else was ruled out.} NHWAVE takes the bed acceleration
+into its pressure through the bottom condition
+$\partial p/\partial\sigma = \rho D\,\partial^2 h/\partial t^2$, which
+leaves out the advective part of the acceleration of the moving bed.
+\NHFOAM\ prescribes the flux through the moving bottom face instead. In
+a copy of NHWAVE the term was set to zero, or replaced by
+$-\rho D\,\mathrm{D}w_b/\mathrm{D}t$ with
+$w_b = -h_t - u h_x - v h_y$: the trough at g1 was $-11.7$ and
+$-11.6$ mm against $-11.5$ mm, so the bottom condition does not matter
+here. The two models also place the slide differently. \NHFOAM\ measures
+the thickness normal to the slope and the length along it, and NHWAVE
+takes the thickness vertical and the length horizontal, so that the top
+of NHWAVE's slide lies 2.9 mm deeper. With the slide of the other model
+the trough changed by 4\% (\NHFOAM, $-13.2$ mm against $-13.7$ mm) and
+3\% (NHWAVE, $-11.8$ mm against $-11.5$ mm). In \NHFOAM, half the time
+step changed the trough by 0.02\% ($d = 61$ mm, three layers), and at
+$d = 120$ mm (three layers, 0.8 s) five correctors with four
+non-orthogonal ones changed it by less than 0.01\%, $\Delta x = 2$ cm by
+0.4\% and the beach by 0.4\%. At $d = 61$ mm the beach made it 2\%
+shallower (five layers, \code{filteredLinear2V}).
+
+\paragraph{The deeper slide} ($d = 120$ mm, five layers, 4 s; its g1
+lies 0.07 cm from a column centre, so the gauges change little:
+$-6.4$ mm at g1 against $-6.5$ mm at the nearest column;
+Table~\ref{tab:slidegauge120}). The measured troughs and crests at g2 and
+g4 are running means over 50 ms, as in Section~\ref{sec:ma-landslide}.
+
+\begin{table}[!htbp]
+\centering
+\caption{Landslide, $d = 120$ mm, with the gauges interpolated: the first
+trough at g1, and the first trough and three crests at g2 and g4 [mm].}
+\label{tab:slidegauge120}
+\small
+\begin{tabular}{lccc}
+\toprule
+ & g1 & g2: trough; crests & g4: trough; crests \\
+\midrule
+measured & $-5.1$ & $-9.2$; 6.6, 3.1, 0.8 & $-6.6$; 6.8, 4.1, 3.0 \\
+\NHFOAM, 5 layers & $-6.4$ & $-10.4$; 8.2, 4.8, 1.0 & $-8.1$; 8.1, 5.1, 3.0 \\
+\NHFOAM, 3 layers (0.8 s) & $-6.2$ & & \\
+NHWAVE, $\Delta x = 2$ cm (0.8 s) & $-5.3$ & & \\
+NHWAVE, $\Delta x = 1$ cm (0.6 s) & $-5.7$ & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{What this settles, and what it does not.} At $d = 61$ mm the
+trough above the slide is within 3 to 7\% of the measurement once
+the gauge is read where it is, and NHWAVE on a grid of 1 cm agrees with
+\NHFOAM. The two models agree on the trailing waves too, at the same
+resolution: both are too large, and the smaller trailing waves of
+NHWAVE on the grid of its example come from the damping of its scheme.
+At $d = 120$ mm the trough is 20 to 25\% deeper than measured, and NHWAVE
+moves from 4\% to 12\% when refined. What remains is common to the two
+inviscid models: the motion of the real slide in its first second, the
+water that passes through the 4 mm gap under it, and losses in the flow
+around the body (separation behind it), as
+Section~\ref{sec:ma-landslide} listed. Neither model has slides that
+deform. NHWAVE has three such models (a two-layer granular slide after
+\citet{ma2015}, a viscous fluid slide and a deformable granular slide),
+and \NHFOAM\ has only prescribed rigid slides and uplift.
+\code{validation/landslide\_resolution.py} builds the \NHFOAM\ runs,
+writes the inputs of the NHWAVE runs from its example, prints the
+numbers and draws the figure.
+
 \subsection{The foreshore, the longshore current and the basins with the present default}
 \label{sec:reruns}
 
@@ -6305,7 +6491,7 @@ needs the fields at full precision (17 digits or binary): with 10 digits the
 written state differs by $10^{-10}$, and the on/off breaking flags amplify
 that to millimetres within seconds.
 
-\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-six short
+\paragraph{Regression suite.} \code{validation/regression.py} runs thirty-seven short
 cases in about 13 minutes with its checks (standing and solitary waves, the
 boundary wavemaker with regular and irregular waves and with measured
 elevation and paddle records, a dam break and the
@@ -6322,7 +6508,8 @@ boundary layer of Section~\ref{sec:skinwave}, with the near-bed mixing
 of the waves of Section~\ref{sec:wavemix}, irregular waves over sand
 with the record of the concentration at heights of
 Section~\ref{sec:wavemeas} and the time-averaged stress of
-Section~\ref{sec:wavemean}, the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
+Section~\ref{sec:wavemean}, a basin with gauges interpolated between the
+columns (Section~\ref{sec:slidegauge}), the $k$--$\omega$ model, $k$--$\varepsilon$ with the turbulence of stems and of pores, a lock exchange with salinity and the Smagorinsky model, waves on a current, short-crested waves between periodic sides, station records at a boundary, suspended sediment, a migrating hump, a sand-laden channel flow, a bottom uplift and the triangulated beach) and compares
 the extremes and final values of their gauge records with stored references.
 It also checks that the breaking cases run on two processors (with the
 \code{structured} decomposition, the boundary near the breaking point) and

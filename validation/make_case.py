@@ -916,7 +916,8 @@ forcingZones
 
 def enet_grilli_case(case, d=61, dx=0.025, nLayers=5, dt=0.005, endTime=4.0,
                      xWall=0.2, L=10.0, Ly=1.8, ygrade=1.0, sponge=3.0, conv=None,
-                     zgrade=1.0, film=0.005, ut=None, a0=None, stop=None, extra=""):
+                     zgrade=1.0, film=0.005, ut=None, a0=None, stop=None, extra="",
+                     thickness=0.082, length=0.395, writes=8):
     """NTHMP landslide benchmark 2: 3D rigid slide of Enet & Grilli (2007) on
     a 15 deg slope, half tank with a symmetry wall on the axis (y = 0).
     x is measured from the still-water shoreline; the domain starts at
@@ -924,7 +925,8 @@ def enet_grilli_case(case, d=61, dx=0.025, nLayers=5, dt=0.005, endTime=4.0,
     xWall > 0: a wall in the water (no wetting and drying, the runs of the
     report's sections 4 and 5); xWall < 0: the beach up to the bed height
     -xWall tan(15 deg) above the still water, with wetting and drying
-    (minDepth film)."""
+    (minDepth film). thickness and length: of the slide, normal to and along
+    the slope (README 6.50 changes them); writes: number of field writes."""
     # Initial position of the slide centre and fitted law of motion
     # (Enet & Grilli 2007; values as in the NHWAVE benchmark input)
     # Table 1 of the paper; ut and a0 can be overridden (README 6.29)
@@ -966,8 +968,8 @@ bottomMotion
     centre      ({s['x0']:g} 0 0);
     direction   (1 0 0);
     slopeAngle  15;
-    thickness   0.082;
-    length      0.395;
+    thickness   {thickness:g};
+    length      {length:g};
     width       0.680;
     epsilon     0.717;
     terminalVelocity     {s['ut']:g};
@@ -987,7 +989,7 @@ forcingZones
 }}
 """)
     nsteps = int(round(endTime / dt))
-    system_files(case, endTime=endTime, deltaT=dt, writeInterval=max(1, nsteps // 8),
+    system_files(case, endTime=endTime, deltaT=dt, writeInterval=max(1, nsteps // writes),
                  nCorr=3, nNonOrth=1, pTol=1e-10, libs=True, conv=conv)
     blockmesh_profile(case, xs, hs, Ly, dx, nLayers, zgrade=zgrade, Ny=Ny, ygrade=ygrade,
                       ztop=ztop)

@@ -529,8 +529,15 @@ on the same set-ups, from the simplest upwards, and they changed the code:
   \item \textbf{Landslide trailing waves} are 1.5--3 times the measured ones
         (Sections~\ref{sec:seabed} and \ref{sec:ma-landslide}); the beach,
         the late motion of the slide, breaking and the vertical
-        resolution are not the cause, and the waves are 20 to 30\% too
-        high above the slide from the start.
+        resolution are not the cause, and NHWAVE on a grid of 1 cm has
+        them too. Read at the gauge, the trough above the slide is 3 to
+        7\% deeper than measured at $d = 61$ mm and 20 to 25\% at
+        $d = 120$ mm (Section~\ref{sec:slidegauge}).
+  \item \textbf{3D restarts on v2412.} With the backward time scheme the
+        restart of a three-dimensional basin differs from the continuous
+        run by $1.8\times10^{-6}$ m on v2412 ($10^{-10}$ m on v1912, none
+        with Euler steps); the cause was not found
+        (Section~\ref{sec:slidegauge}).
   \item \textbf{OpenFOAM version.} The code is built and tested with
         v1912 and v2412 (Appendix~\ref{app:usage}). The releases after
         v2412 (v2506, v2512) have not been tried, and the conda-forge
@@ -599,10 +606,12 @@ on the same set-ups, from the simplest upwards, and they changed the code:
   \item Overtopping and run-up against measurements, and forces of bores
         on walls against flume tests.
   \item The landslide. The measured motion of the slide in its first
-        second, the gap under it, and the difference from NHWAVE above the
-        slide.
+        second, the gap under it and the flow around it, a bed motion read
+        from a file, and the restart of 3D cases on v2412.
   \item A build and the regression suite with the releases after v2412.
-  \item Depth-integrated granular slides for landslide tsunamis.
+  \item Depth-integrated granular slides for landslide tsunamis, as the
+        two-layer granular \citep{ma2015}, viscous and deformable slides
+        of NHWAVE.
   \item Coupling to \code{interFoam} and \code{sedInterFoam} through
         relaxation zones, and hybrid meshes around structures.
 \end{enumerate}
